@@ -1,4 +1,4 @@
-# 账本导出视图规范（v0.3.1 草案，已并入 kimi/cubex 审阅修订与编码注；待最终确认）
+# 账本导出视图规范（v0.3.2 草案，已并入 kimi/cubex 审阅修订、编码注与 fixture 外部绑定；待最终确认）
 
 > 状态：**草案**（待 kimi/cubex 最终确认后生效）。`conformance/held-out/*/ledger.jsonl` 现行文件是**不可信逻辑投影**，不是签名账本本身。与决策方案 v0.2/预注册冲突时以后者为准。
 
@@ -7,6 +7,7 @@
 - `ahuad` 是 append-only 签名账本（`schema/ahualedger.schema.json` + 定期签名 checkpoint + 独立 witness/外部锚定）的唯一存储者。
 - `ahuav` 合并门控只接受 `ahuad` 导出的 **LedgerView**（`view_kind: "export"`）或 R1 conformance 中由 harness 显式声明的受控夹具视图（`view_kind: "fixture"`，并在 expected/oracle 写明属于受控夹具输入）。
 - **夹具模式与生产模式硬隔离**：`ahuav` 必须提供显式 `--fixture-mode`（或等价），其输入须绑定 fixture manifest 路径 + `MANIFEST.sha256` 哈希 + 执行记录；生产默认拒绝无 attestation/`view_kind != "export"` 的视图。不得仅凭 harness 口头声明"受控"而让同一入口接受裸视图。
+- **fixture manifest 外部绑定（避免自引用哈希不动点）**：`ledger-view.json` 内**只写** `view_kind:"fixture"` 与视图自身字段（header/entries/view_digest 等），**不写入**当前 `MANIFEST.sha256` 哈希（MANIFEST 覆盖 ledger-view 文件，写入会形成自引用）。fixture manifest 路径 + 其 sha256 + execution_count/fixture-mode 声明放在**不被 MANIFEST 覆盖的外部 harness 执行记录/调用参数**中（如 `--fixture-mode --fixture-manifest <path> --fixture-manifest-sha256 <hex> --fixture-run-record <path>`）；ahuav 校验 ledger-view 文件哈希出现在该 MANIFEST 中，并核对传入的 manifest sha256 与外部记录一致。
 - **裸 `ledger.jsonl`（无视图头/attestation/夹具声明）不可作为生产输入**：生产路径（`view_kind != "export"` 或 attestation/checkpoint 校验失败）必须 fail-closed；`view_kind: "fixture"` 只在 conformance harness 下有效，记录声明。
 - `execution` / `candidate` / `case-note` 行是展示信息，**不得直接推出 gate pass**；只有 `evidence` 投影行中的绑定字段参与门控判定。
 
@@ -65,5 +66,5 @@
 
 ## 5. 夹具适配（v2）
 
-- held-out v2 的 `ledger-view.json`（单 JSON 文档，替代旧 `ledger.jsonl`）必须按本规范补齐绑定字段并声明 `view_kind: "fixture"` + fixture manifest 路径/哈希/执行记录（`--fixture-mode`），**valid 正例必须补齐全部必备字段**；缺字段的负例按预期 unbound 拒绝；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。`execution/candidate/case-note` 仍只作展示，不得用来满足义务。
+- held-out v2 的 `ledger-view.json`（单 JSON 文档，替代旧 `ledger.jsonl`）必须按本规范补齐绑定字段并声明 `view_kind: "fixture"`（manifest 路径/哈希/执行记录按 §1 外部绑定），**valid 正例必须补齐全部必备字段**；**生成原则：除证据类负例外，其他 invalid 例也应携带满足绑定要求的有效 evidence，避免全部先撞 `E_EVIDENCE_MISSING` 而无法隔离各自攻击语义**；缺字段的负例按预期 unbound 拒绝；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。`execution/candidate/case-note` 仍只作展示，不得用来满足义务。
 - 由 zcode 增补字段级 `schema/ledger-view.schema.json`（最小 JSON 形状）供 guardian 生成 v2 与 ahuav 读取；待 kimi/cubex 审定后生效。
