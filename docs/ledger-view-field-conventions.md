@@ -49,3 +49,11 @@
 ## 5. 不采用方案
 
 不采用 B（两层清单）。
+
+## 6. Fixture 模式的验证边界（PM 裁决，2026-12-19）
+
+`conformance/held-out` 的 `ledger-view.json` 是**受控夹具投影**：只含 evidence 绑定字段与签名者/包含信息，不含完整 ledger payload、签名原始字节、key registry 或 blob 本体（`MANIFEST` 仅覆盖 graph/patch/ledger-view/expected）。因此：
+
+- **`--fixture-mode`**：`ahuav` 做结构/schema、绑定字段与目标哈希比对、状态/包含关系（`inclusion.checkpoint_hash === header.checkpoint_hash`）、display/evidence 区分、角色/独立性字段口径等可判检查；**不执行**需原始 ledger payload 的 `record_digest`/Ed25519 验签、key registry 解析与规则 15 的四个 blob 取回重算（4 个 blob 摘要字段仍须存在且非零，按 schema/绑定检查）。这些在 fixture 模式记为 `NOT_MEASURED`（不是 pass），不得仅因缺 payload/blob 而对 held-out 夹具报 `E_LEDGER_BLOB_UNRESOLVED` 或签名错误。
+- **生产/export 模式**（无 `--fixture-mode`）：继续严格执行规则 14/15/签名/摘要/blob 取回与 attestation，缺任一或对不上 fail-closed。
+- 该边界不改变 `docs/ledger-view-spec.md` v0.3.3 的 attestation/checkpoint 规则；只是明确受控夹具投影的可判范围。
