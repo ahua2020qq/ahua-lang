@@ -24,6 +24,7 @@
 
 ## R2 `v0.3.0-rfc.1`
 - 0.3 研究议程 RFC：ExecutionGraph/BackendProfile/VerificationPolicy schema、C6 静态检查、C9/C10
+- “金扁担”本义（B9 已由老板澄清）：不把人类键盘/鼠标/串行交互假设强加给 AI 助手，探索 AI 原生编程抽象；classical baseline 仍作当前工程防线
 - 量子仅作示例配置；不承诺可用运行时；含先前工作对照
 
 ## 长期研究线
