@@ -1,4 +1,4 @@
-# 账本导出视图规范（v0.3.2 草案，已并入 kimi/cubex 审阅修订、编码注与 fixture 外部绑定；待最终确认）
+# 账本导出视图规范（v0.3.3 草案，已并入 kimi/cubex 审阅修订、编码注、fixture 外部绑定与 R01 祖先包含限制）
 
 > 状态：**草案**（待 kimi/cubex 最终确认后生效）。`conformance/held-out/*/ledger.jsonl` 现行文件是**不可信逻辑投影**，不是签名账本本身。与决策方案 v0.2/预注册冲突时以后者为准。
 
@@ -30,7 +30,8 @@
 - `attestation.sig` 对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 32 字节原始值签名；**编码写死：`attestation.sig` 为 64 字节 Ed25519 签名的 128 位小写十六进制字符串；`key_fingerprint` 为 64 位小写十六进制（SHA-256 指纹）；`checkpoint_hash`/`view_digest` 为 64 位小写十六进制**（与 ahualedger 一致）。`key_fingerprint` 必须解析到 ahuad 的注册表/受信导出者；`checkpoint_hash` 必须回链到已验签的 checkpoint（含包含关系/链连续性验证；不得只接受字符串）。
 - **文件格式唯一**：LedgerView 是**单个 JSON 文档**（一个对象，含 header 与 `entries` 数组），不是 JSONL；禁止同一入口接受两种二义格式。v2 夹具请使用 `ledger-view.json`（单 JSON 文档）；旧 `ledger.jsonl` 仅作 v1 历史参考，不进入 v2 门禁。
 - 生产路径验证失败 → fail-closed；fixture 视图仅在显式 `--fixture-mode` + manifest 路径/哈希/执行记录下免 attestation，且须记录 `view_kind=fixture`。
-- **checkpoint 时序语义**：证据必须包含于门控指定 checkpoint 或其祖先，且在该快照上有效、未撤销；不得用"最近 checkpoint"替代包含关系。`revoked` / `superseded` / `waived` 分开记录；过期、重放、目标不匹配由验证器在该快照上从原始绑定字段推导，不得仅信视图预计算结果。
+- **checkpoint 时序语义**：证据必须包含于门控指定 checkpoint，且在该快照上有效、未撤销；不得用"最近 checkpoint"替代包含关系。`revoked` / `superseded` / `waived` 分开记录；过期、重放、目标不匹配由验证器在该快照上从原始绑定字段推导，不得仅信视图预计算结果。
+  - **v2 fixture 限制（cubex `m-8c99421d2a7a`，2026-12-19）**：现有 `schema/ledger-view.schema.json` 的 fixture 视图仅含 header `checkpoint_hash` 与 entry `inclusion.{checkpoint_hash,seq}`，没有 checkpoint 链/父指针/包含证明。因此在 v2 fixture 模式下，`ahuav` **只接受 `inclusion.checkpoint_hash === header.checkpoint_hash`（同一门控 checkpoint）的证据**；对 `inclusion.checkpoint_hash != header.checkpoint_hash` 的条目按不可验证/不绑定（fail-closed）处理，不得凭 `seq <=` 或视图自称接受祖先包含。祖先包含规则待 ahuad 实现（B13/B14）导出可验证 `checkpoint_chain`/inclusion proof 格式并经 kimi/cubex 双评审后再启用；v0.3.2 中"或其祖先"部分在 v2 fixture 中暂不适用。
 
 ## 3. evidence 投影行：精确字段（对齐 `ahualedger.schema.json`）
 
