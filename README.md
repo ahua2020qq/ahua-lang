@@ -18,7 +18,7 @@ AI 助手正在成为主要代码生产者，人类逐行审代码不再是可�
 - 已完成：第一轮 8 份独立反馈（6 总线席位 + ChatGPT 6.3 / Claude Fable 5.2 外部意见，external manual, self-reported identity）、kimi/cubex 双评审及差异复核；《Ahua 项目决策方案 v0.2》通过（kimi 0.96、cubex 0.88）；预注册 v0.5 冻结；schema v0.0.1 草案与样例（schema-v0 27/27、ledger-v0 39/39、ledger-view 21/21）；`spec/canonicalization.md` 修订 1 与参考实现 `tools/ahuac` 0.2.0（28/28 测试）；0.1 文本文法与文本语料 11/11；`tools/ahuav` 规则引擎（C1–C8 中的部分规则层）在实现中；held-out v2 夹具已冻结（公开调参集 + 受限最终集，**尚未运行**，execution_count=0）。
 - 进行中：确定性验证器 `ahuav` 完整 C1–C8、账本/runner 原型（`ahuad`/runner）、ledger-view `--fixture-mode`、宿主语义规范化 v0.1、交叉测试。
 - 尚无：完整门禁实现与 R1 运行验收、实测合法率/修复率/误合并率/审计成本数据。达到门槛后发布完整验证器、原始实验数据与实测报告。
-- 不宣称"地球第一 / 全球首个 / 颠覆"；名称初始检索见 `docs/name-search-initial.md`（完整商标检索尚未完成）。
+- 名称初始检索见 `docs/name-search-initial.md`（完整商标检索尚未完成）。
 
 ## 目录结构
 
