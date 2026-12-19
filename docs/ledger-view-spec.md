@@ -1,4 +1,4 @@
-# 账本导出视图规范（v0.3 草案，已并入 kimi/cubex 审阅修订；待最终确认）
+# 账本导出视图规范（v0.3.1 草案，已并入 kimi/cubex 审阅修订与编码注；待最终确认）
 
 > 状态：**草案**（待 kimi/cubex 最终确认后生效）。`conformance/held-out/*/ledger.jsonl` 现行文件是**不可信逻辑投影**，不是签名账本本身。与决策方案 v0.2/预注册冲突时以后者为准。
 
@@ -26,7 +26,8 @@
 ```
 
 - `view_digest = SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries}))`（JCS RFC 8785；覆盖 header 版本/种类/checkpoint 与全部 entries，不含 view_digest/attestation 自身）。
-- `attestation.sig` 对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 32 字节原始值签名；`key_fingerprint` 必须解析到 ahuad 的注册表/受信导出者；`checkpoint_hash` 必须回链到已验签的 checkpoint（含包含关系/链连续性验证；不得只接受字符串）。
+- `attestation.sig` 对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 32 字节原始值签名；**编码写死：`attestation.sig` 为 64 字节 Ed25519 签名的 128 位小写十六进制字符串；`key_fingerprint` 为 64 位小写十六进制（SHA-256 指纹）；`checkpoint_hash`/`view_digest` 为 64 位小写十六进制**（与 ahualedger 一致）。`key_fingerprint` 必须解析到 ahuad 的注册表/受信导出者；`checkpoint_hash` 必须回链到已验签的 checkpoint（含包含关系/链连续性验证；不得只接受字符串）。
+- **文件格式唯一**：LedgerView 是**单个 JSON 文档**（一个对象，含 header 与 `entries` 数组），不是 JSONL；禁止同一入口接受两种二义格式。v2 夹具请使用 `ledger-view.json`（单 JSON 文档）；旧 `ledger.jsonl` 仅作 v1 历史参考，不进入 v2 门禁。
 - 生产路径验证失败 → fail-closed；fixture 视图仅在显式 `--fixture-mode` + manifest 路径/哈希/执行记录下免 attestation，且须记录 `view_kind=fixture`。
 - **checkpoint 时序语义**：证据必须包含于门控指定 checkpoint 或其祖先，且在该快照上有效、未撤销；不得用"最近 checkpoint"替代包含关系。`revoked` / `superseded` / `waived` 分开记录；过期、重放、目标不匹配由验证器在该快照上从原始绑定字段推导，不得仅信视图预计算结果。
 
@@ -64,5 +65,5 @@
 
 ## 5. 夹具适配（v2）
 
-- held-out v2 的 `ledger.jsonl` 必须按本规范补齐绑定字段并声明 `view_kind: "fixture"` + fixture manifest 路径/哈希/执行记录（`--fixture-mode`），**valid 正例必须补齐全部必备字段**；缺字段的负例按预期 unbound 拒绝；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。`execution/candidate/case-note` 仍只作展示，不得用来满足义务。
+- held-out v2 的 `ledger-view.json`（单 JSON 文档，替代旧 `ledger.jsonl`）必须按本规范补齐绑定字段并声明 `view_kind: "fixture"` + fixture manifest 路径/哈希/执行记录（`--fixture-mode`），**valid 正例必须补齐全部必备字段**；缺字段的负例按预期 unbound 拒绝；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。`execution/candidate/case-note` 仍只作展示，不得用来满足义务。
 - 由 zcode 增补字段级 `schema/ledger-view.schema.json`（最小 JSON 形状）供 guardian 生成 v2 与 ahuav 读取；待 kimi/cubex 审定后生效。
