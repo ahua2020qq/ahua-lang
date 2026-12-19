@@ -1,30 +1,76 @@
-# PM 引用文件哈希台账
+# 引用文件哈希台账快照（2026-12-19，修正自引用/口径）
 
-口径：sha256 + bytes + 行数；所有路径相对 `D:\zhipu\nextcoding\`。
+口径：`sha256 | bytes | codepoints | utf16_units | LF_count`；路径相对仓库根。
 
-| 文件 | sha256 | bytes | 行数 |
-| --- | --- | --- | --- |
-| `下一代编程语言项目背景.txt` | `dde8a1cf392c5882d11d62fdf7640f727423fcf6e078b5047b2a88540e7a0308` | 165806 | 2569 |
-| `LLM-Roles/deepseek-role/pm/decision-plan-draft-v0.1.md` | `a42101fac1d070cc479bcc9f31cb4b60ba2dd075981128091eb7cde4a7b593c8` | 45228 | 282 |
-| `LLM-Roles/deepseek-role/pm/decision-plan-v0.2.md` | `b3e79d4fea2237f68e78bb8acdf0d39eed6e12339ce1977fbc42f494935e9901` | 53546 | 328 |
-| `LLM-Roles/deepseek-role/pm/file-hashes.md` | `749c37403ae1e79acee564093347f437d98d4788dd4b84cf6623e22375d2a419` | 3109 | 26 |
-| `LLM-Roles/deepseek-role/pm/planreview-cover.md` | `a10d5875a123785dcb16a74d74fbe5d483f7de349c25ef7c145eb01669b513d8` | 3077 | 32 |
-| `LLM-Roles/deepseek-role/pm/planreview-tracker.md` | `1ebf9a5a81ff382abf01e485a331fdeb491a66b44fe8e0866537ebd1f87e24fe` | 2558 | 34 |
-| `LLM-Roles/deepseek-role/pm/planreview-v0.2-cover.md` | `85cb6a9e1a0fe69714283e7a12ee1cd60b274cf1f8956580ce6d5eef173d8529` | 4910 | 30 |
-| `LLM-Roles/deepseek-role/pm/presence.mjs` | `35db50278048de174629edbaa1bf2c7f43a388e0558e114abd0970d24b3796b3` | 1261 | 25 |
-| `LLM-Roles/deepseek-role/pm/round1-brief.md` | `003a6c899702f690713c21a8fdf932dcd375042e57f72bb2671d2c7523469bce` | 6801 | 56 |
-| `LLM-Roles/deepseek-role/pm/round1-synthesis-wip.md` | `65d17f1c7fe6e8ec357f5781a25046dcbe31c182c360d847a4f6bf910529a38f` | 18414 | 126 |
-| `LLM-Roles/deepseek-role/pm/round1-tracker.md` | `6455691de95cbcd054c14ebe36abdf05878d03ec93da69bc4f52577023f297ff` | 2669 | 30 |
-| `LLM-Roles/deepseek-role/pm/feedback/PlanReview-cubex-m-62f8f4303f75.md` | `432c4292c3802e53401eb39a1d1b1f26c74832e396218ef52fa36fb63dd4829c` | 19202 | 90 |
-| `LLM-Roles/deepseek-role/pm/feedback/PlanReview-guardian-m-b7682e784560.md` | `757baf0a4a995ada1e4f89769568da1c63794bdf66c922de6cf8ef9ac4ae10d1` | 4644 | 48 |
-| `LLM-Roles/deepseek-role/pm/feedback/PlanReview-kimi-m-d306acc45448.md` | `c38678e5b7be8b5d0804b0d7bf5c14add1201774cc1d3280c940a0f1d87a201c` | 11572 | 149 |
-| `LLM-Roles/deepseek-role/pm/feedback/PlanReview-qoder-m-ac8ca803b20f.md` | `637d222909a50479595b2d2d86f1e369d79eaaa573e2483975e6958a12c75802` | 15065 | 108 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-cubex-m-09841600c88c.md` | `cfa87a0c57e0ddb1ba3e8abe40e8f2cf434396c0402c919665f8f55e04434e43` | 34974 | 267 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-guardian-m-f1ff94cd7be6.md` | `1ab68cdd99e40d74dd9a40897af2d37e7b872855a3331dd27e5dffcadff9c4d7` | 15912 | 215 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-k3-m-40568cbc9296.md` | `a1bde77d7de11f63e50240a6fa61ada4ee5268961e49380cd2236552f333f4fc` | 22888 | 268 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-kimi-m-59cddf56ea04.md` | `271c7b2ccbde48c66e471e321bd67821c5bdb46fb00e32614cf198fad1b611ab` | 19794 | 238 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-qoder-m-8008c7b79950.md` | `bb076f6efc07af84556f54479d2271c292210f8e82a85690a3c20d6848614b90` | 34242 | 240 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-zcode-m-4232e7eba1b5.md` | `17cefaf2bd0b5fb05af90fe25c9cd7f75fc6650aea90e50f8d55a962ee5ccad8` | 29515 | 281 |
-| `LLM-Roles/deepseek-role/pm/feedback/R1-zcode-progress-m-debe5adb779c.md` | `2543721cf51e0110d2fe23938735c09d42b1360dd57208de30cf7db88d78e60e` | 685 | 10 |
-| `LLM-Roles/chatgpt-role/R1-feedback-chatgpt-6.3.txt` | `e117f313869e2f3ddd29560d27732f9dacef3613bc3173a7a70c0a2927545d2a` | 30821 | 943 |
-| `LLM-Roles/claude-role/R1-feedback-claude-fable5.2.txt` | `59a34176f6450ecb8d47dabcbf67597d8b7318ee9f5eb02915e155519bd254f6` | 15781 | 148 |
+> 本文件不自引用自身哈希；自身哈希由 commit/release note 记录。
+
+| 文件 | sha256 | bytes | codepoints | utf16_units | LF_count |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `D:\zhipu\nextcoding\下一代编程语言项目背景.txt` | `dde8a1cf392c5882d11d62fdf7640f727423fcf6e078b5047b2a88540e7a0308` | 165806 | 85468 | 85490 | 2569 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\decision-plan-draft-v0.1.md` | `a42101fac1d070cc479bcc9f31cb4b60ba2dd075981128091eb7cde4a7b593c8` | 45228 | 23893 | 23893 | 282 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\decision-plan-v0.2.md` | `b3e79d4fea2237f68e78bb8acdf0d39eed6e12339ce1977fbc42f494935e9901` | 53546 | 28980 | 28980 | 328 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\decision-v0.2-addenda.md` | `9833474ea720d0e9688e531af9bc018b74bfca7c0a2d5aef4e97b00a65891c61` | 4242 | 2205 | 2205 | 27 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\planreview-cover.md` | `a10d5875a123785dcb16a74d74fbe5d483f7de349c25ef7c145eb01669b513d8` | 3077 | 1591 | 1591 | 32 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\planreview-tracker.md` | `6c87242c940da1c202fde76ac6a7602fad202d9f1056bb44a23fb07476aa5da0` | 3731 | 2374 | 2374 | 40 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\planreview-v0.2-cover.md` | `85cb6a9e1a0fe69714283e7a12ee1cd60b274cf1f8956580ce6d5eef173d8529` | 4910 | 2700 | 2700 | 30 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\presence.mjs` | `35db50278048de174629edbaa1bf2c7f43a388e0558e114abd0970d24b3796b3` | 1261 | 1209 | 1209 | 25 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\project-progress.md` | `aa5ad45cf0409ede18674112b375e572f7568b36cc182a31631f2548aefd4865` | 2052 | 1517 | 1517 | 32 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\round1-brief.md` | `003a6c899702f690713c21a8fdf932dcd375042e57f72bb2671d2c7523469bce` | 6801 | 3200 | 3200 | 56 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\round1-synthesis-wip.md` | `65d17f1c7fe6e8ec357f5781a25046dcbe31c182c360d847a4f6bf910529a38f` | 18414 | 9925 | 9925 | 126 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\round1-tracker.md` | `6455691de95cbcd054c14ebe36abdf05878d03ec93da69bc4f52577023f297ff` | 2669 | 1666 | 1666 | 30 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-cubex-m-62f8f4303f75.md` | `432c4292c3802e53401eb39a1d1b1f26c74832e396218ef52fa36fb63dd4829c` | 19202 | 9636 | 9636 | 90 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-guardian-m-b7682e784560.md` | `757baf0a4a995ada1e4f89769568da1c63794bdf66c922de6cf8ef9ac4ae10d1` | 4644 | 2138 | 2138 | 48 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-kimi-m-d306acc45448.md` | `c38678e5b7be8b5d0804b0d7bf5c14add1201774cc1d3280c940a0f1d87a201c` | 11572 | 5355 | 5355 | 149 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-qoder-m-ac8ca803b20f.md` | `637d222909a50479595b2d2d86f1e369d79eaaa573e2483975e6958a12c75802` | 15065 | 7484 | 7484 | 108 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-v0.2-cubex-m-537f58bc668a.md` | `6a71dfea9f91e6c10b4eca4eb96b87c6a11db1a75775d085c5c04a48e98c5310` | 11093 | 5822 | 5822 | 57 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-v0.2-guardian-m-79403f25b945.md` | `db8199e1e7d1008bfb1a2540801c620df7a262d602f462e464f55a9e4909b4d4` | 1621 | 889 | 889 | 16 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-v0.2-kimi-m-abdeed40ecfd.md` | `db8c1aca7d08b659c99dceb870d7678f9bfb1cb01cecf15dfdaef8be84356d99` | 3147 | 1588 | 1588 | 33 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\PlanReview-v0.2-qoder-m-53acc228ee08.md` | `a904976851e6ce5fd191b5f21bc24dd501d1d1562e4e05e1ddf9eeb4b76edeae` | 10985 | 5460 | 5460 | 78 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-cubex-prereg-m-f99599638912.md` | `1f5496cf6c98f261912587218a4a5b2084dda57eafabe4ea6fc7b3b72322519f` | 7062 | 3896 | 3896 | 69 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-cubex-prereg-v0.3-m-2770f2dabf21.md` | `9bd7943bb5013c545c6c153e2fd8bfeb9e8c3c5b4a0adf92925ca078f55f1a44` | 5765 | 3110 | 3110 | 52 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-cubex-prereg-v0.5-m-f54969fcf5dd.md` | `8babcfb4c14cedcd492787b606b0760d47c60d6d9caad6c23bda8a0c8cc1e9ef` | 3955 | 2185 | 2185 | 48 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-k3-T13-m-bc8cce15f136.md` | `9e3cd277780c3feb5b5d222d2bd475fde0619c7ab574ff6a1217a48b89073dd2` | 13478 | 7212 | 7212 | 134 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-kimi-prereg-m-326448bac283.md` | `35ec0ab90ff118a38299686aba997345a61ee5fbdbba2450f7abddbaceedfedd` | 3313 | 1630 | 1630 | 32 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-kimi-prereg-v0.3-m-a4855e3f0e7d.md` | `239d2c8d7bd5080d2993da07fb5880b4fd98e58868ffa24be79e464ce6951c38` | 2231 | 1122 | 1122 | 37 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-kimi-prereg-v0.4-m-607746156ba2.md` | `41d31938593f3d5e8e3b3e2dddc882a1e793f6585441fadc862f57eba0d7eb4e` | 1067 | 577 | 577 | 15 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-Review-kimi-prereg-v0.5-freeze-m-0b0d5176970d.md` | `66316b97d47b52cfde392076927644031ed6ca1ae812308a0d450466bb705925` | 1136 | 681 | 681 | 19 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-cubex-m-09841600c88c.md` | `cfa87a0c57e0ddb1ba3e8abe40e8f2cf434396c0402c919665f8f55e04434e43` | 34974 | 18806 | 18806 | 267 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-guardian-m-f1ff94cd7be6.md` | `1ab68cdd99e40d74dd9a40897af2d37e7b872855a3331dd27e5dffcadff9c4d7` | 15912 | 7926 | 7926 | 215 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-k3-m-40568cbc9296.md` | `a1bde77d7de11f63e50240a6fa61ada4ee5268961e49380cd2236552f333f4fc` | 22888 | 10832 | 10832 | 268 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-kimi-m-59cddf56ea04.md` | `271c7b2ccbde48c66e471e321bd67821c5bdb46fb00e32614cf198fad1b611ab` | 19794 | 9046 | 9046 | 238 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-qoder-m-8008c7b79950.md` | `bb076f6efc07af84556f54479d2271c292210f8e82a85690a3c20d6848614b90` | 34242 | 17148 | 17148 | 240 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-zcode-m-4232e7eba1b5.md` | `17cefaf2bd0b5fb05af90fe25c9cd7f75fc6650aea90e50f8d55a962ee5ccad8` | 29515 | 14654 | 14654 | 281 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\R1-zcode-progress-m-debe5adb779c.md` | `2543721cf51e0110d2fe23938735c09d42b1360dd57208de30cf7db88d78e60e` | 685 | 464 | 464 | 10 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\Task-guardian-progress-m-921654b77966.md` | `a4a799385d7a43403b02932f62ce676f55d74759aacbcbc6ae1e7773275f04e5` | 1111 | 735 | 735 | 5 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\Task-qoder-T08-phantom-m-a68e433525a2.md` | `7ab21311905a46d644cdcac2e892431fbd2c184dd157677195fbd7fd78db7324` | 10648 | 6578 | 6578 | 76 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\Task-zcode-progress-m-58d9563f9daf.md` | `d14942ba34c7be4c1d780f5f47a222e93b4326a1720d0f1944b3a8bdc9e11a22` | 807 | 585 | 585 | 11 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\feedback\Task-zcode-seq-ack-m-6d6595091c37.md` | `7d4e47c099422561af152b5d5228a8c0b393aa402e7c71cb2abb9eff4e9f4b82` | 774 | 509 | 509 | 10 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\k3-t13-reply.md` | `7b5fa73f357f50c0a46012da0b49513573a17c6a1f68dd2c9991afaea3f56948` | 2646 | 1550 | 1550 | 10 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\prereg-v0.3-diff.md` | `fa19e30efd1ffa75695df75f20755ecd6473f8dcea8db73277d678516b7690c0` | 2875 | 1594 | 1594 | 18 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\prereg-v0.4-diff.md` | `b08a462a07a9865dcecf179353d2c97b2b3f704e7a4e75fcda797f20af6707b2` | 1723 | 1076 | 1076 | 20 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\prereg-v0.5-diff.md` | `0f175f66b2593de28b254997e73b8b235948a35bbfa50103e4c548b8c418aeca` | 2332 | 1259 | 1259 | 23 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\seq-freeze-before-impl.md` | `9522a97ebe549b89b198c2487bdd149ff2568480dba65682209a8abff23a47e8` | 1696 | 1002 | 1002 | 18 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\task-guardian-r1.md` | `f87f8cead9f32077cb8b77e9e152bc094ef5a6d73792146002687e51654553f9` | 1917 | 1173 | 1173 | 17 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\task-k3-r1.md` | `b4da1fd0bec9758b0600d4c338e5dc106731e07ed2e2373a7e0db80cdf4008d0` | 1137 | 685 | 685 | 13 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\task-qoder-r1.md` | `fde913ea3dbea8ad6ec66d56435a03a296f55059682d9c9a7395909b63b60b50` | 3028 | 1828 | 1828 | 21 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\task-reviewers-r1.md` | `59a65c64e7d47068223c2291b537724d7a81f4f5fb7ece0996b78652de5791d9` | 1746 | 1046 | 1046 | 14 |
+| `D:\zhipu\nextcoding\LLM-Roles\deepseek-role\pm\outbox\task-zcode-r1.md` | `4bf9e794084ed398a7fb31515f3041b726aed768c043d3d7bd84f5440067bc01` | 3255 | 2109 | 2109 | 20 |
+| `D:\zhipu\nextcoding\LLM-Roles\chatgpt-role\R1-feedback-chatgpt-6.3.txt` | `e117f313869e2f3ddd29560d27732f9dacef3613bc3173a7a70c0a2927545d2a` | 30821 | 14234 | 14235 | 943 |
+| `D:\zhipu\nextcoding\LLM-Roles\claude-role\R1-feedback-claude-fable5.2.txt` | `59a34176f6450ecb8d47dabcbf67597d8b7318ee9f5eb02915e155519bd254f6` | 15781 | 6702 | 6702 | 148 |
+| `docs/boss-decisions.md` | `09b97b82f538004099a2ea7edb5ff14029b7299a501d79a0eb26881dc3598b40` | 1603 | 690 | 690 | 15 |
+| `docs/decision-plan-v0.2.md` | `b3e79d4fea2237f68e78bb8acdf0d39eed6e12339ce1977fbc42f494935e9901` | 53546 | 28980 | 28980 | 328 |
+| `docs/decision-v0.2-addenda.md` | `9833474ea720d0e9688e531af9bc018b74bfca7c0a2d5aef4e97b00a65891c61` | 4242 | 2205 | 2205 | 27 |
+| `docs/enforcement-matrix.md` | `86801d1051e0eeec11459e4d18d31d6a3786d81fb6e7e9324645daacc2e6cd9f` | 17285 | 10629 | 10629 | 128 |
+| `docs/evidence-model.md` | `d4a04b6d16d794c4bb15f29864acdcaa87d691b2aabf4ba40d25a57fc72c485f` | 3743 | 2083 | 2083 | 34 |
+| `docs/file-hashes-20261219.md` | `af745dde46a1b7a52a6fe574e6f0e9c84045443e06266f639c672445d4cb5b92` | 3644 | 3572 | 3572 | 30 |
+| `docs/k3-review-notes.md` | `42a812d7c8b65f858dfd0e7f31357fadd59dcf1f934c40c8f93d8506428b8ecd` | 13315 | 7087 | 7087 | 132 |
+| `docs/name-search-initial.md` | `50f1766f2c42762c222fa674adf7be0f809762e2de56a60657ec173749f96f70` | 2326 | 1622 | 1622 | 28 |
+| `docs/preregistration-freeze.md` | `e5e1350dcf36e65de3f757033bcbd9363618e687de2f45e79f1aca2d9766c55c` | 1106 | 681 | 681 | 13 |
+| `docs/preregistration-impl-notes.md` | `0c5f7cd6d90e8ce6af9254508ccde66c93043a12343bcf835fd08768d790bf15` | 2423 | 1120 | 1120 | 11 |
+| `docs/preregistration.md` | `f784a4e931ff3ec58dbb502f8892c58535d50ce3dcff51552fbd8dc5d4866b2b` | 12016 | 6002 | 6002 | 80 |
+| `docs/tasks.md` | `6439ce0e09e7aa7dd006dd2a5189c023cde5177be5ae57c18e2afd4e6617ea6f` | 5586 | 3597 | 3597 | 41 |
+| `docs/threat-model.md` | `f51ea8685bebf1bc8ecb7d6d5d00c7275af62899c58316de7ce46fa065ab158c` | 6259 | 3281 | 3281 | 46 |
+| `agents/roles.md` | `3dc05701906ed64b96933c5a180db864f1d1236ec675e330734189077f0893b7` | 4756 | 2478 | 2478 | 32 |
+| `conformance/held-out/DESIGN.draft.md` | `0ba66a02c21e57ced3b937b4b0a627e0a5cdf91af2e6eeaa5e0a6ec53aa97319` | 8729 | 5715 | 5715 | 129 |
+| `tools/checks/f5-host-enforcement-probe.mjs` | `64bf7ca0b3c3f35f11f0691ce7ea4aa41b6babe3ff213342abff8a59cf6e9a2f` | 16544 | 15520 | 15520 | 168 |
+| `tools/checks/spec-ref-completeness.mjs` | `64c6e0c79ed2d5aab695f896c0af119db0abbb73317df2993edc78fc51de30e9` | 9729 | 8549 | 8549 | 162 |

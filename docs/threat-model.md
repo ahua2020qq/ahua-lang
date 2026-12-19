@@ -32,10 +32,12 @@
 | T-ADMIN/TIME | PM/管理员改决策、替换 key registry、回滚时钟、伪造 timestamp、witness 合谋/不可用 | 签名校验不能替代权限与可信时间；决策日志版本化公开；key registry 由 B14 定稿；timestamp 与 checkpoint 绑定；witness 不可用时 fail-closed 策略待 B13 定 |
 | T-DISCLOSURE | 原始 prompt、日志、证据 artifact、反馈邮件、路径中含 secret/PII/内部地址/第三方受限材料 | 公开前扫描凭据/PII/内部拓扑/客户数据/许可；secret/PII 不得进入公开原始数据 |
 
-## 3. 强制点表（F5，待补）
+## 3. 强制点表（F5：qoder 已交付初版，sha256 `86801d10…`）
 
-见 `docs/enforcement-matrix.md`（qoder 负责示例与脚本；完成前对外仅称"显式 sink 静态检查"，不称"能力沙箱"）。
-已实测缺口：Node v24.14.1 `--permission --allow-fs-read='*'` 不阻断 `fetch`（对本地 8788 返回 200）；`net` 强制点需 undici GlobalDispatcher 拦截 / 白名单代理 / 独立 broker 进程记账。
+- 文档：`docs/enforcement-matrix.md`；复现探针：`tools/checks/f5-host-enforcement-probe.mjs`（21 探针，exit 0；结果 `tools/checks/out/f5-probe-20261219.json`）。
+- 已实测：Node v24.14.1 `--permission` 不拦 `net`（fetch/裸 net/DNS 放行）；`fs`/`child_process`/`worker`/`wasi` 是真实强制点；`eval`/`Function` 需 `--disallow-code-generation-from-strings`；`env` 不在权限模型；`--permission` 非沙箱（同进程隔离为零）；`--allow-child-process` 是扩权棘轮，可致 fs 白名单失效。
+- 三条待写入 `spec/0.1-core.md` 硬约束：① runner 必须带 `--disallow-code-generation-from-strings`，flag 组合计入 `environment_components_hash`；② 授予 `--allow-child-process` 的进程不得同时持有敏感 fs 读白名单；③ 无网络 broker 前 `net` 只能声明"未强制"，不得称"能力受控"。
+- 对外口径保持：**不称"能力沙箱"，只称"显式 sink 静态检查"**。
 
 ## 4. 对手、信任域与明确不防（k3 T13 P1-1）
 
