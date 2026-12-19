@@ -1,0 +1,2 @@
+# Disable EOL conversion so byte-level sha256 anchors remain stable across checkouts.
+* -text
