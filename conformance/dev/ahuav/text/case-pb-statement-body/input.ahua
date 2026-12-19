@@ -1,0 +1,3 @@
+ahua 0.1;
+policy p { license "MIT"; license_allowlist "MIT"; data { max_classification public; pii_allowed false; } human_review_floor mechanical_only; }
+transform f() -> int effects {} { contract f; let x = 1; }

@@ -4,13 +4,14 @@
 //   parseText(text) -> { graph, binding, unresolved }
 //
 // The text refers to nodes by name and the IR by id, so names are bound to ULIDs here. A reference
-// is resolved by the kind its position calls for (a transform's `contract` names a Contract), which
-// is why `contract get_user` and `transform get_user` can share a name, as the spec example does.
-// A name that names no declared node is still bound, to a fresh ULID, and listed under `unresolved`:
-// the grammar accepts it, and whether the graph may carry it is the validator's decision.
+// position names nodes of certain kinds (a transform's `contract` names a Contract) and is resolved
+// among the declared nodes of those kinds, so a contract and a transform may share a name. A name that
+// names no declared node is still bound, to a fresh ULID, and listed under `unresolved`: the grammar
+// accepts it, and whether the graph may carry it is the validator's decision. A name that matches two
+// nodes where the position may name any of them is refused: the file does not say which one is meant.
 
-import { alt, eof, kw, lazy, lit, map, mark, not, opt, parse, rx, seq, star, type P } from './peg.ts';
-import { mintUlid } from '../src/ids.ts';
+import { alt, eof, kw, lazy, lit, map, mark, not, oneOf, opt, parse, rx, seq, star, type P } from './peg.ts';
+import { isUlid, mintUlid } from '../src/ids.ts';
 import type { GraphRecord, NodeRecord } from '../src/hash.ts';
 
 /** The only text version that maps to IR 0.2. */
@@ -20,11 +21,14 @@ export class TextError extends Error {
   code: string;
   /** Code unit offset into the text, when the error has a place. */
   offset: number | null;
-  constructor(code: string, message: string, offset: number | null = null) {
+  /** JSON pointer into the graph, when the error is about a graph. */
+  path: string | null;
+  constructor(code: string, message: string, offset: number | null = null, path: string | null = null) {
     super(message);
     this.name = 'TextError';
     this.code = code;
     this.offset = offset;
+    this.path = path;
   }
 }
 
@@ -64,37 +68,63 @@ const _: P<string[]> = star(alt(WS, COMMENT));
 const IDCHAR: P<string> = rx(/[A-Za-z0-9_$]/y, '');
 const idchar = not(IDCHAR);
 
-const NAME = rx(/[a-z][A-Za-z0-9_]*(?:\.[a-z][A-Za-z0-9_]*)*/y, 'name');
+/** The `name` lexeme of the grammar as a pattern source, so that the projector checks names against the same one. */
+export const NAME_SOURCE = '[a-z][A-Za-z0-9_]*(?:\\.[a-z][A-Za-z0-9_]*)*';
+const NAME = rx(new RegExp(NAME_SOURCE, 'y'), 'name');
 const TYPE_NAME = rx(/[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*/y, 'type name');
 const IDENT = rx(/[a-z][a-z0-9_]*/y, 'identifier');
 const EXTENSION_ID = map(seq(rx(/[a-z0-9]+(?:-[a-z0-9]+)*/y, 'extension id'), idchar), ([id]) => id);
 const INTEGER = map(rx(/[0-9]+/y, 'integer'), Number);
 const NUMBER = map(rx(/-?[0-9]+(?:\.[0-9]+)?/y, 'number'), Number);
-const BOOLEAN = map(alt(kw('true'), kw('false')), (word) => word === 'true');
+const BOOLEAN = map(oneOf(['true', 'false'], 'true or false'), (word) => word === 'true');
 const DATE = rx(/[0-9]{4}-[0-9]{2}-[0-9]{2}/y, 'date');
 const SEMVER = rx(/[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?/y, 'semver');
-const URL = rx(/https:\/\/[A-Za-z0-9.-]+(?:\/[^\s"]*)?/y, 'https URL');
+/**
+ * As the grammar writes it. The path may carry a `;`, as the IR pattern allows; the `;` that closes
+ * the item is the one followed by whitespace, `}` or the end of the file.
+ */
+const URL = rx(/https:\/\/[A-Za-z0-9.-]+(?:\/(?:;(?![\s}]|$)|[^\s";])*)?/y, 'https URL');
 const HEX64 = map(rx(/sha256:[0-9a-f]{64}/y, 'sha256 digest'), (text) => text.slice('sha256:'.length));
 const UNIT = map(seq(rx(/[0-9]+(?:\.[0-9]+)?/y, 'number'), idchar), ([text]) => Number(text));
 const STRING = map(rx(/"(?:\\[^]|[^"\\\r\n])*"/y, 'string'), decodeString);
 
-const ESCAPES: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
-/** `\"`, `\\`, `\n`, `\r`, `\t` are the escapes; a backslash before anything else is dropped. */
+/** The five escapes of spec/0.1-core.md §4: by the letter after the backslash, the character each one writes. */
+const ESCAPE_CHARS: Record<string, string> = { '"': '"', '\\': '\\', n: '\n', r: '\r', t: '\t' };
+/** The same five the other way round: by the character, how it is written in a string. */
+const ESCAPE_TEXT: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
 function decodeString(literal: string): string {
   let out = '';
+  // A backslash before anything else never gets here: refuseBadEscapes has read the strings already.
   for (let i = 1; i < literal.length - 1; i++) {
     const ch = literal[i] ?? '';
     if (ch !== '\\') {
       out += ch;
       continue;
     }
-    const next = literal[++i];
-    out += next === 'n' ? '\n' : next === 'r' ? '\r' : next === 't' ? '\t' : next ?? '';
+    out += ESCAPE_CHARS[literal[++i] ?? ''] ?? '';
   }
   return out;
 }
 export function encodeString(value: string): string {
-  return '"' + value.replace(/["\\\n\r\t]/g, (ch) => ESCAPES[ch] ?? ch) + '"';
+  return '"' + value.replace(/["\\\n\r\t]/g, (ch) => ESCAPE_TEXT[ch] ?? ch) + '"';
+}
+
+// Comments and strings in one pass, left to right: a comment swallows the quotes inside it, a string the `//` inside it.
+const STRINGS = /\/\*[^]*?\*\/|\/\/[^\r\n]*|"(?:\\[^]|[^"\\\r\n])*"/g;
+
+/** Every string is read before the parse, so that an unknown escape is refused as itself, at its place. */
+function refuseBadEscapes(text: string): void {
+  for (const match of text.matchAll(STRINGS)) {
+    const literal = match[0];
+    if (!literal.startsWith('"')) continue;
+    for (let i = 1; i < literal.length - 1; i++) {
+      if (literal[i] !== '\\') continue;
+      const next = literal[++i] ?? '';
+      if (!Object.hasOwn(ESCAPE_CHARS, next)) {
+        throw new TextError('E_TEXT_BAD_ESCAPE', `unknown escape "\\${next}" in a string; the escapes are \\", \\\\, \\n, \\r and \\t`, (match.index ?? 0) + i - 1);
+      }
+    }
+  }
 }
 
 /** `p ("," p)*`: the elements, with the separators dropped. */
@@ -112,24 +142,29 @@ const expr: P<Expr> = lazy(() => orExpr);
 const exprList = sepList(expr);
 const CMP_OPS: Record<string, Cmp> = { '<=': 'le', '>=': 'ge', '!=': 'ne', '==': 'eq', '<': 'lt', '>': 'gt' };
 const cmpOp = map(alt(lit('<='), lit('>='), lit('!='), lit('=='), lit('<'), lit('>')), (text) => CMP_OPS[text]!);
-const word = (text: string): P<string> => alt(kw(text), map(seq(lit(text), idchar), () => text));
-
-const literalExpr: P<Expr> = map(alt<number | string | boolean>(NUMBER, STRING, BOOLEAN), (lit) => ({ lit }));
+/** `&&`, `||` and `!` are punctuation: unlike the word operators they may run straight into a name. */
+const andOp: P<string> = alt(kw('and'), lit('&&'));
+const orOp: P<string> = alt(kw('or'), lit('||'));
+const notOp: P<string> = alt(kw('not'), lit('!'));
+const literalExpr: P<Expr> = map(alt<number | string>(NUMBER, STRING), (lit) => ({ lit }));
+/** `true` and `false` are literals (spec/0.1-core.md §7) and are tried before any name, as in the grammar: they cannot be called. */
+const boolExpr: P<Expr> = map(BOOLEAN, (lit) => ({ lit }));
+/** A name in an expression. */
 const refExpr: P<Expr> = map(NAME, (ref) => ({ ref }));
-const callExpr: P<Expr> = map(seq(NAME, _, lit('('), _, opt(exprList), lit(')')), ([call, , , , args]) => ({ call, args: args ?? [] }));
-const quantExpr: P<Expr> = map(seq(alt(kw('all'), kw('exists')), _, IDENT, _, kw('in'), _, NAME, _, lit('{'), _, expr, _, lit('}')), ([quant, , variable, , , , domain, , , , body]) => ({ quant: quant as 'all' | 'exists', var: variable, in: domain, expr: body }));
+const callExpr: P<Expr> = map(seq(NAME, _, lit('('), _, opt(exprList), _, lit(')')), ([call, , , , args]) => ({ call, args: args ?? [] }));
+const quantExpr: P<Expr> = map(seq(oneOf(['all', 'exists'], 'all or exists'), _, IDENT, _, kw('in'), _, NAME, _, lit('{'), _, expr, _, lit('}')), ([quant, , variable, , , , domain, , , , body]) => ({ quant: quant as 'all' | 'exists', var: variable, in: domain, expr: body }));
 const parenExpr: P<Expr> = map(seq(lit('('), _, expr, _, lit(')')), ([, , inner]) => inner);
-const atom: P<Expr> = lazy(() => alt<Expr>(quantExpr, callExpr, refExpr, literalExpr, parenExpr));
+const atom: P<Expr> = lazy(() => alt<Expr>(quantExpr, boolExpr, callExpr, refExpr, literalExpr, parenExpr));
 const cmp: P<Expr> = map(seq(atom, opt(seq(_, cmpOp, _, atom))), ([left, rest]) => (rest ? ({ cmp: rest[1], args: [left, rest[3]] } as Expr) : left));
-const notExpr: P<Expr> = map(seq(star(seq(alt(kw('not'), word('!')), _)), cmp), ([nots, value]) => nots.reduce((inner: Expr) => ({ bool: 'not', args: [inner] }) as Expr, value));
-const andExpr: P<Expr> = map(seq(notExpr, star(seq(_, alt(kw('and'), word('&&')), _, notExpr))), ([first, rest]) => rest.reduce((left: Expr, row) => ({ bool: 'and', args: [left, row[3] as Expr] }) as Expr, first));
-const orExpr: P<Expr> = map(seq(andExpr, star(seq(_, alt(kw('or'), word('||')), _, andExpr))), ([first, rest]) => rest.reduce((left: Expr, row) => ({ bool: 'or', args: [left, row[3] as Expr] }) as Expr, first));
+const notExpr: P<Expr> = map(seq(star(seq(notOp, _)), cmp), ([nots, value]) => nots.reduce((inner: Expr) => ({ bool: 'not', args: [inner] }) as Expr, value));
+const andExpr: P<Expr> = map(seq(notExpr, star(seq(_, andOp, _, notExpr))), ([first, rest]) => rest.reduce((left: Expr, row) => ({ bool: 'and', args: [left, row[3] as Expr] }) as Expr, first));
+const orExpr: P<Expr> = map(seq(andExpr, star(seq(_, orOp, _, andExpr))), ([first, rest]) => rest.reduce((left: Expr, row) => ({ bool: 'or', args: [left, row[3] as Expr] }) as Expr, first));
 
 // ---- types and interfaces (spec/0.1-core.md §6) ----
 
-const EFFECT = alt(
-  kw('io'), kw('fs_read'), kw('fs_write'), kw('net'), kw('db'), kw('gpu'), kw('rand'), kw('time'), kw('secret_read'), kw('secret_write'),
-  kw('unsafe'), kw('eval'), kw('dynamic_import'), kw('native'), kw('child_process'), kw('worker'), kw('proto_mutate'),
+const EFFECT = oneOf(
+  ['io', 'fs_read', 'fs_write', 'net', 'db', 'gpu', 'rand', 'time', 'secret_read', 'secret_write', 'unsafe', 'eval', 'dynamic_import', 'native', 'child_process', 'worker', 'proto_mutate'],
+  'effect',
 );
 const effectSet: P<Effects> = alt<Effects>(
   map(seq(lit('{'), _, opt(sepList(EFFECT)), _, lit('}')), ([, , list]) => ({ fixed: list ?? [] })),
@@ -169,20 +204,39 @@ const block = <T>(entry: P<T>): P<T[]> => map(seq(lit('{'), _, star(seq(entry, _
 /** Keys whose every line is itself a list (`depends a, b;`): the lines are joined into one list. */
 const JOINED = new Set(['accepts', 'tests', 'counterexamples', 'candidates', 'depends', 'targets', 'obligations', 'counterexamples_closed']);
 
-/** Joins the items of one block into one object. A key in `many` collects a list; any other key may appear once. */
+/** Where the items of a block were written, carried on the object `merge` returns, out of the IR's way. */
+const PLACES: unique symbol = Symbol('places');
+type Places = Record<string, number[]>;
+const placesOf = (fields: unknown): Places => ((fields as { [PLACES]?: Places } | null)?.[PLACES]) ?? {};
+/** The offset of the item a key came from: the nth element of a list, or the one item of any other key. */
+const placeOf = (fields: unknown, key: string, index = 0): number | undefined => placesOf(fields)[key]?.[index];
+/** An object built from what `merge` returned keeps knowing where its items were written. */
+function carrying<T extends object>(node: T, fields: unknown): T {
+  Object.defineProperty(node, PLACES, { value: placesOf(fields) });
+  return node;
+}
+
+/**
+ * Joins the items of one block into one object. A key in `many` collects a list; any other key may
+ * appear once. The object remembers where each item was written (PLACES), for error messages.
+ */
 function merge(items: Item[], many: readonly string[], what: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const places: Places = {};
   for (const { at, key, value } of items) {
     if (many.includes(key)) {
       const list = (out[key] as unknown[] | undefined) ?? [];
-      if (JOINED.has(key)) list.push(...(value as unknown[]));
-      else list.push(value);
+      const added: unknown[] = JOINED.has(key) ? (value as unknown[]) : [value];
+      list.push(...added);
+      (places[key] ??= []).push(...added.map(() => at));
       out[key] = list;
     } else {
       if (key in out) throw new TextError('E_TEXT_DUPLICATE_ITEM', `${what}: "${key}" is written more than once`, at);
       out[key] = value;
+      places[key] = [at];
     }
   }
+  Object.defineProperty(out, PLACES, { value: places });
   return out;
 }
 
@@ -198,15 +252,15 @@ const headedWithInterface = (word: string, entry: P<Item>): P<[number, string, F
 
 const effectGrant = map(seq(EFFECT, opt(seq(_, lit('('), _, stringList, _, lit(')')))), ([effect, scope]) => (scope ? { effect, scope: scope[3] } : { effect }));
 const effectGrantList = sepList(effectGrant);
-const RESOURCE = alt(kw('cpu_ms'), kw('memory_bytes'), kw('gpu_ms'), kw('net_bytes'), kw('fs_writes'), kw('wall_ms'), kw('cost_micros'), kw('processes'));
-const budget: P<Record<string, unknown>> = map(seq(kw('budget'), _, RESOURCE, _, lit('<='), _, INTEGER, _, alt(kw('static'), kw('runtime')), _, kw('per'), _, alt(kw('call'), kw('suite'), kw('day')), _, lit(';')),
+const RESOURCE = oneOf(['cpu_ms', 'memory_bytes', 'gpu_ms', 'net_bytes', 'fs_writes', 'wall_ms', 'cost_micros', 'processes'], 'resource');
+const budget: P<Record<string, unknown>> = map(seq(kw('budget'), _, RESOURCE, _, lit('<='), _, INTEGER, _, oneOf(['static', 'runtime'], 'static or runtime'), _, kw('per'), _, oneOf(['call', 'suite', 'day'], 'call, suite or day'), _, lit(';')),
   ([, , resource, , , , limit, , enforced, , , , scope]) => ({ resource, limit, enforced, scope }));
 
 const statTest = alt<{ op: Cmp; rhs: Expr } | { satisfies: Expr }>(
   map(seq(cmpOp, _, expr), ([op, , rhs]) => ({ op, rhs })),
   map(seq(kw('satisfies'), _, expr), ([, , satisfies]) => ({ satisfies })),
 );
-const MULTIPLE_COMPARISON = alt(kw('none_declared'), kw('holm_bonferroni'), kw('benjamini_hochberg'));
+const MULTIPLE_COMPARISON = oneOf(['none_declared', 'holm_bonferroni', 'benjamini_hochberg'], 'none_declared, holm_bonferroni or benjamini_hochberg');
 const stat: P<Record<string, unknown>> = map(
   seq(kw('stat'), _, NAME, _, kw('on'), _, NAME, _, statTest, after('at', UNIT), after('with', INTEGER), after('samples', after('by', STRING)), after('mc', MULTIPLE_COMPARISON), after('applies', STRING), after('until', DATE), _, lit(';')),
   ([, , metric, , , , dataset, , test, confidence_level, sample_size, test_method, multiple_comparison, applicability, valid_until]) => ({
@@ -216,8 +270,8 @@ const stat: P<Record<string, unknown>> = map(
   }),
 );
 
-const CLASSIFICATION = alt(kw('public'), kw('internal'), kw('confidential'), kw('secret'));
-const SINK = alt(kw('io'), kw('net'), kw('db'), kw('log'), kw('artifact'), kw('response'));
+const CLASSIFICATION = oneOf(['public', 'internal', 'confidential', 'secret'], 'classification');
+const SINK = oneOf(['io', 'net', 'db', 'log', 'artifact', 'response'], 'sink');
 const dataItem = alt<Item>(
   lineItem('max_classification', CLASSIFICATION),
   lineItem('pii_allowed', BOOLEAN),
@@ -236,7 +290,7 @@ const policyItem = alt<Item>(
   lineItem('license', STRING),
   lineItem('license_allowlist', stringList),
   item(seq(kw('data'), _, block(dataItem)), 'data', ([, , entries]) => merge(entries, [], 'data')),
-  lineItem('human_review_floor', alt(kw('mechanical_only'), kw('warden_on_high_risk'), kw('always'))),
+  lineItem('human_review_floor', oneOf(['mechanical_only', 'warden_on_high_risk', 'always'], 'mechanical_only, warden_on_high_risk or always')),
   item(seq(kw('grant'), _, NAME, _, block(grantItem)), 'declassify_grants', ([, , name, , entries]) => ({ name, fields: merge(entries, [], 'grant') })),
   NOTE,
 );
@@ -256,7 +310,7 @@ const level = alt<{ level: 'E0'; check: string } | { level: 'E1'; test_suite: Re
 );
 const obligationItem = alt<Item>(lineItem('target', NAME), item(seq(kw('level'), _, level, _, lit(';')), 'level', ([, , value]) => value), NOTE);
 const impl: P<unknown> = alt<unknown>(
-  map(seq(blob, _, kw('lang'), _, alt(kw('typescript'), kw('javascript')), _, kw('entry'), _, NAME), ([reference, , , , lang, , , , entry]) => ({ blob: reference, lang, entry })),
+  map(seq(blob, _, kw('lang'), _, oneOf(['typescript', 'javascript'], 'typescript or javascript'), _, kw('entry'), _, NAME), ([reference, , , , lang, , , , entry]) => ({ blob: reference, lang, entry })),
   map(kw('none'), () => null),
 );
 const calibrationItem = alt<Item>(lineItem('site', NAME), lineItem('dataset', NAME), lineItem('metric', NAME), lineItem('max_error', UNIT), lineItem('min_samples', INTEGER), lineItem('applicability', STRING), lineItem('valid_until', DATE));
@@ -275,7 +329,7 @@ const candidateItem = alt<Item>(
   item(seq(kw('selection_rule'), _, block(ruleItem)), 'selection_rule', ([, , entries]) => merge(entries, [], 'selection_rule')),
   NOTE,
 );
-const mergeItem = alt<Item>(lineItem('targets', nameList), lineItem('obligations', nameList), lineItem('counterexamples_closed', nameList), lineItem('on_fail', alt(kw('reject'), kw('hold'))), NOTE);
+const mergeItem = alt<Item>(lineItem('targets', nameList), lineItem('obligations', nameList), lineItem('counterexamples_closed', nameList), lineItem('on_fail', oneOf(['reject', 'hold'], 'reject or hold')), NOTE);
 
 interface Declaration {
   at: number;
@@ -312,22 +366,36 @@ const topLevel: P<TopLevel> = alt<TopLevel>(
   map(headed('metric', metricItem), ({ at, name, items }) => ({ at, kind: 'Metric', name, node: merge(items, [], 'metric') })),
   map(headed('dataset', datasetItem), ({ at, name, items }) => ({ at, kind: 'Dataset', name, node: merge(items, [], 'dataset') })),
   map(headed('intent', intentItem), ({ at, name, items }) => ({ at, kind: 'Intent', name, node: merge(items, ['accepts', 'risks'], 'intent') })),
-  map(headedWithInterface('contract', contractItem), ([at, name, iface, items]) => ({ at, kind: 'Contract', name, node: { interface: iface, ...merge(items, ['pre', 'post', 'stat', 'budget'], 'contract') } })),
+  map(headedWithInterface('contract', contractItem), ([at, name, iface, items]) => {
+    const fields = merge(items, ['pre', 'post', 'stat', 'budget'], 'contract');
+    return { at, kind: 'Contract', name, node: carrying({ interface: iface, ...fields }, fields) };
+  }),
   map(headed('hypothesis', hypothesisItem), ({ at, name, items }) => ({ at, kind: 'Hypothesis', name, node: merge(items, ['tests', 'counterexamples'], 'hypothesis') })),
   map(headed('counterexample', counterexampleItem), ({ at, name, items }) => ({ at, kind: 'Counterexample', name, node: merge(items, [], 'counterexample') })),
   map(headed('obligation', obligationItem), ({ at, name, items }) => {
-    const { level, ...rest } = merge(items, [], 'obligation') as { level: Record<string, unknown> } & Record<string, unknown>;
-    return { at, kind: 'Obligation', name, node: { ...level, ...rest } };
+    const merged = merge(items, [], 'obligation');
+    const { level, ...rest } = merged as { level: Record<string, unknown> } & Record<string, unknown>;
+    return { at, kind: 'Obligation', name, node: carrying({ ...level, ...rest }, merged) };
   }),
-  map(headedWithInterface('transform', transformItem), ([at, name, iface, items]) => ({ at, kind: 'Transform', name, node: { interface: iface, ...merge(items, ['calibration', 'depends'], 'transform') } })),
+  map(headedWithInterface('transform', transformItem), ([at, name, iface, items]) => {
+    const fields = merge(items, ['calibration', 'depends'], 'transform');
+    return { at, kind: 'Transform', name, node: carrying({ interface: iface, ...fields }, fields) };
+  }),
   map(headed('candidate_set', candidateItem), ({ at, name, items }) => ({ at, kind: 'CandidateSet', name, node: merge(items, ['candidates'], 'candidate set') })),
   map(headed('merge', mergeItem), ({ at, name, items }) => {
     const fields = merge(items, ['targets', 'obligations', 'counterexamples_closed'], 'merge');
-    const requires: Record<string, unknown> = { obligations: fields.obligations };
-    if ('counterexamples_closed' in fields) requires.counterexamples_closed = fields.counterexamples_closed;
-    return { at, kind: 'Merge', name, node: { targets: fields.targets, requires, on_fail: fields.on_fail, ...(fields.note !== undefined ? { note: fields.note } : {}) } };
+    const node: Record<string, unknown> = { targets: fields.targets, on_fail: fields.on_fail };
+    // An absent line is an absent field: `requires` exists only when one of its lines was written.
+    if (fields.obligations !== undefined || fields.counterexamples_closed !== undefined) {
+      const requires: Record<string, unknown> = {};
+      if (fields.obligations !== undefined) requires.obligations = fields.obligations;
+      if (fields.counterexamples_closed !== undefined) requires.counterexamples_closed = fields.counterexamples_closed;
+      node.requires = requires;
+    }
+    if (fields.note !== undefined) node.note = fields.note;
+    return { at, kind: 'Merge', name, node: carrying(node, fields) };
   }),
-  map(seq(mark, kw('edge'), _, kw('from'), _, NAME, _, kw('to'), _, NAME, _, kw('kind'), _, alt(kw('depends'), kw('refines')), _, lit(';')), ([at, , , , , from, , , , to, , , , kind]) => ({ edge: { at, from, to, kind } })),
+  map(seq(mark, kw('edge'), _, kw('from'), _, NAME, _, kw('to'), _, NAME, _, kw('kind'), _, oneOf(['depends', 'refines'], 'depends or refines'), _, lit(';')), ([at, , , , , from, , , , to, , , , kind]) => ({ edge: { at, from, to, kind } })),
   map(seq(kw('extension'), _, EXTENSION_ID, _, kw('version'), _, SEMVER, _, lit(';')), ([, , id, , , , version]) => ({ extension: { id, version } })),
 );
 
@@ -350,14 +418,47 @@ type Named = Record<string, string>;
 const GRANT = 'Grant';
 /** The kinds whose IR node carries a `name`. Hypothesis, Counterexample, Obligation, CandidateSet and Merge do not: their names live in the binding only. */
 const NAMED_KINDS = new Set(['Policy', 'Capability', 'Metric', 'Dataset', 'Intent', 'Contract', 'Transform']);
-/** The kinds a `target` may name, in the order they are tried: a transform that carries the name wins over its contract. */
-const TARGET = ['Transform', 'Capability', 'Policy', 'Dataset', 'Metric', 'CandidateSet', 'Merge', 'Intent', 'Contract'];
+/**
+ * The kinds a reference position may name (spec/0.1-core.md §8). A name is unique within a kind, so a
+ * position that names one kind finds at most one node. A contract and a transform may share a name
+ * because no position has both in its kinds. The one position that may name any node is the `to` end of
+ * an edge, and an edge never joins a node to itself.
+ */
+const SITE = {
+  accepts: ['Contract'],
+  contract: ['Contract'],
+  capability: ['Capability'],
+  'stat.metric': ['Metric'],
+  'stat.dataset': ['Dataset'],
+  'falsifiable.metric': ['Metric'],
+  'falsifiable.dataset': ['Dataset'],
+  'calibration.metric': ['Metric'],
+  'calibration.dataset': ['Dataset'],
+  tests: ['Obligation'],
+  counterexamples: ['Counterexample'],
+  target: ['Transform'],
+  depends: ['Transform'],
+  'candidate_set.target': ['Transform'],
+  candidates: ['Transform'],
+  'merge.targets': ['Transform'],
+  'merge.obligations': ['Obligation'],
+  'merge.counterexamples_closed': ['Counterexample'],
+  'edge.from': ['Transform'],
+  'edge.to': null,
+} as const satisfies Record<string, readonly string[] | null>;
+type Site = keyof typeof SITE;
+/** How a position is named in an error, where its key would not read. */
+const SITE_WORD: Partial<Record<Site, string>> = { 'edge.to': 'the to end of an edge' };
+const ALL_KINDS = ['Policy', 'Capability', 'Metric', 'Dataset', 'Intent', 'Contract', 'Hypothesis', 'Counterexample', 'Obligation', 'Transform', 'CandidateSet', 'Merge'];
+const KIND_WORD: Record<string, string> = { Policy: 'policy', Capability: 'capability', Metric: 'metric', Dataset: 'dataset', Intent: 'intent', Contract: 'contract', Hypothesis: 'hypothesis', Counterexample: 'counterexample', Obligation: 'obligation', Transform: 'transform', CandidateSet: 'candidate set', Merge: 'merge', [GRANT]: 'grant' };
 
 /**
  * Reads one file. With `bind`, the binding of an earlier read, the same names get the same ULIDs,
  * which is what makes text → IR → text → IR come back to the same graph. `mint` is for tests.
  */
 export function parseText(text: string, options: { bind?: Binding; mint?: () => string } = {}): ParsedText {
+  // The strings first: an unknown escape is refused as itself, at its place, not as a syntax error.
+  refuseBadEscapes(text);
   const result = parse(text, program);
   if (!result.ok) {
     const { line, column, expected } = result.error;
@@ -366,20 +467,36 @@ export function parseText(text: string, options: { bind?: Binding; mint?: () => 
   if (result.value.version !== TEXT_VERSION) {
     throw new TextError('E_TEXT_UNSUPPORTED_VERSION', `text version ${result.value.version} has no mapping to the IR; only ${TEXT_VERSION} does`);
   }
-  return build(result.value, options);
+  return build(result.value, text, options);
 }
 
-function build(source: Program, options: { bind?: Binding; mint?: () => string }): ParsedText {
-  const names: Named = { ...(options.bind?.names ?? {}) };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function build(source: Program, text: string, options: { bind?: Binding; mint?: () => string }): ParsedText {
+  // A binding comes from a file as often as from a function, so its shape is checked here, once.
+  const bind = options.bind;
+  if (bind !== undefined && (!isRecord(bind) || !isRecord(bind.names) || (bind.graph !== undefined && !isUlid(bind.graph)))) {
+    throw new TextError('E_TEXT_BINDING_MALFORMED', 'a binding is an object with a `graph` ULID and a `names` object of names to ULIDs');
+  }
+  const names: Named = { ...((bind?.names ?? {}) as Named) };
   const taken = new Set(Object.values(names));
   const mint = options.mint ?? (() => mintUlid());
   const unresolved: string[] = [];
+  /** One-based line of an offset, for messages. */
+  const lineOf = (at: number): number => text.slice(0, at).split('\n').length;
+  const word = (key: string): string => key.slice(key.indexOf('|') + 1);
 
   const claim = (key: string, at: number): string => {
     const bound = names[key];
-    if (bound !== undefined) return bound;
+    if (bound !== undefined) {
+      if (!isUlid(bound)) throw new TextError('E_TEXT_BINDING_MALFORMED', `"${word(key)}" is bound to ${JSON.stringify(bound)}, which is not a ULID`, at);
+      return bound;
+    }
     const id = mint();
-    if (taken.has(id)) throw new TextError('E_TEXT_BINDING_MISMATCH', `the binding hands out ${id} more than once`, at);
+    if (!isUlid(id)) throw new TextError('E_TEXT_BINDING_MALFORMED', `the new id ${JSON.stringify(id)} for "${word(key)}" is not a ULID`, at);
+    if (taken.has(id)) throw new TextError('E_TEXT_BINDING_MISMATCH', `the new id ${id} for "${word(key)}" is already bound`, at);
     taken.add(id);
     names[key] = id;
     return id;
@@ -387,24 +504,43 @@ function build(source: Program, options: { bind?: Binding; mint?: () => string }
 
   // Every declaration gets its id before any reference is resolved, so a reference may point forward.
   const declared = new Map<string, Named>();
-  const declare = (kind: string, name: string, at: number): string => {
-    const ofKind = declared.get(kind) ?? {};
-    if (name in ofKind) throw new TextError('E_TEXT_NAME_REDEFINED', `${kind.toLowerCase()} "${name}" is declared more than once`, at);
-    const id = claim(`${kind}|${name}`, at);
-    ofKind[name] = id;
-    declared.set(kind, ofKind);
+  /** Where each declared node was written. */
+  const written = new Map<string, number>();
+  /** The one name each id belongs to: a binding that gives one id to two names is refused. */
+  const owner = new Map<string, string>();
+  const exclusive = (key: string, at: number): string => {
+    const id = claim(key, at);
+    const other = owner.get(id);
+    if (other !== undefined && other !== key) throw new TextError('E_TEXT_BINDING_MISMATCH', `"${word(key)}" and "${word(other)}" are bound to the same id ${id}`, at);
+    owner.set(id, key);
     return id;
   };
-  const resolve = (name: unknown, kinds: readonly string[], at: number): string => {
-    for (const kind of kinds) {
-      const id = declared.get(kind)?.[name as string];
-      if (id !== undefined) return id;
-    }
-    if (!unresolved.includes(name as string)) unresolved.push(name as string);
-    return claim(`*|${name as string}`, at);
+  const declare = (kind: string, name: string, at: number): string => {
+    const ofKind = declared.get(kind) ?? {};
+    if (name in ofKind) throw new TextError('E_TEXT_NAME_REDEFINED', `${KIND_WORD[kind] ?? kind} "${name}" is declared more than once`, at);
+    const id = exclusive(`${kind}|${name}`, at);
+    ofKind[name] = id;
+    declared.set(kind, ofKind);
+    written.set(id, at);
+    return id;
   };
-  const resolveList = (value: unknown, kinds: readonly string[], at: number): string[] | undefined =>
-    value === undefined ? undefined : (value as string[]).map((name) => resolve(name, kinds, at));
+  /** `not` is the node the other end of an edge already names: an edge never joins a node to itself. */
+  const resolve = (name: string, site: Site, at: number, not: string | null = null): string => {
+    const found: { id: string; kind: string; at: number }[] = [];
+    for (const kind of SITE[site] ?? ALL_KINDS) {
+      const id = declared.get(kind)?.[name];
+      if (id !== undefined && id !== not) found.push({ id, kind, at: written.get(id) ?? at });
+    }
+    const only = found.length === 1 ? found[0] : undefined;
+    if (only !== undefined) return only.id;
+    if (found.length > 1) {
+      // Named in the order the file declares them.
+      const byLine = found.toSorted((one, other) => one.at - other.at);
+      throw new TextError('E_TEXT_NAME_AMBIGUOUS', `"${name}" names ${byLine.map((one) => `a ${KIND_WORD[one.kind] ?? one.kind} (line ${lineOf(one.at)})`).join(' and ')} and ${SITE_WORD[site] ?? site} may name any of them, so the file does not say which is meant; rename all but one`, at);
+    }
+    if (!unresolved.includes(name)) unresolved.push(name);
+    return exclusive(`*|${name}`, at);
+  };
 
   const nodes: NodeRecord[] = [];
   // Pass one: every declaration gets its id, so that a reference may point at a declaration written further down.
@@ -413,57 +549,61 @@ function build(source: Program, options: { bind?: Binding; mint?: () => string }
   for (const [index, { at, kind, name, node }] of source.declarations.entries()) {
     const id = ids[index]!;
     const body: Record<string, unknown> = { ...node };
-    const one = (key: string, kinds: readonly string[]): void => {
-      if (body[key] !== undefined) body[key] = resolve(body[key], kinds, at);
+    /** Where an item of this declaration was written: the place a reference that cannot be resolved is reported at. */
+    const place = (key: string, index = 0): number => placeOf(node, key, index) ?? at;
+    const one = (key: string, site: Site): void => {
+      if (body[key] !== undefined) body[key] = resolve(body[key] as string, site, place(key));
     };
-    const many = (key: string, kinds: readonly string[]): void => {
-      body[key] = resolveList(body[key], kinds, at);
+    const many = (key: string, site: Site): void => {
+      if (body[key] !== undefined) body[key] = (body[key] as string[]).map((each, index) => resolve(each, site, place(key, index)));
     };
     switch (kind) {
       case 'Policy':
-        body.declassify_grants = ((body.declassify_grants as GrantDraft[] | undefined) ?? []).map((grant) => ({ id: declare(GRANT, grant.name, at), ...grant.fields }));
+        body.declassify_grants = ((body.declassify_grants as GrantDraft[] | undefined) ?? []).map((grant, index) => ({ id: declare(GRANT, grant.name, place('declassify_grants', index)), ...grant.fields }));
         break;
       case 'Intent':
-        many('accepts', ['Contract']);
+        many('accepts', 'accepts');
         break;
       case 'Contract':
-        for (const clause of (body.stat as Record<string, unknown>[] | undefined) ?? []) {
-          clause.metric = resolve(clause.metric, ['Metric'], at);
-          clause.dataset = resolve(clause.dataset, ['Dataset'], at);
+        for (const [index, clause] of ((body.stat as Record<string, unknown>[] | undefined) ?? []).entries()) {
+          clause.metric = resolve(clause.metric as string, 'stat.metric', placeOf(clause, 'metric') ?? place('stat', index));
+          clause.dataset = resolve(clause.dataset as string, 'stat.dataset', placeOf(clause, 'dataset') ?? place('stat', index));
         }
         break;
       case 'Hypothesis': {
-        const falsifiableRule = body.falsifiable as Record<string, unknown> | undefined;
-        if (falsifiableRule) {
-          falsifiableRule.metric = resolve(falsifiableRule.metric, ['Metric'], at);
-          falsifiableRule.dataset = resolve(falsifiableRule.dataset, ['Dataset'], at);
+        const rule = body.falsifiable as Record<string, unknown> | undefined;
+        if (rule) {
+          rule.metric = resolve(rule.metric as string, 'falsifiable.metric', placeOf(rule, 'metric') ?? place('falsifiable'));
+          rule.dataset = resolve(rule.dataset as string, 'falsifiable.dataset', placeOf(rule, 'dataset') ?? place('falsifiable'));
         }
-        many('tests', ['Transform', 'Obligation']);
-        many('counterexamples', ['Counterexample']);
+        many('tests', 'tests');
+        many('counterexamples', 'counterexamples');
         break;
       }
       case 'Counterexample':
       case 'Obligation':
-        one('target', TARGET);
+        one('target', 'target');
         break;
       case 'CandidateSet':
-        one('target', TARGET);
-        many('candidates', ['Transform']);
+        one('target', 'candidate_set.target');
+        many('candidates', 'candidates');
         break;
       case 'Merge': {
-        many('targets', TARGET);
-        const requires = body.requires as Record<string, unknown>;
-        requires.obligations = resolveList(requires.obligations, ['Obligation'], at) ?? [];
-        if (requires.counterexamples_closed !== undefined) requires.counterexamples_closed = resolveList(requires.counterexamples_closed, ['Counterexample'], at);
+        many('targets', 'merge.targets');
+        const requires = body.requires as Record<string, unknown> | undefined;
+        if (requires?.obligations !== undefined) requires.obligations = (requires.obligations as string[]).map((each, index) => resolve(each, 'merge.obligations', place('obligations', index)));
+        if (requires?.counterexamples_closed !== undefined) requires.counterexamples_closed = (requires.counterexamples_closed as string[]).map((each, index) => resolve(each, 'merge.counterexamples_closed', place('counterexamples_closed', index)));
         break;
       }
       case 'Transform':
-        one('contract', ['Contract']);
-        one('capability', ['Capability']);
-        many('depends', ['Transform']);
-        for (const requirement of (body.calibration as Record<string, unknown>[] | undefined) ?? []) {
-          requirement.dataset = resolve(requirement.dataset, ['Dataset'], at);
-          requirement.metric = resolve(requirement.metric, ['Metric'], at);
+        one('contract', 'contract');
+        one('capability', 'capability');
+        // The IR requires the binding (schema/ahuair.schema.json), so a transform without the line is not valid text.
+        if (body.capability === undefined) throw new TextError('E_TEXT_MISSING_CAPABILITY', `transform "${name}" binds no capability; the IR requires one, so a transform without a \`capability\` line is not valid`, at);
+        many('depends', 'depends');
+        for (const [index, requirement] of ((body.calibration as Record<string, unknown>[] | undefined) ?? []).entries()) {
+          requirement.dataset = resolve(requirement.dataset as string, 'calibration.dataset', placeOf(requirement, 'dataset') ?? place('calibration', index));
+          requirement.metric = resolve(requirement.metric as string, 'calibration.metric', placeOf(requirement, 'metric') ?? place('calibration', index));
         }
         break;
       default:
@@ -476,11 +616,17 @@ function build(source: Program, options: { bind?: Binding; mint?: () => string }
   if (policies.length !== 1) {
     throw new TextError('E_TEXT_POLICY_COUNT', `a file needs exactly one policy declaration; this one has ${policies.length}`, policies[0]?.at ?? 0);
   }
-  const edges = source.edges.map(({ at, from, to, kind }) => ({ from: resolve(from, TARGET, at), to: resolve(to, TARGET, at), kind }));
+  const edges = source.edges.map(({ at, from, to, kind }) => {
+    const fromId = resolve(from, 'edge.from', at);
+    return { from: fromId, to: resolve(to, 'edge.to', at, fromId), kind };
+  });
+  const graphId = bind?.graph ?? mint();
+  if (!isUlid(graphId)) throw new TextError('E_TEXT_BINDING_MALFORMED', `the graph id ${JSON.stringify(graphId)} is not a ULID`, 0);
+  if (taken.has(graphId)) throw new TextError('E_TEXT_BINDING_MISMATCH', `the graph id ${graphId} is also the id of a name`, 0);
   const graph: GraphRecord = {
     ahua: '0.2',
     kind: 'Graph',
-    id: options.bind?.graph ?? mint(),
+    id: graphId,
     policy: declared.get('Policy')?.[policies[0]!.name] ?? '',
     nodes,
     ...(edges.length > 0 ? { edges } : {}),

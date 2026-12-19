@@ -1,0 +1,32 @@
+ahua 0.1;
+
+// A parameter may have a function type. `fn` is also a valid type name, so the grammar tries the
+// function type first; in the other order fn_type could never match.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+capability cap_decode {
+  allow io;
+}
+
+contract apply(ctx: Context, decode: fn(Bytes) -> Row effects {poly e}, encode: fn(Row) -> Bytes effects {io}) -> Result<Row, Error>
+  effects {poly e}
+{
+  pre ctx.principal != "anonymous";
+}
+
+transform apply_impl(ctx: Context, decode: fn(Bytes) -> Row effects {poly e}, encode: fn(Row) -> Bytes effects {io}) -> Result<Row, Error>
+  effects {poly e}
+{
+  contract apply;
+  capability cap_decode;
+  impl none;
+}

@@ -1,0 +1,19 @@
+ahua 0.1;
+
+// `true` and `false` are literals (spec/0.1-core.md §7), so they cannot be called.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+contract c(ctx: Context) -> R
+  effects {}
+{
+  pre true(ctx.ready);
+}

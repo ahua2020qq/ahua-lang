@@ -1,10 +1,10 @@
 {
   "registry": "ahua.diagnostics",
-  "version": "0.0.6-seed",
+  "version": "0.0.11-seed",
   "status": "DRAFT",
   "owner": "PM / spec owner (deepseek-next-coding-pm); additions go through review; CI reconciles validators against this file (M1)",
   "pattern": "^E_[A-Z][A-Z0-9_]*$",
-  "note": "Seed registry. Every entry names the tool that emits it (owner): ahuav is the rule engine, ahuac the canonicalization and hashing tool, ahuad the ledger. The expected codes of the held-out gate fixtures (docs/diagnostic-codes.txt) are registered so ahuav can emit them. E_EVIDENCE_REPLAY belongs to ahuad; ahuav reports the same situation as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE. Example codes in examples/schema-v0 and examples/ledger-v0 are illustrative and NOT registered.",
+  "note": "Seed registry. Every entry names the tool that emits it (owner): ahuav is the rule engine, ahuac the canonicalization, hashing and 0.1 text tool, ahuad the ledger, runner the independent runner. The expected codes of the held-out gate fixtures (docs/diagnostic-codes.txt) are registered so ahuav can emit them. E_EVIDENCE_REPLAY belongs to ahuad; ahuav reports the same situation as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE. E_TEST_SUITE_HASH_MISMATCH belongs to ahuav, and the runner emits it too when the suite in the store does not hash to the frozen test_suite_hash; which tool it belongs to is to be settled. Example codes in examples/schema-v0 and examples/ledger-v0 are illustrative and NOT registered.",
   "codes": [
     {
       "code": "E_BLOB_MISSING",
@@ -63,13 +63,13 @@
     {
       "code": "E_EVIDENCE_REPLAY",
       "owner": "ahuad",
-      "description": "The same evidence record is presented again for another task, obligation or round. Detected by the ledger through record digests and nonces. ahuav reports what it sees of this as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE.",
+      "description": "The same evidence record is presented again for another task, obligation or round. ahuad reports it when an evidence nonce is written twice, or when evidence made for one obligation is cited to satisfy another; ahuav reports what it sees of this as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE.",
       "source": "kimi/cubex ruling 2026-12-19"
     },
     {
       "code": "E_EVIDENCE_REVOKED",
       "owner": "ahuad",
-      "description": "Evidence was revoked or superseded by a later ledger event, invalidated by a dependency change, or its checkpoint was replaced. Reported by ahuad when verifying the ledger and by ahuav at the gate.",
+      "description": "Evidence was revoked or superseded by a later ledger event, invalidated by a dependency change, or its checkpoint was replaced. ahuad reports it when a transition cites evidence that a transition has revoked or superseded, or that a key revoked for compromise signed from the revocation's effective time on (rule 21); ahuav reports it at the gate.",
       "source": "decision plan v0.2 D3; held-out expected code (docs/diagnostic-codes.txt, guardian)"
     },
     {
@@ -112,7 +112,7 @@
       "code": "E_GRAPH_DUPLICATE_NODE_ID",
       "owner": "ahuac",
       "description": "Two nodes of a graph have the same id. The whole graph is rejected; neither copy is used.",
-      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+      "source": "spec/canonicalization.md §3 rule 7; PM m-b152bd3e22d9; cubex m-579de83d1b9c"
     },
     {
       "code": "E_GRAPH_MALFORMED",
@@ -123,7 +123,7 @@
     {
       "code": "E_GRAPH_REF_UNRESOLVED",
       "owner": "ahuac",
-      "description": "Hashing reached a reference to a node that is not part of the graph.",
+      "description": "A reference is not usable: it names a node that is not part of the graph, or a node of a kind that is not allowed where it is referenced. The hash layer reports it when hashing reaches the reference; the rule layer reports it when it checks what a reference names.",
       "source": "spec/canonicalization.md; tools/ahuac/README.md"
     },
     {
@@ -213,59 +213,79 @@
     {
       "code": "E_LEDGER_BLOB_UNRESOLVED",
       "owner": "ahuad",
-      "description": "A manifest, raw log or artifact blob that a record names by digest cannot be retrieved, or does not hash to that digest, or a manifest is not a flat object of strings and integers. The record is unresolved: it satisfies nothing and no gate is passed on it."
+      "description": "A manifest, raw log or artifact blob that a record names by digest cannot be retrieved, cannot be read, or does not hash to that digest, or a manifest is not a flat object of strings and integers. The record is unresolved: it satisfies nothing and no gate is passed on it. It is a gate finding: the ledger still holds and more may be written to it.",
+      "source": "decision plan v0.2 D3; schema/README.md rule 15"
     },
     {
       "code": "E_LEDGER_CHAIN_BROKEN",
       "owner": "ahuad",
-      "description": "seq is not continuous, a prev_hash does not equal the previous entry_hash, or an entry_hash does not match the record.",
+      "description": "seq is not continuous, a prev_hash does not equal the previous entry_hash, or one of the three digests does not match the record.",
       "source": "decision plan v0.2 D3; k3 review T13 section 4.3"
     },
     {
       "code": "E_LEDGER_CHECKPOINT_INVALID",
       "owner": "ahuad",
-      "description": "A checkpoint signature is invalid, its head_hash or count does not match the chain, it is not the checkpoint the gate was asked to evaluate, or two valid checkpoints disagree at the same seq.",
+      "description": "A checkpoint's head_hash or count does not match the chain, it covers itself, its covered head goes back from an earlier checkpoint's, two checkpoints disagree about one head (a fork), it is issued by something other than a ledger tool key, or it is not the checkpoint the gate was asked to evaluate. Also when it is stale: no new checkpoint came within the policy period, by the ledger's own time or by the reader's clock. Staleness is a gate finding: the ledger still holds and the next checkpoint may be written.",
       "source": "decision plan v0.2 D3 (B13 pending); k3 review T13 section 4.3"
+    },
+    {
+      "code": "E_LEDGER_KEY_EVENT_INVALID",
+      "owner": "ahuad",
+      "description": "A key_event record is not a legal registry change: it is not signed by a registry key, register gives a seat a second key or registers a key again, a human key is registered for an office other than boss and warden, revoke or rotate names a key that is not in force, or rotate changes the holder rather than the key.",
+      "source": "schema/README.md rule 21 (B14 pending)"
     },
     {
       "code": "E_LEDGER_KEY_REVOKED",
       "owner": "ahuad",
-      "description": "A record is signed by a key that was revoked or rotated out at the record's time. What happens to earlier evidence is decided by B14.",
+      "description": "A record is signed by a key whose revocation or rotation is already on the chain: a revoked key signs nothing more. What happens to evidence the key signed before that is decided by B14; until then ahuad marks as revoked the evidence a key revoked for compromise signed from the revocation's effective time on (rule 21), and reports a transition that still cites it as E_EVIDENCE_REVOKED.",
       "source": "decision plan v0.2 D3 (B14 pending)"
     },
     {
       "code": "E_LEDGER_KEY_UNREGISTERED",
       "owner": "ahuad",
-      "description": "A signing key is not in the key registry, or the signer kind, id or role it claims does not match the registry.",
+      "description": "A signing key is not in the key registry or does not count yet at the record, because its register event comes later in the chain or was not in force by the record's time; or no public key is known for it; or the signer kind, id or role the signature or the record claims does not match the registry.",
       "source": "decision plan v0.2 D3 (B14 pending)"
+    },
+    {
+      "code": "E_LEDGER_MALFORMED",
+      "owner": "ahuad",
+      "description": "An input of ahuad is not what it should be: a ledger that is empty, not UTF-8, carries a byte order mark or a carriage return, or has a line that is not strict JSON or not a record of schema/ahualedger.schema.json; a trust file, key store, key file or payload of the wrong shape; a nonce written twice outside evidence; or a new file asked for where one exists.",
+      "source": "schema/README.md rule 10; tools/ahuad/README.md"
     },
     {
       "code": "E_LEDGER_SIGNATURE_INVALID",
       "owner": "ahuad",
-      "description": "A ledger signature does not verify against its key fingerprint over the record digest, or the signer a record names is not among its signatures."
+      "description": "A ledger signature does not verify against its key fingerprint over the record digest, a key signs one record twice, or the signer a record names is not among its signatures.",
+      "source": "decision plan v0.2 D3; schema/README.md rule 14"
     },
     {
       "code": "E_LEDGER_TIME_INVALID",
       "owner": "ahuad",
-      "description": "A timestamp, effective_at or expires_at is not a safe integer, moves backwards along the chain, or falls outside the checkpoint window it is bound to.",
+      "description": "A timestamp, effective_at or a waiver's expires_at moves backwards along the chain, a checkpoint is dated before the line it covers, or a witness is dated before the checkpoint it says it saw. That a checkpoint is old is E_LEDGER_CHECKPOINT_INVALID.",
       "source": "decision plan v0.2 D3; k3 review T13 section 4.3"
     },
     {
       "code": "E_LEDGER_TRANSITION_INVALID",
       "owner": "ahuad",
-      "description": "A state transition is not in the transition table, does not start from the subject's current state, or lacks the roles, evidence levels or signature count it requires.",
+      "description": "A state transition is not in the transition table, does not start from the subject's current state, is started by a seat the table does not name for it or by the proposer, tester or critic it has to differ from, cites nothing where the edge needs evidence, cites a record that is not evidence, or cites evidence of another level, result or obligation than the edge needs. How many signatures a transition needs by risk class is not checked until B13.",
       "source": "decision plan v0.2 D3, D5"
+    },
+    {
+      "code": "E_LEDGER_VIEW_INVALID",
+      "owner": "ahuad",
+      "description": "A ledger view is refused as a whole: it does not have the shape of schema/ledger-view.schema.json, its view_digest does not recompute, an export view carries no attestation or one that does not verify or is not by a trusted exporter, an evidence entry does not say what the ledger says at the checkpoint it names, or a fixture view is offered outside fixture mode.",
+      "source": "schema/README.md rules 22–25; docs/ledger-view-spec.md"
     },
     {
       "code": "E_LEDGER_WAIVER_FORBIDDEN",
       "owner": "ahuad",
-      "description": "An item on the non-auto-waivable list was waived without the boss and a human Warden, a waiver has no expiry, or an expired waiver is still in force.",
+      "description": "An item on the non-auto-waivable list was waived without the boss and a human Warden, each read from the key registry, or a waiver's expiry is not after its own record, or a waiver that has expired is still in force at the gate's checkpoint.",
       "source": "decision plan v0.2 D3, D5"
     },
     {
       "code": "E_LEDGER_WITNESS_INVALID",
       "owner": "ahuad",
-      "description": "A checkpoint has no witness from an accepted independent domain, or a witness signature or checkpoint reference is invalid.",
+      "description": "The checkpoint the gate is judged on has no witness from an accepted independent domain, or a witness record names a checkpoint that is not on the chain before it, a checkpoint_seq or checkpoint_hash that is not that checkpoint's, a domain that is not on the accepted list or is the ledger writer's own, or is signed by a key not registered for that domain. The gate fails closed on a checkpoint no valid witness covers; the ledger still holds and the witness may be written.",
       "source": "decision plan v0.2 D3 (B13 pending)"
     },
     {
@@ -321,6 +341,48 @@
       "owner": "ahuav",
       "description": "The merge lacks the signatures its risk tier requires, or one subject holds several roles: Builder equals Verifier, or one key signs for two roles.",
       "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_RUNNER_BLOB_MISMATCH",
+      "owner": "runner",
+      "description": "A blob in the store does not hash to the digest it is named by, is not the byte count the graph gives, or is larger than the 10 MiB a blob may be. The run does not start: the test suite hash is what the evidence is bound to.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_BLOB_MISSING",
+      "owner": "runner",
+      "description": "A blob the graph names, the test suite or an implementation, is not in the content-addressed store.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_INPUT_INVALID",
+      "owner": "runner",
+      "description": "An input of the runner is not what it should be: a graph that cannot be read or is not strict JSON, a node the run reads that is not shaped as the IR says, an obligation id that is not a ULID, a store that is not a directory, or an output directory that exists.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_LIMIT_EXCEEDED",
+      "owner": "runner",
+      "description": "The suite was ended by a limit: the wall clock, the output cap, or the resident-memory watchdog. The run is not evidence.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_NOT_EXECUTABLE",
+      "owner": "runner",
+      "description": "The obligation cannot be run: it is not E1, its suite is not an oracle suite and asks for a mutation score the runner does not measure, its target is not a Transform or has no implementation, a blob is in an external store, or the implementation does not export the entry the graph names.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_SANDBOX_VIOLATION",
+      "owner": "runner",
+      "description": "The suite or the implementation tried to use the network. The call was refused by the harness stub and recorded; the run is not evidence.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
+    },
+    {
+      "code": "E_RUNNER_SUITE_ABORTED",
+      "owner": "runner",
+      "description": "The suite ended without reporting, reported and then exited non-zero, planned more tests than ran, or ran fewer than the minimum. The run is not evidence.",
+      "source": "docs/threat-model.md T-RUNNER; tools/runner/README.md"
     },
     {
       "code": "E_SCHEMA_MALFORMED",
@@ -405,6 +467,72 @@
       "owner": "ahuav",
       "description": "A test suite reports pass but has no hidden oracle and its mutation score is below the pre-registered threshold. It cannot back E1 evidence.",
       "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_TEXT_BAD_ESCAPE",
+      "owner": "ahuac",
+      "description": "A string carries a backslash before anything but the five escapes: `\\\"`, `\\\\`, `\\n`, `\\r`, `\\t`. The offset is the backslash.",
+      "source": "spec/0.1-core.md §4; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_BINDING_MALFORMED",
+      "owner": "ahuac",
+      "description": "The binding is not a binding: not an object with a `graph` ULID and a `names` object of names to ULIDs.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_BINDING_MISMATCH",
+      "owner": "ahuac",
+      "description": "The binding does not fit: two names are bound to one id, an id is both the graph id and the id of a name, or a freshly minted id is already in the binding.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_DUPLICATE_ITEM",
+      "owner": "ahuac",
+      "description": "An item that may be written once is written twice in one block, such as two `goal` lines in an intent.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_MISSING_CAPABILITY",
+      "owner": "ahuac",
+      "description": "A transform has no `capability` line. The IR requires the binding (schema/ahuair.schema.json), so a transform that binds none is not valid text. The offset is the transform declaration.",
+      "source": "spec/0.1-core.md §6; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_NAME_AMBIGUOUS",
+      "owner": "ahuac",
+      "description": "A reference name matches two or more declared nodes of different kinds at the one position that may name any node, the `to` end of an edge, so the file does not say which one is meant. Refused rather than guessed at; the message names the declarations and the offset is the edge line.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_NAME_REDEFINED",
+      "owner": "ahuac",
+      "description": "Two declarations of one kind share a name, such as two capabilities named cap_api. Names are unique within a kind; a contract and a transform may share one.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_POLICY_COUNT",
+      "owner": "ahuac",
+      "description": "A file does not have exactly one policy declaration.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_SYNTAX",
+      "owner": "ahuac",
+      "description": "The file is not 0.1 text: it does not follow spec/grammar/ahua-0.1.pegjs. The offset is where the parse stopped and the message says what was expected there. A byte order mark is refused: it is not whitespace.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_UNPROJECTABLE",
+      "owner": "ahuac",
+      "description": "The graph has no 0.1 text: a field that text cannot write (a note on a stat or budget clause, a note on the graph), a node of a kind 0.1 has no declaration for, a name that is not a name, a reference named true or false, or a reference to a node outside the graph that has no name in the binding. The text is also read back before it is returned, and a graph whose text reads back as anything else is refused the same way; the message gives the JSON pointer of the first difference.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_TEXT_UNSUPPORTED_VERSION",
+      "owner": "ahuac",
+      "description": "The version in the `ahua` header is not 0.1, the only text version that maps to IR 0.2.",
+      "source": "spec/0.1-core.md §8; tools/ahuac/README.md"
     },
     {
       "code": "E_UNBOUND_IN_PREDICATE",

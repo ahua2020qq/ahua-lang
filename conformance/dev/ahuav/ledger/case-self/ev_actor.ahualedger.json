@@ -1,0 +1,40 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 2,
+  "prev_hash": "29c211e884d25f76bc04bc2b97a2dde6af7304b5d547d9d05029da96fe728583",
+  "id": "01KDEV00000000000000000012",
+  "kind": "evidence",
+  "payload": {
+    "level": "E0",
+    "schema_version": "0.2",
+    "subject_semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
+    "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
+    "contract_hash": "c3b42e3c74c4abc8825ede376f883538c570a9f9add7425ed161bacdc87f913e",
+    "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee",
+    "test_suite_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "environment_components": "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce",
+    "tool_versions": "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918",
+    "result": "pass",
+    "raw_log_blob_hash": "cac38028bf3f32f50640ed3118b57fc9e831a68eece3a1267d9b5242466ce871",
+    "artifact_blob_hash": "23ad1051ebaee48fcf9679dbee02d222a0715fd29de940c181545299a080b0be",
+    "timestamp": 1797672600000,
+    "nonce": "01010101010101010101010101010101",
+    "producer_key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+    "producer_role": "Warden",
+    "producer_seat": "dev-warden"
+  },
+  "payload_digest": "14bc41e49a86f191ab6681ccb1924b5db60b5a77408721c46c24e5aeb392036a",
+  "record_digest": "d99f7de26ef5527460a468fb1b5d9f30f46d2c3a3fcaf8ddb453e12b34d82694",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+      "signer_kind": "seat",
+      "signer_id": "dev-warden",
+      "role": "Warden",
+      "value": "b5kD6pbjHFHjA1GDyQGBX37RpZgiZG4np5y333s8d2qybcfS4zUDdoc3wj/uKlNuid0iYzRTU6RxMGjEIP7kAg=="
+    }
+  ],
+  "entry_hash": "1e914c567ebe562ebb414cab8a51d8bc40095cc46552bd8dbdcc9aac0b48f2ce"
+}

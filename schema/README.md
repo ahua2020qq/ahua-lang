@@ -8,6 +8,11 @@
 > v0.0.4 草案（2026-12-19 18:32）：`ledger-view.schema.json` 允许夹具视图的 `attestation` 为 `null`，并新增 `$defs/fixture_run_record`；`diagnostics.json` 升到 `0.0.4-seed`（68 个码，ahuac 新增 2 个）。
 > v0.0.5 草案（2026-12-19 18:55）：`ahualedger.schema.json` 的所有签名改为对 `record_digest` 签（P0）；`diagnostics.json` 升到 `0.0.5-seed`（69 个码，ahuad 新增 1 个）。
 > v0.0.6 草案（2026-12-19 19:12）：`diagnostics.json` 升到 `0.0.6-seed`（70 个码），登记 ahuav 的 `E_SCHEMA_MALFORMED`（PM 裁决，m-a23871ca1ebb）。
+> v0.0.7 草案（2026-12-19 20:14）：`diagnostics.json` 升到 `0.0.7-seed`（79 个码），登记 ahuac 文本工具的九个 `E_TEXT_*` 码。各 schema 的 JSON 未动。
+> v0.0.8 草案（2026-12-19 20:50）：`diagnostics.json` 升到 `0.0.8-seed`（81 个码），登记 ahuac 文本工具的 `E_TEXT_MISSING_CAPABILITY` 与 `E_TEXT_BAD_ESCAPE`（PM 裁定，m-ef9e09441e85）。各 schema 的 JSON 未动。
+> v0.0.9 草案（2026-12-19 22:08）：`diagnostics.json` 升到 `0.0.9-seed`（84 个码），登记 ahuad 的 `E_LEDGER_MALFORMED`、`E_LEDGER_VIEW_INVALID`、`E_LEDGER_KEY_EVENT_INVALID`，并把 ahuad 其余十二个码的描述改准为 `tools/ahuad` 0.1.0 实际发出的情形。各 schema 的 JSON 未动。
+> v0.0.10 草案（2026-12-19 22:47）：`diagnostics.json` 升到 `0.0.10-seed`（91 个码），登记独立 runner 的七个 `E_RUNNER_*` 码，`owner` 多了一类 `runner`。各 schema 的 JSON 未动。
+> v0.0.11 草案（2026-12-20 00:52，PM m-58adb1549dc1）：`diagnostics.json` 升到 `0.0.11-seed`（仍是 91 个码）：`E_GRAPH_REF_UNRESOLVED` 的描述扩展到规则层；`note` 记下 `E_TEST_SUITE_HASH_MISMATCH` 由 ahuav 与 runner 共用。没有新增码，`owner` 都没有变。各 schema 的 JSON 未动。
 
 ## 文件与 `$id`
 
@@ -50,6 +55,28 @@
 **版本注记（v0.0.6 草案，2026-12-19 19:12，PM 裁决 m-a23871ca1ebb）**：
 - `diagnostics.json` 升到 `0.0.6-seed`，70 个码，现行哈希 `7d8da3c8c7e378f63e738d5434586d1b7938c922a09106459ff5beac1e48d2f8`。新增 ahuav 的 `E_SCHEMA_MALFORMED`。上面 v0.0.5 注记里的 `e03256f1…` 已作废。
 - `E_SCHEMA_MALFORMED` 是通用码：ahualedger、ahuacontext、ahuadiag 等文档形状不合法、又没有更具体的码时用它。诊断只用 `ahuadiag` schema 的既有字段：`path` 写 JSON pointer，`expected`、`actual`、`message` 写明 keyword 与文档种类；不新增 `document`、`keyword` 这类顶层字段。
+
+**版本注记（v0.0.7 草案，2026-12-19 20:14）**：
+- `diagnostics.json` 升到 `0.0.7-seed`，79 个码，现行哈希 `0b088b4a753885762698f2917e2f80b051de6e87a736f0c35f1c25974f38b378`。新增 ahuac 的九个文本码（`tools/ahuac/text/`，T05 的前半）：`E_TEXT_SYNTAX`、`E_TEXT_UNSUPPORTED_VERSION`、`E_TEXT_DUPLICATE_ITEM`、`E_TEXT_NAME_REDEFINED`、`E_TEXT_NAME_AMBIGUOUS`、`E_TEXT_POLICY_COUNT`、`E_TEXT_BINDING_MISMATCH`、`E_TEXT_BINDING_MALFORMED`、`E_TEXT_UNPROJECTABLE`。上面 v0.0.6 注记里的 `7d8da3c8…` 已作废。
+- 文本错误的位置沿用既有字段：有偏移时 `path` 写 `/offset/<n>`、`actual` 写十进制偏移；投影自检发现图读回后不同，`path` 写图内的 JSON pointer；没有位置时两者都是 `null`。不新增行号字段。
+
+**版本注记（v0.0.8 草案，2026-12-19 20:50，PM m-ef9e09441e85）**：
+- `diagnostics.json` 升到 `0.0.8-seed`，81 个码，现行哈希 `9dd1f2606cd0c57498295d2cfea1b8f6f5fce02928397a2ee7d49fc6d5703775`。新增 ahuac 的两个文本码：`E_TEXT_MISSING_CAPABILITY`（变换没有 `capability` 行；IR 里 capability 必填，文法读得通，由参考解析层拒绝）、`E_TEXT_BAD_ESCAPE`（字符串里出现五种之外的转义）。同时改准两条既有描述：`E_TEXT_NAME_AMBIGUOUS` 只可能出现在边的 `to` 端（引用位置按允许种类解析后唯一开放给多个种类的位置），`E_TEXT_BINDING_MISMATCH` 也覆盖"新铸的 id 已在绑定里"。上面 v0.0.7 注记里的 `0b088b4a…` 已作废。
+- A5 向量改名为 `tools/ahuac/tests/vectors/text.v2.json`（同时冻结 §9 示例的图哈希与投影文本），与哈希层的 `graph.v2.json` 同一套冻结。`ahuair.schema.json` 与其余 schema 的 JSON 未动。
+
+**版本注记（v0.0.9 草案，2026-12-19 22:08）**：
+- `diagnostics.json` 升到 `0.0.9-seed`，84 个码，现行哈希 `435621f994183fe5ea08a6e129c9689fff0362d402ee76d1bc2fa53b519169c2` · (28091, 28077, 28077, 514)。新增 ahuad 的三个码：`E_LEDGER_MALFORMED`（ahuad 的输入不是它应该是的样子）、`E_LEDGER_VIEW_INVALID`（一份账本视图被整体拒绝）、`E_LEDGER_KEY_EVENT_INVALID`（`key_event` 不是一次合法的注册表变更）。上面 v0.0.8 注记里的 `9dd1f260…` 已作废。
+- ahuad 其余十二个码的描述改准，写明 `tools/ahuad` 0.1.0 实际在什么情形下发出它们；码名、归属与 `source` 没有变。其中三处是实现在 B13、B14 定稿前写下的读法，列在 `tools/ahuad/README.md` 的"默认处置"里：检查点过期也报 `E_LEDGER_CHECKPOINT_INVALID`；吊销按链的次序生效，`E_LEDGER_KEY_REVOKED` 指"记录由一把链上已经吊销的钥匙签"，因 compromise 作废的证据由引用它的转移报 `E_EVIDENCE_REVOKED`；时间类只剩"沿链倒退"与"早于它覆盖或看见的那一行"，不再提"检查点时间窗"。
+- `tools/ahuad/` 0.1.0 同时交付：规则 13–25 的参考实现（哈希链、签名、密钥注册表、检查点与 witness、转移表、豁免、blob、导出视图）。账本记录 schema 与导出视图 schema 仍是 v0 草案，目标设计未生效。
+
+**版本注记（v0.0.10 草案，2026-12-19 22:47）**：
+- `diagnostics.json` 升到 `0.0.10-seed`，91 个码，现行哈希 `3389e8ddd3d8d02975e0a3a2a27caf7640e84f497db49f311a5cf3b344ee4d94` · (30637, 30623, 30623, 556)。新增一类 owner `runner` 与它的七个码：`E_RUNNER_INPUT_INVALID`、`E_RUNNER_BLOB_MISSING`、`E_RUNNER_BLOB_MISMATCH`、`E_RUNNER_NOT_EXECUTABLE`、`E_RUNNER_LIMIT_EXCEEDED`、`E_RUNNER_SANDBOX_VIOLATION`、`E_RUNNER_SUITE_ABORTED`。上面 v0.0.9 注记里的 `435621f9…` 已作废。
+- `tools/runner/` 0.1.0 同时交付：独立 runner（`run` 执行 E1 义务的 oracle 套件，`check` 只核对哈希）。套件与实现只从内容寻址库按图里的哈希取；套件在自己的进程里跑，Node 的权限模型管文件系统、子进程、worker、WASI、addon 与字符串生成代码，墙钟、输出与堆有上限；网络与低权用户照实报"未强制"，不称"能力沙箱"。测试套件冻结的签名流程（B15）与变异测试没有做，默认处置记在 `tools/runner/README.md`。
+
+**版本注记（v0.0.11 草案，2026-12-20 00:52，PM m-58adb1549dc1）**：
+- `diagnostics.json` 升到 `0.0.11-seed`，仍是 91 个码，现行哈希 `5fd32b3ceebd72bad6855873412d32c83ac1c6ee0e0bb2fec00df192a65cf4e4` · (31022, 31008, 31008, 556)。没有新增码，每条的 `owner` 与 `source` 都没有变，改了两处。把这两处与版本号还原后重算，得到的正是 v0.0.10 的 `3389e8dd…`，所以其余每个字节都没动。上面 v0.0.10 注记里的 `3389e8dd…` 已作废。
+- `E_GRAPH_REF_UNRESOLVED`（归 ahuac）的描述由"哈希走到一个不在图里的节点"扩展为"引用不可用：不在图内，或种类不是引用位置所允许的"，并写明哈希层与规则层都报它：ahuav 的规则层复用同一个码（已批）。码名、归属与 `source` 没有变。
+- `note` 多一句：`E_TEST_SUITE_HASH_MISMATCH` 归 ahuav，`tools/runner` 也发它，归口待改。`tools/runner` 按同一条裁定改为：库里的套件哈希不出冻结的 `test_suite_hash` 时发这个共用的码；实现与依赖的 blob 对不上，仍发 runner 自己的 `E_RUNNER_BLOB_MISMATCH`。
 
 ## 已由 schema 强制的不变量
 
@@ -147,11 +174,13 @@ schema 通过不等于门禁通过。以下属于跨字段、跨节点或语义�
 
 ## 诊断码注册表（裁决 5）
 
-- 路径：`schema/diagnostics.json`；单一权威注册表。每条码四个字段：`code`、`owner`（发出它的工具：`ahuav`、`ahuac` 或 `ahuad`）、`description`、`source`；命名 `^E_[A-Z][A-Z0-9_]*$`。
+- 路径：`schema/diagnostics.json`；单一权威注册表。每条码四个字段：`code`、`owner`（发出它的工具：`ahuav`、`ahuac`、`ahuad` 或 `runner`）、`description`、`source`；命名 `^E_[A-Z][A-Z0-9_]*$`。
 - 维护者：PM / 规范 owner。新增或修改走评审；CI 以该注册表对账（每条码有定义，M1），验证器拒绝未登记的码。
-- 当前 `0.0.6-seed`，共 70 个码。ahuav 44 个：held-out 期望的 40 个（`docs/diagnostic-codes.txt`），加 `E_UNBOUND_IN_PREDICATE`、`E_FALSIFIABLE_UNBOUND`、`E_PATCH_BASE_MISMATCH`、`E_SELF_ASSERTED`、`E_SCHEMA_MALFORMED`。ahuac 14 个。ahuad 12 个。
+- 当前 `0.0.11-seed`，共 91 个码。ahuav 44 个：held-out 期望的 40 个（`docs/diagnostic-codes.txt`），加 `E_UNBOUND_IN_PREDICATE`、`E_FALSIFIABLE_UNBOUND`、`E_PATCH_BASE_MISMATCH`、`E_SELF_ASSERTED`、`E_SCHEMA_MALFORMED`。ahuac 25 个。ahuad 15 个：`tools/ahuad` 发出的账本、证据与视图码，各自在什么情形下发出见 `tools/ahuad/README.md`。runner 7 个：`tools/runner` 发出的输入、blob、上限与沙箱码，见 `tools/runner/README.md`。
 - `E_GRAPH_DUPLICATE_NODE_ID` 与 `E_GRAPH_MALFORMED` 归 ahuac（`spec/canonicalization.md` §3 第 7、8 条）：前者是图里两个节点同一个 `id`，后者是图没有可供排序或定位的字段。更细的形状规则仍归 schema 与 ahuav。
+- 十一个 `E_TEXT_*` 归 ahuac，是 `tools/ahuac/text/` 读、写 0.1 文本时的拒绝，含义见 `tools/ahuac/README.md`。文法只管识别；版本不是 0.1、policy 数量、重复条目、同种同名、边 `to` 端多候选、变换缺 `capability`，这些由参考解析器在解析层 fail-closed。文本读得进来只说明它是 0.1 文本；schema 与语义规则（引用种类、日历日期、谓词绑定）仍由 schema 与 ahuav 检查。
 - 归口（kimi、cubex 裁决）：`E_EVIDENCE_REPLAY` 归 ahuad，指同一份证据记录跨任务、义务或轮次复用。`E_SUBJECT_HASH_MISMATCH` 与 `E_EVIDENCE_STALE` 归 ahuav。三者可以并集检测，输出诊断码集合，不只报一个。
+- 共用（PM 裁定，m-58adb1549dc1）：`E_TEST_SUITE_HASH_MISMATCH` 归 ahuav，`tools/runner` 也发它——库里的套件哈希不出图里冻结的 `test_suite_hash`，套件不执行。实现与依赖的 blob 对不上是 runner 自己的 `E_RUNNER_BLOB_MISMATCH`。每条码的 `owner` 只有一个，所以共用关系记在注册表的 `note` 里，归口待改；`owner` 与 `source` 都没有动。
 - 补丁类三个码的分工：`E_PATCH_BASE_MISMATCH` 是补丁的 `base` 不等于图的根哈希；`E_PATCH_PRECONDITION_INCOMPLETE` 是操作的 `expect` 缺必备哈希（F2）；`E_PATCH_CONFLICT` 是 `expect` 与当前图不符，或并发冲突。
 - `examples/` 三个样例目录里的 `E_*` 仅为示例，未登记。
 

@@ -1,0 +1,28 @@
+{
+  "view_format_version": "0.1",
+  "view_kind": "fixture",
+  "checkpoint_hash": "e9781033296dfeaf5ee3693bc0385044adbc85d7d4190d52a37bc0ea9c26890a",
+  "entries": [
+    {
+      "kind": "execution",
+      "id": "run-1",
+      "result": "pass",
+      "claimed_independent": true,
+      "note": "展示行：runner 的一次执行，不参与门控"
+    },
+    {
+      "kind": "candidate",
+      "id": "cand-1",
+      "recall": 0.91,
+      "false_alarm": 0.02
+    },
+    {
+      "kind": "case-note",
+      "id": "note-1",
+      "case": "view-valid",
+      "note": "展示行：夹具备注"
+    }
+  ],
+  "attestation": null,
+  "view_digest": "7d7923f995803f4cfe16e7819b72aa5b03e2b10499c4b2c2854e0b1b65e329c0"
+}

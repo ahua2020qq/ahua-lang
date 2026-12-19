@@ -1,0 +1,31 @@
+ahua 0.1;
+
+policy default
+{
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+capability cap_decode
+{
+  allow db("users", "orders"), fs_read;
+}
+
+contract apply (ctx: Context, decode: fn(Bytes) -> Row effects {poly e}) -> Result<Row> effects {io, db}
+{
+  pre decode.ready and ctx.ok;
+  post decode("a", "b");
+  post all row in result.rows { row.ok };
+}
+
+transform apply_impl (ctx: Context) -> Row effects {poly e}
+{
+  contract apply;
+  capability cap_decode;
+  impl none;
+}

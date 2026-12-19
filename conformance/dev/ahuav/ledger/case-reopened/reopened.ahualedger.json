@@ -1,0 +1,33 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 11,
+  "prev_hash": "510a50be1648934d0de36606febefc0dd0baf177f30bbae7458105c552576162",
+  "id": "01KDEV00000000000000000028",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "counterexample",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+    "from_state": "refuted_by",
+    "to_state": "open",
+    "reason": "dev 夹具：反例状态事件",
+    "timestamp": 1797672600000,
+    "nonce": "02020202020202020202020202020202",
+    "actor_key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+    "actor_role": "Warden",
+    "actor_seat": "dev-warden",
+    "cites": "01KDEV00000000000000000011"
+  },
+  "payload_digest": "1c971522a02a897a370ea9f92dbc10cd48a5d5d1332b97e028db07c6be2e39d5",
+  "record_digest": "590250394297cd7920aa03d9650cb98c29c5fe447bd833ce8aea7ebf6fef05f8",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+      "signer_kind": "seat",
+      "signer_id": "dev-warden",
+      "role": "Warden",
+      "value": "zIDOS08EYdpuff5GsCO925T55aodOPfixMzFlsewIwIL/YvtwKupiWcj2Qs+L9JoGq6JarZJoXT5YZaCmGKoDw=="
+    }
+  ],
+  "entry_hash": "617a8cf659fe3767529471ac2682391a20bbd73b950568fa3a3d843c0daff08c"
+}

@@ -7,31 +7,48 @@
 // keeps it and everything else gets a name made from its id. The binding that was used is returned,
 // so that reading the text again with it gives back the same graph (A5).
 //
-// The layout is fixed: two spaces of indent, one item per line, a blank line between declarations.
-// Comments never reach the IR, so the text is equivalent to what was read, not equal to it.
+// The layout is fixed: two spaces of indent, one item per line, a blank line between declarations,
+// one LF at the end of the file. Comments never reach the IR, so the text is equivalent to what was
+// read, not equal to it.
+//
+// Nothing is dropped silently. An IR field that 0.1 text has no way to write (a note on a stat clause,
+// a graph-level note, a three-place `and`) makes the graph unprojectable, and the text is read back
+// before it is returned: a graph whose text reads back as anything else is refused too.
 
-import { encodeString, TEXT_VERSION, TextError, type Binding, type Effects, type Expr, type FnInterface, type TypeExpr } from './parse.ts';
-import { mintUlid } from '../src/ids.ts';
-import type { GraphRecord } from '../src/hash.ts';
+import { encodeString, NAME_SOURCE, TEXT_VERSION, TextError, parseText, type Binding, type Effects, type Expr, type FnInterface, type TypeExpr } from './parse.ts';
+import { graphBase, type GraphRecord } from '../src/hash.ts';
 
 type Fields = Record<string, unknown>;
 
-/** Collects lines with their indent. */
+/** A name the grammar reads back as the same name. */
+const NAME_OK = new RegExp(`^(?:${NAME_SOURCE})$`);
+const GRANT_KIND = 'Grant';
+
+/** Collects lines, each at the depth of the block it is in: two spaces per level. */
 class Lines {
   private readonly parts: string[] = [];
-  line(indent: number, text: string): void {
-    this.parts.push('  '.repeat(indent) + text);
+  private depth = 0;
+  line(text: string): void {
+    this.parts.push('  '.repeat(this.depth) + text);
   }
+  /** An empty line between two declarations, never at the end of the text. */
   blank(): void {
-    this.parts.push('');
+    if (this.parts.length > 0 && this.parts.at(-1) !== '') this.parts.push('');
   }
-  block(indent: number, head: string, body: (inner: Lines) => void): void {
-    this.line(indent, head);
-    body(this);
-    this.line(indent, '}');
+  /** The head of a block, its body one level deeper, then the closing brace. */
+  block(head: string, body: () => void): void {
+    this.line(head);
+    this.depth++;
+    try {
+      body();
+    } finally {
+      this.depth--;
+    }
+    this.line('}');
   }
   toString(): string {
-    return this.parts.join('\n');
+    while (this.parts.at(-1) === '') this.parts.pop();
+    return `${this.parts.join('\n')}\n`;
   }
 }
 
@@ -50,8 +67,8 @@ const NAMED_KINDS = new Set(['Policy', 'Capability', 'Metric', 'Dataset', 'Inten
 /** The keyword each kind is declared with. */
 const KEYWORD: Record<string, string> = { Policy: 'policy', Capability: 'capability', Metric: 'metric', Dataset: 'dataset', Intent: 'intent', Contract: 'contract', Hypothesis: 'hypothesis', Counterexample: 'counterexample', Obligation: 'obligation', Transform: 'transform', CandidateSet: 'candidate_set', Merge: 'merge' };
 
-function unprojectable(what: string): never {
-  throw new TextError('E_TEXT_UNPROJECTABLE', `${what} cannot be written as ${TEXT_VERSION} text`);
+function unprojectable(what: string, path: string | null = null): never {
+  throw new TextError('E_TEXT_UNPROJECTABLE', `${what} cannot be written as ${TEXT_VERSION} text`, null, path);
 }
 
 function isRecord(value: unknown): value is Fields {
@@ -95,7 +112,12 @@ const quotedList = (value: unknown, what: string): string => list(value, what).m
 export function printExpr(expr: Expr): string {
   if (!isRecord(expr)) unprojectable('an expression that is not an object');
   if ('lit' in expr) return typeof expr.lit === 'string' ? encodeString(expr.lit) : typeof expr.lit === 'boolean' ? String(expr.lit) : number(expr.lit, 'a literal');
-  if ('ref' in expr) return text(expr.ref, 'a reference');
+  if ('ref' in expr) {
+    const ref = text(expr.ref, 'a reference');
+    // The grammar reads a bare `true` as a literal (spec/0.1-core.md §7), so this reference would not come back.
+    if (ref === 'true' || ref === 'false') unprojectable(`a reference named "${ref}", which reads back as a boolean`);
+    return ref;
+  }
   if ('call' in expr) return `${text(expr.call, 'the name of a call')}(${list(expr.args, 'call arguments').map((arg) => printExpr(arg as Expr)).join(', ')})`;
   if ('quant' in expr) return `${text(expr.quant, 'a quantifier')} ${text(expr.var, 'a quantifier variable')} in ${text(expr.in, 'a quantified name')} { ${printExpr(expr.expr as Expr)} }`;
   if ('cmp' in expr) {
@@ -105,7 +127,8 @@ export function printExpr(expr: Expr): string {
   if ('bool' in expr) {
     const args = list(expr.args, 'the operands of a boolean expression') as Expr[];
     const word = text(expr.bool, 'a boolean operator');
-    if (word === 'not') return `not ${operand(args[0] as Expr, 3)}`;
+    // The operand of `not` is a comparison, so another `not` under it needs no parentheses: `not not a` is `not (not a)`.
+    if (word === 'not') return (binding(args[0] as Expr) ?? 0) <= 1 ? `not (${printExpr(args[0] as Expr)})` : `not ${printExpr(args[0] as Expr)}`;
     return args.map((arg) => operand(arg, word === 'and' ? 2 : 1)).join(` ${word} `);
   }
   return unprojectable(`an expression with the keys ${Object.keys(expr).join(', ')}`);
@@ -125,7 +148,7 @@ function printType(type: TypeExpr): string {
   if (!isRecord(type) || (type.ty !== 'ref' && type.ty !== 'fn')) unprojectable('a type that is neither a reference nor a function');
   if (type.ty === 'ref') return Array.isArray(type.args) && type.args.length > 0 ? `${text(type.name, 'a type name')}<${type.args.map((arg) => printType(arg as TypeExpr)).join(', ')}>` : text(type.name, 'a type name');
   const params = list(type.params, 'function type parameters').map((arg) => printType(arg as TypeExpr)).join(', ');
-  return `fn(${params}) -> ${printType(type.result as TypeExpr)} ${printEffects(type.effects as Effects)}`;
+  return `fn(${params}) -> ${printType(type.result as TypeExpr)} effects ${printEffects(type.effects as Effects)}`;
 }
 
 function printEffects(effects: Effects): string {
@@ -137,7 +160,7 @@ function printInterface(iface: FnInterface): string {
   if (!isRecord(iface)) unprojectable('an interface that is not an object');
   const typeParams = Array.isArray(iface.type_params) && iface.type_params.length > 0 ? `type_params ${iface.type_params.map((name) => text(name, 'a type parameter')).join(', ')} ` : '';
   const params = list(iface.params, 'interface parameters').map((param) => `${text((param as Fields).name, 'a parameter name')}: ${printType((param as Fields).type as TypeExpr)}`).join(', ');
-  return `${typeParams}(${params}) -> ${printType(iface.result as TypeExpr)} ${printEffects(iface.effects as Effects)}`;
+  return `${typeParams}(${params}) -> ${printType(iface.result as TypeExpr)} effects ${printEffects(iface.effects as Effects)}`;
 }
 
 function printBlob(blob: Fields): string {
@@ -149,7 +172,7 @@ function printBlob(blob: Fields): string {
 
 /** `key value;` for a field that is present. */
 function field(out: Lines, fields: Fields, key: string, write: (value: unknown) => string): void {
-  if (fields[key] !== undefined && fields[key] !== null) out.line(1, `${key} ${write(fields[key])};`);
+  if (fields[key] !== undefined && fields[key] !== null) out.line(`${key} ${write(fields[key])};`);
 }
 
 const word = (value: unknown): string => text(value, 'a keyword');
@@ -193,22 +216,22 @@ const PRINTER: Record<string, Printer> = {
     field(out, node, 'license_allowlist', (value) => quotedList(value, 'a license in the allowlist'));
     if (node.data !== undefined) {
       const data = node.data as Fields;
-      out.block(1, 'data {', (inner) => {
-        field(inner, data, 'max_classification', word);
-        field(inner, data, 'pii_allowed', (value) => boolean(value, 'pii_allowed'));
-        field(inner, data, 'regions', (value) => quotedList(value, 'a region'));
-        field(inner, data, 'retention_days', (value) => integer(value, 'a retention period'));
+      out.block('data {', () => {
+        field(out, data, 'max_classification', word);
+        field(out, data, 'pii_allowed', (value) => boolean(value, 'pii_allowed'));
+        field(out, data, 'regions', (value) => quotedList(value, 'a region'));
+        field(out, data, 'retention_days', (value) => integer(value, 'a retention period'));
       });
     }
     field(out, node, 'human_review_floor', word);
     for (const raw of (node.declassify_grants as Fields[] | undefined) ?? []) {
-      out.block(1, `grant ${ctx.grant(raw.id)} {`, (inner) => {
-        field(inner, raw, 'sink', word);
-        field(inner, raw, 'purpose', (value) => quoted(value, 'a purpose'));
-        field(inner, raw, 'scope', (value) => quotedList(value, 'a scope entry'));
-        field(inner, raw, 'not_before', date);
-        field(inner, raw, 'valid_until', date);
-        field(inner, raw, 'note', note);
+      out.block(`grant ${ctx.grant(raw.id)} {`, () => {
+        field(out, raw, 'sink', word);
+        field(out, raw, 'purpose', (value) => quoted(value, 'a purpose'));
+        field(out, raw, 'scope', (value) => quotedList(value, 'a scope entry'));
+        field(out, raw, 'not_before', date);
+        field(out, raw, 'valid_until', date);
+        field(out, raw, 'note', note);
       });
     }
     field(out, node, 'note', note);
@@ -217,7 +240,7 @@ const PRINTER: Record<string, Printer> = {
     void ctx;
     field(out, node, 'allow', effectGrantList);
     field(out, node, 'deny', effectGrantList);
-    for (const clause of (node.budget as Fields[] | undefined) ?? []) out.line(1, budget(clause));
+    for (const clause of (node.budget as Fields[] | undefined) ?? []) out.line(budget(clause));
     field(out, node, 'note', note);
   },
   Metric(node, out) {
@@ -233,24 +256,24 @@ const PRINTER: Record<string, Printer> = {
   Intent(node, out, ctx) {
     field(out, node, 'goal', (value) => quoted(value, 'a goal'));
     field(out, node, 'accepts', nameList(ctx.ref));
-    for (const risk of (node.risks as unknown[] | undefined) ?? []) out.line(1, `risk ${quoted(risk, 'a risk')};`);
+    for (const risk of (node.risks as unknown[] | undefined) ?? []) out.line(`risk ${quoted(risk, 'a risk')};`);
     field(out, node, 'note', note);
   },
   Contract(node, out, ctx) {
-    for (const key of ['pre', 'post']) for (const clause of (node[key] as unknown[] | undefined) ?? []) out.line(1, `${key} ${exprText(clause)};`);
-    for (const clause of (node.stat as Fields[] | undefined) ?? []) out.line(1, stat(clause, ctx.ref));
-    for (const clause of (node.budget as Fields[] | undefined) ?? []) out.line(1, budget(clause));
+    for (const key of ['pre', 'post']) for (const clause of (node[key] as unknown[] | undefined) ?? []) out.line(`${key} ${exprText(clause)};`);
+    for (const clause of (node.stat as Fields[] | undefined) ?? []) out.line(stat(clause, ctx.ref));
+    for (const clause of (node.budget as Fields[] | undefined) ?? []) out.line(budget(clause));
     field(out, node, 'note', note);
   },
   Hypothesis(node, out, ctx) {
     field(out, node, 'statement', (value) => quoted(value, 'a statement'));
     if (node.falsifiable !== undefined) {
       const rule = node.falsifiable as Fields;
-      out.block(1, 'falsifiable {', (inner) => {
-        field(inner, rule, 'metric', ctx.ref);
-        field(inner, rule, 'dataset', ctx.ref);
-        field(inner, rule, 'fail_if', exprText);
-        field(inner, rule, 'procedure', blobText);
+      out.block('falsifiable {', () => {
+        field(out, rule, 'metric', ctx.ref);
+        field(out, rule, 'dataset', ctx.ref);
+        field(out, rule, 'fail_if', exprText);
+        field(out, rule, 'procedure', blobText);
       });
     }
     field(out, node, 'tests', nameList(ctx.ref));
@@ -267,11 +290,11 @@ const PRINTER: Record<string, Printer> = {
   Obligation(node, out, ctx) {
     field(out, node, 'target', ctx.ref);
     if (node.level === 'E0') {
-      out.line(1, `level E0 check ${name(node.check)};`);
+      out.line(`level E0 check ${name(node.check)};`);
     } else if (node.level === 'E1') {
       const suite = node.test_suite as Fields;
       const threshold = suite.mutation_score_min === undefined ? '' : ` mutation_score_min ${number(suite.mutation_score_min, 'a mutation score')}`;
-      out.line(1, `level E1 suite ${printBlob(suite.blob as Fields)} oracle ${boolean(suite.oracle, 'oracle')}${threshold};`);
+      out.line(`level E1 suite ${printBlob(suite.blob as Fields)} oracle ${boolean(suite.oracle, 'oracle')}${threshold};`);
     } else if (node.level !== undefined) {
       unprojectable(`an obligation level ${String(node.level)}`);
     }
@@ -281,14 +304,14 @@ const PRINTER: Record<string, Printer> = {
     field(out, node, 'contract', ctx.ref);
     field(out, node, 'capability', ctx.ref);
     if (node.impl === null) {
-      out.line(1, 'impl none;');
+      out.line('impl none;');
     } else if (node.impl !== undefined) {
       const impl = node.impl as Fields;
-      out.line(1, `impl ${printBlob(impl.blob as Fields)} lang ${word(impl.lang)} entry ${name(impl.entry)};`);
+      out.line(`impl ${printBlob(impl.blob as Fields)} lang ${word(impl.lang)} entry ${name(impl.entry)};`);
     }
     for (const requirement of (node.calibration as Fields[] | undefined) ?? []) {
-      out.block(1, 'calibration {', (inner) => {
-        for (const line of calibration(requirement, ctx.ref)) inner.line(2, line);
+      out.block('calibration {', () => {
+        for (const line of calibration(requirement, ctx.ref)) out.line(line);
       });
     }
     field(out, node, 'depends', nameList(ctx.ref));
@@ -299,10 +322,10 @@ const PRINTER: Record<string, Printer> = {
     field(out, node, 'candidates', nameList(ctx.ref));
     if (node.selection_rule !== undefined) {
       const rule = node.selection_rule as Fields;
-      out.block(1, 'selection_rule {', (inner) => {
-        field(inner, rule, 'rule', (value) => quoted(value, 'a selection rule'));
-        field(inner, rule, 'confirm_set', blobText);
-        field(inner, rule, 'metric_version', word);
+      out.block('selection_rule {', () => {
+        field(out, rule, 'rule', (value) => quoted(value, 'a selection rule'));
+        field(out, rule, 'confirm_set', blobText);
+        field(out, rule, 'metric_version', word);
       });
     }
     field(out, node, 'note', note);
@@ -310,8 +333,8 @@ const PRINTER: Record<string, Printer> = {
   Merge(node, out, ctx) {
     field(out, node, 'targets', nameList(ctx.ref));
     const requires = (node.requires ?? {}) as Fields;
-    if (requires.obligations !== undefined) out.line(1, `obligations ${nameList(ctx.ref)(requires.obligations)};`);
-    if (requires.counterexamples_closed !== undefined) out.line(1, `counterexamples_closed ${nameList(ctx.ref)(requires.counterexamples_closed)};`);
+    if (requires.obligations !== undefined) out.line(`obligations ${nameList(ctx.ref)(requires.obligations)};`);
+    if (requires.counterexamples_closed !== undefined) out.line(`counterexamples_closed ${nameList(ctx.ref)(requires.counterexamples_closed)};`);
     field(out, node, 'on_fail', word);
     field(out, node, 'note', note);
   },
@@ -326,21 +349,22 @@ export interface ProjectedText {
 
 /**
  * Writes a graph as text. With the binding that parseText returned, every name is the one the file
- * was written with. Without one, only a graph whose nodes carry names of their own can be written.
+ * was written with. Without one, a node that carries a `name` keeps it and everything else gets a
+ * name made from its id; a reference to a node that is not in the graph then has no name to write
+ * and is refused.
  */
-export function projectText(graph: GraphRecord, binding?: Binding, options: { mint?: () => string } = {}): ProjectedText {
+export function projectText(graph: GraphRecord, binding?: Binding): ProjectedText {
   if (!isRecord(graph) || !Array.isArray(graph.nodes)) unprojectable('a document without a nodes array');
   const oldNames = new Map<string, string>();
   for (const [key, id] of Object.entries(binding?.names ?? {})) if (!oldNames.has(id)) oldNames.set(id, key.slice(key.indexOf('|') + 1));
 
   const names: Record<string, string> = {};
-  const given = new Set<string>();
   const bind = (kind: string, name: string, id: unknown): string => {
+    if (!NAME_OK.test(name)) unprojectable(`the name "${name}" of a ${kind.toLowerCase()}, which is not a ${TEXT_VERSION} name`);
     const key = `${kind}|${name}`;
     const id2 = text(id, 'an id');
-    if (names[key] !== undefined && names[key] !== id2) unprojectable(`two ${kind}s named "${name}"`);
+    if (names[key] !== undefined && names[key] !== id2) unprojectable(`two ${kind.toLowerCase()}s named "${name}"`);
     names[key] = id2;
-    given.add(id2);
     return name;
   };
   /** A node's name: its own, or the one the binding has for its id, or one made from the id. */
@@ -368,15 +392,13 @@ export function projectText(graph: GraphRecord, binding?: Binding, options: { mi
       return nodeNames.get(id2) ?? dangling(id);
     },
     grant: (id) => {
-      const id2 = text(id, 'an id');
-      const old = oldNames.get(id2);
-      if (old === undefined) unprojectable(`the grant id ${id2}, which has no name in the binding`);
-      return bind('Grant', old, id2);
+      const id2 = text(id, 'a grant id');
+      return bind(GRANT_KIND, oldNames.get(id2) ?? `grant_${id2}`, id2);
     },
   };
 
   const out = new Lines();
-  out.line(0, `ahua ${TEXT_VERSION};`);
+  out.line(`ahua ${TEXT_VERSION};`);
   out.blank();
   for (const node of graph.nodes as Fields[]) {
     const kind = text(node.kind, 'a node kind');
@@ -384,17 +406,59 @@ export function projectText(graph: GraphRecord, binding?: Binding, options: { mi
     if (printer === undefined) unprojectable(`a node of kind ${kind}, which ${TEXT_VERSION} text has no declaration for`);
     const nodeName2 = nodeNames.get(text(node.id, 'an id')) ?? '';
     const signature = kind === 'Contract' || kind === 'Transform' ? ` ${printInterface(node.interface as FnInterface)}` : '';
-    out.block(0, `${KEYWORD[kind]} ${nodeName2}${signature} {`, (inner) => printer(node, inner, ctx));
+    out.block(`${KEYWORD[kind]} ${nodeName2}${signature} {`, () => printer(node, out, ctx));
     out.blank();
   }
   for (const edge of (graph.edges ?? []) as Fields[]) {
-    out.line(0, `edge from ${ctx.ref(edge.from)} to ${ctx.ref(edge.to)} kind ${word(edge.kind)};`);
+    out.line(`edge from ${ctx.ref(edge.from)} to ${ctx.ref(edge.to)} kind ${word(edge.kind)};`);
     out.blank();
   }
   for (const extension of (graph.extensions ?? []) as Fields[]) {
-    out.line(0, `extension ${text(extension.id, 'an extension id')} version ${text(extension.version, 'a version')};`);
+    out.line(`extension ${text(extension.id, 'an extension id')} version ${text(extension.version, 'a version')};`);
     out.blank();
   }
-  void given;
-  return { text: out.toString(), binding: { graph: binding?.graph ?? options.mint?.() ?? mintUlid(), names } };
+
+  // The text is read back with the binding it was written with before it is returned.
+  const written = out.toString();
+  const used: Binding = { graph: binding?.graph ?? text(graph.id, 'a graph id'), names };
+  const base = graphBase(graph);
+  let again: GraphRecord;
+  try {
+    again = parseText(written, { bind: used }).graph;
+  } catch (error) {
+    if (!(error instanceof TextError)) throw error;
+    unprojectable(`a graph whose text does not read back: ${error.message}`);
+  }
+  if (graphBase(again) !== base) {
+    const where = firstDifference(graph, again);
+    unprojectable(where === null ? 'a graph whose text reads back to another graph hash' : `a graph whose text reads back differently at ${where.path}: ${where.detail}`, where?.path ?? null);
+  }
+  return { text: written, binding: used };
+}
+
+interface Difference {
+  /** The JSON pointer of the first place the two documents differ. */
+  path: string;
+  detail: string;
+}
+
+/** The first place two documents differ, or null when they carry the same data. */
+function firstDifference(written: unknown, read: unknown, path = ''): Difference | null {
+  if (written === read) return null;
+  if (Array.isArray(written) && Array.isArray(read)) {
+    for (let i = 0; i < Math.min(written.length, read.length); i++) {
+      const where = firstDifference(written[i], read[i], `${path}/${i}`);
+      if (where !== null) return where;
+    }
+    return written.length === read.length ? null : { path, detail: `${written.length} entries written, ${read.length} read back` };
+  }
+  if (isRecord(written) && isRecord(read)) {
+    for (const key of Object.keys(written)) {
+      const where = firstDifference(written[key], read[key], `${path}/${key}`);
+      if (where !== null) return where;
+    }
+    for (const key of Object.keys(read)) if (!(key in written)) return { path: `${path}/${key}`, detail: `absent, ${JSON.stringify(read[key])} read back` };
+    return null;
+  }
+  return { path: path || '/', detail: `${JSON.stringify(written)} written, ${JSON.stringify(read)} read back` };
 }

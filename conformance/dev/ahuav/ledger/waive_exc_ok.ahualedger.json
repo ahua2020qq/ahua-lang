@@ -1,0 +1,44 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 17,
+  "prev_hash": "a91f4fed7efb9f9d8a31119eedf0fbb68edd0236a14fe3ab97d26c98679850c0",
+  "id": "01KDEV00000000000000000035",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "counterexample",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+    "from_state": "open",
+    "to_state": "waived_by",
+    "reason": "dev 夹具：反例状态事件",
+    "timestamp": 1797672600000,
+    "nonce": "02020202020202020202020202020202",
+    "actor_key_fingerprint": "ac6843af07e9f0b2cb6911159026cdfdcd7606f91de1ce66060e412ca254c48b",
+    "actor_role": "Warden",
+    "actor_seat": "human-warden",
+    "waiver": {
+      "class": "exception",
+      "expires_at": 1797759000000,
+      "risk_register_digest": "8c4dcbc27d63db075235021e5cd46cf99cefcce0f3463417455a41128ef36315"
+    }
+  },
+  "payload_digest": "763c9247604fba5241f26f7810a70da0670121de8075f6087ba86ac958d5600c",
+  "record_digest": "21204af595ccd5c5c245ab2df5eff8419488a37c379103d957f4c03c4ae38f16",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "ac6843af07e9f0b2cb6911159026cdfdcd7606f91de1ce66060e412ca254c48b",
+      "signer_kind": "human",
+      "signer_id": "human-warden",
+      "role": "Warden",
+      "value": "wQ1BV45Mj1QlMZss0vMoXAE/fH++DmdLDHs3XoehCTmIcLxNyw32m1KYL5pruWfaMqgOGWSUKm5w2mSst/5/Cw=="
+    },
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "246c06f80a627fc39629c6a7caf292538db7cbb87b48da6ebe996871e7703ed2",
+      "signer_kind": "human",
+      "signer_id": "boss",
+      "value": "hPbsYq2MGk6SXHoZtJmqUPcDhl9mh0jQFJ62H2vGWQmAeb4eHCWbYU9WW9y+fnMhb9NVOc+gQbkZv/Dkx4dcAg=="
+    }
+  ],
+  "entry_hash": "c967959c805b9373d8d712c5c75f0843774f41e894f5c2f8a45eeb9548fe6b35"
+}

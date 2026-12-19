@@ -1,0 +1,21 @@
+{
+  "graph": "00000000000000000000000000",
+  "names": {
+    "*|hash_password": "00000000000000000000000009",
+    "CandidateSet|get_user_impls": "0000000000000000000000000F",
+    "Capability|cap_api": "00000000000000000000000003",
+    "Contract|get_user": "00000000000000000000000007",
+    "Counterexample|unauthenticated_read": "0000000000000000000000000C",
+    "Dataset|requests_golden": "00000000000000000000000005",
+    "Grant|export_audit": "00000000000000000000000002",
+    "Hypothesis|auth_within_budget": "0000000000000000000000000B",
+    "Intent|get_user_intent": "00000000000000000000000006",
+    "Merge|merge_get_user": "0000000000000000000000000G",
+    "Metric|p95_latency_ms": "00000000000000000000000004",
+    "Obligation|get_user_behavior": "0000000000000000000000000E",
+    "Obligation|secret_taint_check": "0000000000000000000000000D",
+    "Policy|default": "00000000000000000000000001",
+    "Transform|get_user": "00000000000000000000000008",
+    "Transform|get_user_v2": "0000000000000000000000000A"
+  }
+}

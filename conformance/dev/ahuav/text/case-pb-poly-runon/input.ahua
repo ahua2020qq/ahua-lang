@@ -1,0 +1,19 @@
+ahua 0.1;
+
+// An effect variable is a word of its own: `{polyx}` is not an effect set.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+contract c(ctx: Context) -> R
+  effects {polyx}
+{
+  pre ctx.ready;
+}

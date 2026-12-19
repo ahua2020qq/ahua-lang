@@ -1,0 +1,33 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 3,
+  "prev_hash": "9dec5437f115dbf77298c2647444f69a9743d57386182ee91b49efd2d4407a3b",
+  "id": "01K7RECD000000000000000003",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "counterexample",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+    "from_state": "open",
+    "to_state": "refuted_by",
+    "cites": "01K7RECD000000000000000001",
+    "reason": "dev 夹具：独立反证闭合",
+    "timestamp": 1797672600500,
+    "nonce": "4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+    "actor_key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+    "actor_role": "Warden",
+    "actor_seat": "dev-warden"
+  },
+  "payload_digest": "470348a349bc22cadc55941dd34ac68bfa1ecfc22df637d8c36b626ba2bedc2c",
+  "record_digest": "587d74880e0d22203a56e01ed85c752839128865e285c209b93bb37cead60898",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+      "signer_kind": "seat",
+      "signer_id": "dev-warden",
+      "role": "Warden",
+      "value": "ujQLyZakrBNshKUQGmkKKaRL1PVI79BsrzPHCMXgPASGz+LH+rDDnbE3XMvTOuK70d3A8RpfviI2RrDpAWJ5Aw=="
+    }
+  ],
+  "entry_hash": "275070f6fe718a9e07bb3c690410f94dbd7dcb9e2babc01e26509060af3d18b2"
+}

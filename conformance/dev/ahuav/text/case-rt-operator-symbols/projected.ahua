@@ -1,0 +1,33 @@
+ahua 0.1;
+
+policy default
+{
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+capability cap_gate
+{
+  allow io;
+}
+
+contract gate (ctx: Context) -> Decision effects {}
+{
+  pre not ctx.revoked and ctx.ready or not ctx.guest;
+  pre ctx.enabled or ctx.debug;
+  post not not ctx.done == true;
+  post ctx.ready == true or ctx.done == false;
+  post not ctx.guest and ctx.ready;
+}
+
+transform gate_impl (ctx: Context) -> Decision effects {}
+{
+  contract gate;
+  capability cap_gate;
+  impl none;
+}

@@ -1,0 +1,28 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 5,
+  "prev_hash": "b533609d5c7f2fbbecbe535b45bb12ec616c9f733f93034ffc762f2e7ffe1b63",
+  "id": "01K7RECD000000000000000005",
+  "kind": "witness",
+  "payload": {
+    "checkpoint_id": "01K7RECD000000000000000004",
+    "checkpoint_seq": 4,
+    "checkpoint_hash": "b533609d5c7f2fbbecbe535b45bb12ec616c9f733f93034ffc762f2e7ffe1b63",
+    "domain": "dev-external-domain",
+    "timestamp": 1797672602000,
+    "nonce": "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b",
+    "witness_key_fingerprint": "d0b9e064ea10c362133f548c25a5f682869e055715159a22f32050ce68e58275"
+  },
+  "payload_digest": "72dd8e6e30fa52296939e36ae409542e8a6df4bc29c40ecf1b200d79d9db8423",
+  "record_digest": "0388781a839cbce617c4427b8cf6cbc46acb16cc2c8034be72f12acb5be214ea",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "d0b9e064ea10c362133f548c25a5f682869e055715159a22f32050ce68e58275",
+      "signer_kind": "witness",
+      "signer_id": "dev-external-domain",
+      "value": "Gq7rzCRoXmhWT//Qe/GlvInOkxvsvbXxVOLeAntA6N6PhheenffjWvebpW55accIg+V0EoFysTLV7M9XwX9BCw=="
+    }
+  ],
+  "entry_hash": "54a652e9887ed12c5a3b8b58d7c49192fd4fcc8c9ccdb75ddbd6892d93838781"
+}

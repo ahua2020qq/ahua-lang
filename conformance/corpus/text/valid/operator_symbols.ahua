@@ -1,0 +1,36 @@
+ahua 0.1;
+
+// The symbol spellings of §7 may run straight into a name: `!a`, `a&&b`, `a||b`. The word spellings
+// keep their space, because `not` and `and` are names too. `true` and `false` are literals.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+capability cap_gate {
+  allow io;
+}
+
+contract gate(ctx: Context) -> Decision
+  effects {}
+{
+  pre !ctx.revoked && ctx.ready || !ctx.guest;
+  pre ctx.enabled||ctx.debug;
+  post !!ctx.done == true;
+  post ctx.ready == true || ctx.done == false;
+  post not ctx.guest and ctx.ready;
+}
+
+transform gate_impl(ctx: Context) -> Decision
+  effects {}
+{
+  contract gate;
+  capability cap_gate;
+  impl none;
+}

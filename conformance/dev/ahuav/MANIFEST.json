@@ -1,0 +1,420 @@
+{
+  "ahuav_dev_fixture": "0.1",
+  "generated_by": "node conformance/dev/ahuav/tools/gen.mjs",
+  "caliber": "期望＝ahuav check 的 error 级诊断码集合（排序去重、顺序无关）与退出码；空集合＝0，非空＝1。工具自身错误是 2，不算命中。规则层只收 schema 表达不了的跨字段与跨节点判定：例如「非基线计划 fallback 为空」已由 ahuair 的 Plan 条件（is_classical_baseline:false ⇒ fallback 为 ulid）在 C1 拦下，规则层不再重复出码，故本集无该例。",
+  "base_graph_root_hash": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "cases": [
+    {
+      "id": "graph.base",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "规则层零诊断的正例（不误抓）"
+    },
+    {
+      "id": "graph.dup-node-id",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dup-node-id.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_DUPLICATE_NODE_ID"
+      ],
+      "expect_exit": 1,
+      "note": "两个节点同一个 id（规则 1）"
+    },
+    {
+      "id": "graph.dangling-capability",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dangling-capability.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Transform.capability 指向不存在的节点"
+    },
+    {
+      "id": "graph.wrong-kind-contract",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.wrong-kind-contract.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Transform.contract 指向 Obligation 而非 Contract"
+    },
+    {
+      "id": "graph.dangling-edge",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dangling-edge.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "顶层 edges 端点指向不存在的节点"
+    },
+    {
+      "id": "graph.dangling-stat",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dangling-stat.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Contract.stat 的 metric 悬空"
+    },
+    {
+      "id": "graph.wrong-kind-merge-obligation",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.wrong-kind-merge-obligation.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Merge.requires.obligations 填了 Transform 的 id"
+    },
+    {
+      "id": "graph.wrong-kind-plan-backend",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.wrong-kind-plan-backend.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Plan.backend 指向 Contract 而非 BackendProfile"
+    },
+    {
+      "id": "graph.dangling-inner-impl",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dangling-inner-impl.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "执行图内算子的 impls 指向不存在的节点"
+    },
+    {
+      "id": "graph.dangling-port-edge",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.dangling-port-edge.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "执行图内连线指向图外 id（图内 id 与 IR id 是两套命名空间）"
+    },
+    {
+      "id": "graph.no-baseline",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.no-baseline.ahuair.json",
+      "expect_codes": [
+        "E_PLAN_NO_FALLBACK",
+        "E_FALLBACK_CYCLE"
+      ],
+      "expect_exit": 1,
+      "note": "执行图里一个 classical baseline 都没有"
+    },
+    {
+      "id": "graph.fallback-not-plan",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.fallback-not-plan.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_FALLBACK_CHAIN_BROKEN"
+      ],
+      "expect_exit": 1,
+      "note": "回退目标存在但是 Contract 不是 Plan（回退链断在种类上）"
+    },
+    {
+      "id": "graph.fallback-cycle",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.fallback-cycle.ahuair.json",
+      "expect_codes": [
+        "E_FALLBACK_CYCLE"
+      ],
+      "expect_exit": 1,
+      "note": "两条非基线计划互相回退成环"
+    },
+    {
+      "id": "graph.fallback-missing",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.fallback-missing.ahuair.json",
+      "expect_codes": [
+        "E_FALLBACK_CHAIN_BROKEN",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "回退目标不在图里（引用层＋C6 各出一条）"
+    },
+    {
+      "id": "graph.fallback-cross-graph",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.fallback-cross-graph.ahuair.json",
+      "expect_codes": [
+        "E_FALLBACK_CHAIN_BROKEN"
+      ],
+      "expect_exit": 1,
+      "note": "回退链跨到另一个执行图"
+    },
+    {
+      "id": "graph.candidate-not-transform",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.candidate-not-transform.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "CandidateSet.candidates 填了 Plan 的 id（spec/0.1-core.md:104 只允许 Transform）"
+    },
+    {
+      "id": "graph.candidate-target-not-transform",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.candidate-target-not-transform.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "CandidateSet.target 填了 Contract 的 id"
+    },
+    {
+      "id": "graph.obligation-target-contract",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.obligation-target-contract.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Obligation.target 填了 Contract（§8:104 只允许 Transform）"
+    },
+    {
+      "id": "graph.counterexample-target-contract",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.counterexample-target-contract.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Counterexample.target 填了 Contract（§8:104 只允许 Transform）"
+    },
+    {
+      "id": "graph.merge-targets-contract",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.merge-targets-contract.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Merge.targets 填了 Contract（§8:104 只允许 Transform）"
+    },
+    {
+      "id": "graph.hypothesis-tests-not-obligation",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.hypothesis-tests-not-obligation.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Hypothesis.tests 填了 Transform（§8:107 只允许 Obligation）"
+    },
+    {
+      "id": "graph.depends-not-transform",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.depends-not-transform.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "Transform.depends 填了 Contract（§8:104 只允许 Transform）"
+    },
+    {
+      "id": "graph.edge-from-not-transform",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.edge-from-not-transform.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "顶层 edge 的 from 端填 Contract（§8:109 只允许 Transform）"
+    },
+    {
+      "id": "graph.edge-self-connect",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.edge-self-connect.ahuair.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "顶层 edge 的 from 与 to 同为 Transform T206（§8:110 边不连接节点自身）"
+    },
+    {
+      "id": "patch.set-impl-builder",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.set-impl-builder.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "Builder 改实现：允许，规则层零诊断",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.set-note-builder",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.set-note-builder.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "Builder 改说明：前置哈希齐全，规则层零诊断（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.builder-set-interface",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.builder-set-interface.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_ROLE_FORBIDDEN"
+      ],
+      "expect_exit": 1,
+      "note": "Builder 改接口：越权（规则 6）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.effects-underreport",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.effects-underreport.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_ROLE_FORBIDDEN"
+      ],
+      "expect_exit": 1,
+      "note": "set_interface 只自报 note 效果：漏报即绕权限（规则 11）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.requires-roles-relax",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.requires-roles-relax.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_ROLE_FORBIDDEN"
+      ],
+      "expect_exit": 1,
+      "note": "会签清单写 Builder 以放宽提议权限（规则 6）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.set-impl-missing-closure",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.set-impl-missing-closure.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_PRECONDITION_INCOMPLETE"
+      ],
+      "expect_exit": 1,
+      "note": "set_impl 少 interface_closure_hash（F2 缺字段）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.stale-semantic",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.stale-semantic.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_CONFLICT"
+      ],
+      "expect_exit": 1,
+      "note": "set_impl 的 semantic_hash 与当前图不符（F2 值不符＝并发冲突）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.stale-root",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.stale-root.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_CONFLICT",
+        "E_QUORUM_INSUFFICIENT"
+      ],
+      "expect_exit": 1,
+      "note": "replace_subgraph 的 root_hash 与基图不符，同时要两名 Verifier 签名",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.target-absent",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.target-absent.ahuapatch.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "补丁目标不在 base 图里（C2）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.wrong-base",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.wrong-base.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_BASE_MISMATCH"
+      ],
+      "expect_exit": 1,
+      "note": "base 不等于基图根哈希",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.dup-temp",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.dup-temp.ahuapatch.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "同一补丁两个 add_node 用同一临时标签（规则 6）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.undeclared-temp",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.undeclared-temp.ahuapatch.json",
+      "expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "note": "remove_dependency 引用未声明的临时标签",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.replace-subgraph-review",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.replace-subgraph-review.ahuapatch.json",
+      "expect_codes": [
+        "E_QUORUM_INSUFFICIENT"
+      ],
+      "expect_exit": 1,
+      "note": "前置哈希齐全的 replace_subgraph 仍要两名独立 Verifier（规则 6）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.add-dep-ok",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.add-dep-ok.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "add_dependency 的闭包哈希取 from 节点当前值：规则层零诊断（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.add-dep-stale",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.add-dep-stale.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_CONFLICT"
+      ],
+      "expect_exit": 1,
+      "note": "add_dependency 的闭包哈希与 from 节点当前值不符（F2 值不符＝并发冲突）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.remove-dep-anchored-to-from",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.remove-dep-anchored-to-from.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_CONFLICT"
+      ],
+      "expect_exit": 1,
+      "note": "remove_dependency 只锚 from：填 to 节点的闭包哈希同样按并发冲突拒",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    }
+  ]
+}

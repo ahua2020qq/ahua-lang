@@ -1,0 +1,229 @@
+{
+  "caliber": "C4 反例闭合的场景台账。每个 case-* 目录是一组账本记录，配合 conformance/dev/ahuav/graph/graph.base.ahuair.json 用 `ahuav check --doc ahuair --ledger <目录> --keys keys.json --blob <摘要>=<文件>` 跑；expect 是本席手写的期望（码、诊断落点、记录 id），实际输出由 tools/ahuav/tests/c4.test.mjs 逐条对账。keys.json 是 dev 密钥注册表（人类席位照 examples/ledger-v0 口径：boss 无 role）；blob.* 是记录点名的四个具名 blob（清单按 JCS 摘要、制品按原始字节）。反例节点 01K8Z3Q9V2J5N7X4M6P8R0T208：状态只在账本里（ahuair 的 Counterexample 节点不存状态）。",
+  "generated_by": "node conformance/dev/ahuav/tools/gen-ledger.mjs",
+  "counterexample_node": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+  "blobs": {
+    "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce": "blob.environment.json",
+    "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918": "blob.tools.json",
+    "cac38028bf3f32f50640ed3118b57fc9e831a68eece3a1267d9b5242466ce871": "blob.rawlog.txt",
+    "23ad1051ebaee48fcf9679dbee02d222a0715fd29de940c181545299a080b0be": "blob.artifact.bin"
+  },
+  "cases": {
+    "case-refuted": {
+      "dir": "conformance/dev/ahuav/ledger/case-refuted",
+      "records": [
+        "ev_indep",
+        "refuted"
+      ],
+      "note": "独立反证（Verifier 出证据、Warden 闭合）→ 有效闭合，不误抓",
+      "expect": [],
+      "expect_exit": 0
+    },
+    "case-open": {
+      "dir": "conformance/dev/ahuav/ledger/case-open",
+      "records": [],
+      "note": "反例节点在账本里没有任何状态事件 → 按 open 处理",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_OPEN",
+          "path": "/nodes/7",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0T208"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-reopened": {
+      "dir": "conformance/dev/ahuav/ledger/case-reopened",
+      "records": [
+        "ev_indep",
+        "refuted",
+        "reopened"
+      ],
+      "note": "先 refuted_by 后又翻回 open：状态取 seq 最大的事件",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_OPEN",
+          "path": "/nodes/7",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0T208"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-self": {
+      "dir": "conformance/dev/ahuav/ledger/case-self",
+      "records": [
+        "ev_actor",
+        "self"
+      ],
+      "note": "反证的生产者与宣布闭合的行为人同一把密钥（C3/D3 自证不计）",
+      "expect": [
+        {
+          "code": "E_SELF_ASSERTED",
+          "path": "/payload/actor_key_fingerprint",
+          "node": "01KDEV00000000000000000022"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-nocite": {
+      "dir": "conformance/dev/ahuav/ledger/case-nocite",
+      "records": [
+        "ev_indep",
+        "nocite"
+      ],
+      "note": "refuted_by 不引用任何证据",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+          "path": "/payload/cites",
+          "node": "01KDEV00000000000000000023"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-dangling": {
+      "dir": "conformance/dev/ahuav/ledger/case-dangling",
+      "records": [
+        "ev_indep",
+        "dangling"
+      ],
+      "note": "引用的记录 id 不在账本里",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+          "path": "/payload/cites",
+          "node": "01KDEV00000000000000000024"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-closed-tampered": {
+      "dir": "conformance/dev/ahuav/ledger/case-closed-tampered",
+      "records": [
+        "ev_indep",
+        "closed_bad"
+      ],
+      "note": "闭合事件自身的 record_digest 被篡改（规则 13/14 的签名先要验得过）",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+          "path": "/",
+          "node": "01KDEV00000000000000000025"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-misref": {
+      "dir": "conformance/dev/ahuav/ledger/case-misref",
+      "records": [
+        "refuted",
+        "misref"
+      ],
+      "note": "cites 指向另一条 transition 而不是证据记录",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+          "path": "/payload/cites",
+          "node": "01KDEV00000000000000000026"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-cite-tampered": {
+      "dir": "conformance/dev/ahuav/ledger/case-cite-tampered",
+      "records": [
+        "ev_tampered",
+        "cite_tampered"
+      ],
+      "note": "被引证据自身绑定不过",
+      "expect": [
+        {
+          "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+          "path": "/payload/cites",
+          "node": "01KDEV00000000000000000027"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-subject-absent": {
+      "dir": "conformance/dev/ahuav/ledger/case-subject-absent",
+      "records": [
+        "ev_indep",
+        "refuted",
+        "subject_absent"
+      ],
+      "note": "账本事件的对象不在被验证的图里，状态无所依附",
+      "expect": [
+        {
+          "code": "E_GRAPH_REF_UNRESOLVED",
+          "path": "/payload/subject_id",
+          "node": "01KDEV00000000000000000029"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-waive-ok": {
+      "dir": "conformance/dev/ahuav/ledger/case-waive-ok",
+      "records": [
+        "waive_ok"
+      ],
+      "note": "ordinary 豁免：Warden 签名 + 到期日 + 风险台账摘要 → 按策略放行（是否属不可豁免清单由合并策略判）",
+      "expect": [],
+      "expect_exit": 0
+    },
+    "case-waive-expired": {
+      "dir": "conformance/dev/ahuav/ledger/case-waive-expired",
+      "records": [
+        "waive_expired"
+      ],
+      "note": "豁免到期日早于记录时间戳",
+      "expect": [
+        {
+          "code": "E_LEDGER_WAIVER_FORBIDDEN",
+          "path": "/payload/waiver",
+          "node": "01KDEV00000000000000000032"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-waive-nowarden": {
+      "dir": "conformance/dev/ahuav/ledger/case-waive-nowarden",
+      "records": [
+        "waive_nowarden"
+      ],
+      "note": "豁免只有 Builder 签名，没有 Warden",
+      "expect": [
+        {
+          "code": "E_LEDGER_WAIVER_FORBIDDEN",
+          "path": "/payload/waiver",
+          "node": "01KDEV00000000000000000033"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-waive-exc-noboss": {
+      "dir": "conformance/dev/ahuav/ledger/case-waive-exc-noboss",
+      "records": [
+        "waive_exc_noboss"
+      ],
+      "note": "exception 双签缺老板那把（两把人类密钥里有 Warden 无 boss）",
+      "expect": [
+        {
+          "code": "E_LEDGER_WAIVER_FORBIDDEN",
+          "path": "/payload/waiver",
+          "node": "01KDEV00000000000000000034"
+        }
+      ],
+      "expect_exit": 1
+    },
+    "case-waive-exc-ok": {
+      "dir": "conformance/dev/ahuav/ledger/case-waive-exc-ok",
+      "records": [
+        "waive_exc_ok"
+      ],
+      "note": "exception 双签齐：人类 Warden + boss（注册表口径）",
+      "expect": [],
+      "expect_exit": 0
+    }
+  }
+}

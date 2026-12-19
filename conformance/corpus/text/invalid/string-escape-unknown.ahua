@@ -1,0 +1,19 @@
+ahua 0.1;
+
+// `\x` is not one of the five escapes (\" \\ \n \r \t), and an unknown escape is not text.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+dataset d {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7;
+  license "CC0-1.0";
+  note "a tab written \t, then \x";
+}

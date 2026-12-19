@@ -1,0 +1,24 @@
+ahua 0.1;
+
+policy default
+{
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+dataset requests_golden
+{
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7 external https://datasets.example.org/orders/8123.jsonl;
+  license "CC0-1.0";
+}
+
+dataset requests_stream
+{
+  content sha256:0000000000000000000000000000000000000000000000000000000000000002 size 9 external https://example.org;
+  license "CC0-1.0";
+}

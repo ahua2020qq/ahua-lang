@@ -1,0 +1,12 @@
+{
+  "ahuav_dev_fixture": "0.1",
+  "covers": "步骤 3 夹具：视图与被验的图。执行记录不在其中（清单覆盖视图，视图就不能带清单哈希）。",
+  "files": {
+    "graph/graph.base.ahuair.json": {
+      "sha256": "850087728505b8d9060342e90d72da040805f2ac1db62d0841e714eb6c1c799c"
+    },
+    "conformance/dev/ahuav/view/case-e2-entry/ledger-view.json": {
+      "sha256": "8a2858902f46378e50468f406be3498620eb25d2f001b72e15f2a7153a01576c"
+    }
+  }
+}

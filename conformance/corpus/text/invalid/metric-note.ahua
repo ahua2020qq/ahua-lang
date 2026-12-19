@@ -1,0 +1,20 @@
+ahua 0.1;
+
+// The IR Metric node has no note, so the metric block has no `note` item.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+metric p95_latency_ms {
+  unit "ms";
+  higher_is_better false;
+  description "95th percentile latency per request";
+  note "a metric has nothing to carry this";
+}

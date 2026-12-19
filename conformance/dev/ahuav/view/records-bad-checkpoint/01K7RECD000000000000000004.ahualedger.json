@@ -1,0 +1,27 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 4,
+  "prev_hash": "275070f6fe718a9e07bb3c690410f94dbd7dcb9e2babc01e26509060af3d18b2",
+  "id": "01K7RECD000000000000000004",
+  "kind": "checkpoint",
+  "payload": {
+    "head_seq": 3,
+    "head_hash": "275070f6fe718a9e07bb3c690410f94dbd7dcb9e2babc01e26509060af3d18b2",
+    "count": 9,
+    "timestamp": 1797672601000,
+    "nonce": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "issuer_key_fingerprint": "4f5c2f32ea0273966f336f60bd7032053f6835f7e6ef115fcf816ef0a87daddc"
+  },
+  "payload_digest": "76328b00c5075c51316e6e24c8cbdf85c6b3f162ff8285259f23a3a96ebbd459",
+  "record_digest": "ea013b08b4773b01acd730ef2c2626d905ec6974e06e2a06fd01a28789c18cf0",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "4f5c2f32ea0273966f336f60bd7032053f6835f7e6ef115fcf816ef0a87daddc",
+      "signer_kind": "tool",
+      "signer_id": "dev-ahuad",
+      "value": "rg5NIsVQo2p/KEyzjyFrnFzwQ7m2LJ+14f8u2/FbtgG4tmYeFTpSe7KbXBvy6qSiP8FFYSSmDsDUVLnK4gnTBA=="
+    }
+  ],
+  "entry_hash": "b533609d5c7f2fbbecbe535b45bb12ec616c9f733f93034ffc762f2e7ffe1b63"
+}

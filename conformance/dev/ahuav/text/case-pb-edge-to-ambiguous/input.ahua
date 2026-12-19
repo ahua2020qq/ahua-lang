@@ -1,0 +1,221 @@
+ahua 0.1;
+
+// Every declaration and every item of 0.1, each written once.
+/* Names are unique across kinds in this file, so every reference says which node it means.
+   Comments of both kinds never reach the IR. */
+
+policy team_default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0", "MIT", "BSD-2-Clause";
+  data {
+    max_classification confidential;
+    pii_allowed true;
+    regions "eu-central-1", "us-east-1";
+    retention_days 90;
+  }
+  human_review_floor always;
+  grant export_audit {
+    sink log;
+    purpose "audit trail of denied requests";
+    scope "request_id", "principal_id";
+    not_before 2026-12-19;
+    valid_until 2027-06-30;
+    note "reviewed every quarter";
+  }
+  grant respond_client {
+    sink response;
+    purpose "error text for the caller";
+    scope "error_code";
+    valid_until 2027-01-31;
+  }
+  note "Line breaks\nand \"quotes\" and a tab\tsurvive.";
+}
+
+capability cap_api {
+  allow io, fs_read, db("users", "orders"), secret_read("find_order_key"), time;
+  deny net, eval, child_process, proto_mutate, native, dynamic_import, worker, unsafe("fs_write");
+  budget wall_ms <= 250 runtime per call;
+  budget memory_bytes <= 1048576 static per suite;
+  budget cost_micros <= 0 runtime per day;
+  note "gpu is granted by cap_batch only";
+}
+
+capability cap_batch {
+  allow gpu, rand, fs_write("scratch/"), secret_write("vault/token");
+  deny child_process, worker;
+  budget gpu_ms <= 16 runtime per call;
+}
+
+metric p95_latency_ms {
+  unit "ms";
+  higher_is_better false;
+  description "95th percentile latency per request";
+}
+
+metric order_accuracy {
+  unit "ratio";
+  higher_is_better true;
+}
+
+dataset requests_golden {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7;
+  license "CC0-1.0";
+}
+
+dataset orders_labeled {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000007 size 8123 external https://datasets.example.org/orders/8123.jsonl;
+  license "ODbL-1.0";
+  note "labelled by two independent reviewers";
+}
+
+intent find_order_intent {
+  goal "Return one order by id";
+  accepts find_order;
+  risk "An unauthenticated caller reads another customer's order";
+  risk "A missing order is reported as an empty order";
+  note "second risk added after review";
+}
+
+intent list_orders_intent {
+  goal "List the caller's own orders";
+  accepts list_orders, find_order;
+}
+
+contract find_order type_params elem, key(ctx: Context, order_id: key, decode: fn(Bytes) -> elem effects {poly e}) -> Result<elem, Error>
+  effects {io, db}
+{
+  pre ctx.principal != "anonymous" && !ctx.revoked;
+  pre authenticated(ctx.principal, "orders.read");
+  pre not ctx.guest and (ctx.ready == true) && result.delta > -0.5;
+  post all o in result { o.id == order_id };
+  post exists line in result.lines { line.matches(order_id) } || result.total == -1;
+  stat p95_latency_ms on requests_golden < 500
+    at 0.95 with 1000 samples by "task bootstrap quantile" mc none_declared
+    applies "per request under production-like load" until 2027-06-30;
+  stat p95_latency_ms on requests_golden satisfies bound_ok(p95_latency_ms)
+    at 0.9 with 400 samples by "wilson score" mc holm_bonferroni
+    applies "canary traffic only" until 2027-03-31;
+  budget cpu_ms <= 50 runtime per call;
+  note "pre is checked before any effect";
+}
+
+contract list_orders(ctx: Context, page: Page<vector<Order>>) -> Result<OrderList, Error>
+  effects {io, fs_read}
+{
+  pre ctx.principal != "anonymous";
+  post all o in result.orders { o.owner == ctx.principal };
+  budget wall_ms <= 20 static per call;
+}
+
+transform find_order_impl type_params elem, key(ctx: Context, order_id: key, decode: fn(Bytes) -> elem effects {poly e}) -> Result<elem, Error>
+  effects {io, db}
+{
+  contract find_order;
+  capability cap_api;
+  impl sha256:0000000000000000000000000000000000000000000000000000000000000002 size 123 lang typescript entry findOrder;
+  calibration {
+    site result.confidence;
+    dataset orders_labeled;
+    metric order_accuracy;
+    max_error 0.05;
+    min_samples 200;
+    applicability "EU traffic only";
+    valid_until 2027-06-30;
+  }
+  depends hash_password;
+  note "candidate one";
+}
+
+transform find_order_fast(ctx: Context, order_id: string, load: fn(Bytes) -> Order effects {io}) -> Result<Order, Error>
+  effects {io, db}
+{
+  contract find_order;
+  capability cap_batch;
+  impl sha256:0000000000000000000000000000000000000000000000000000000000000003 size 140 lang javascript entry findOrderFast;
+  depends find_order_impl, hash_password;
+}
+
+transform list_orders_impl(ctx: Context, page: Page<vector<Order>>) -> Result<OrderList, Error>
+  effects {io}
+{
+  contract list_orders;
+  capability cap_api;
+  impl none;
+}
+
+hypothesis auth_within_budget {
+  statement "The authorization check keeps p95 under the budget";
+  falsifiable {
+    metric p95_latency_ms;
+    dataset requests_golden;
+    fail_if p95_latency_ms > 550;
+    procedure sha256:0000000000000000000000000000000000000000000000000000000000000004 size 10;
+  }
+  tests find_order_behavior, secret_taint_check;
+  counterexamples unauthenticated_read, empty_order;
+  note "tests are obligations";
+}
+
+counterexample unauthenticated_read {
+  target find_order_impl;
+  case "A caller without a principal receives an order";
+  repro sha256:0000000000000000000000000000000000000000000000000000000000000008 size 77 external https://repro.example.org/unauth.zip;
+  expected_violation "pre and post both fail";
+  note "reproduced on 2026-12-19";
+}
+
+counterexample empty_order {
+  target find_order_impl;
+  case "A missing order is reported as an empty order";
+  expected_violation "post holds, the second intent risk is violated";
+}
+
+obligation secret_taint_check {
+  target find_order_impl;
+  level E0 check secret_taint;
+}
+
+obligation find_order_behavior {
+  target find_order_impl;
+  level E1 suite sha256:0000000000000000000000000000000000000000000000000000000000000005 size 45 oracle true;
+}
+
+obligation list_orders_mutation {
+  target list_orders_impl;
+  level E1 suite sha256:0000000000000000000000000000000000000000000000000000000000000009 size 300 external https://suites.example.org/list_orders.zip oracle false mutation_score_min 0.75;
+  note "oracle false, so a mutation floor is required";
+}
+
+candidate_set find_order_impls {
+  target find_order_impl;
+  candidates find_order_impl, find_order_fast;
+  selection_rule {
+    rule "lowest p95_latency_ms with zero policy violations";
+    confirm_set sha256:0000000000000000000000000000000000000000000000000000000000000006 size 301;
+    metric_version 1.2.0;
+  }
+  note "confirmed on orders_labeled";
+}
+
+merge merge_find_order {
+  targets find_order_impl, find_order_fast;
+  obligations find_order_behavior, secret_taint_check;
+  counterexamples_closed unauthenticated_read, empty_order;
+  on_fail hold;
+}
+
+merge merge_list_orders {
+  targets list_orders_impl;
+  obligations list_orders_mutation;
+  on_fail reject;
+}
+
+edge from find_order_fast to find_order_impl kind depends;
+edge from find_order_impl to find_order kind refines;
+
+extension audit-trail version 1.0.0;
+extension host-enforcement version 0.3.1-rc.2;
+
+metric dup_name { unit "x"; higher_is_better false; }
+dataset dup_name { content sha256:00000000000000000000000000000000000000000000000000000000000000aa size 3; license "CC0-1.0"; }
+edge from find_order_impl to dup_name kind refines;

@@ -1,0 +1,67 @@
+{
+  "ahua_patch": "0.2",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0V020",
+  "base": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "proposer": {
+    "actor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "role": "Specifier"
+  },
+  "context_slice": {
+    "slice_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "closure_complete": true
+  },
+  "ops": [
+    {
+      "effects": [
+        "note"
+      ],
+      "requires_roles": [
+        "Specifier"
+      ],
+      "op": "set_interface",
+      "node": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "expect": {
+        "semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
+        "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee"
+      },
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      }
+    }
+  ]
+}

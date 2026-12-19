@@ -1,0 +1,6 @@
+{
+  "os": "linux",
+  "runtime": "node",
+  "runtime_version": "24.18.0",
+  "cpu_count": 8
+}

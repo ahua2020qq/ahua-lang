@@ -1,0 +1,2 @@
+ahua 0.1;
+transform f() -> int effects {} { contract f; impl sha256:abc size 1 lang typescript entry f; }

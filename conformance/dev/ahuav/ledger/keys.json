@@ -1,0 +1,42 @@
+{
+  "license": "Apache-2.0",
+  "note": "ahuav dev 夹具的公钥注册表。种子派生的 dev 密钥，只对夹具有效。",
+  "algorithm": "ed25519",
+  "keys": {
+    "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819": {
+      "signer_kind": "seat",
+      "signer_id": "dev-verifier",
+      "role": "Verifier",
+      "public_key": "ELzQyCrdj1Z4WDEtaUAdok38+H6PbVBJzKZd+NQS7ws="
+    },
+    "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d": {
+      "signer_kind": "seat",
+      "signer_id": "dev-warden",
+      "role": "Warden",
+      "public_key": "5HJc4Mg8MKj+I0tJ4OXSNLPJNetTZ7SXr0YOTwCWAfg="
+    },
+    "cc72a4b793637a7ca98d28bfe40f1d32e8fff6aa087bcb5b3e8cec77483fe5b7": {
+      "signer_kind": "seat",
+      "signer_id": "dev-builder",
+      "role": "Builder",
+      "public_key": "+M3PT4xVZC22UXCrX20knHKcfRDKl4kiWipivfABULg="
+    },
+    "246c06f80a627fc39629c6a7caf292538db7cbb87b48da6ebe996871e7703ed2": {
+      "signer_kind": "human",
+      "signer_id": "boss",
+      "public_key": "hMSKqaJhKLLSHtXjCXakhEUxJ32/+NN0zX4l+S9kktc="
+    },
+    "ac6843af07e9f0b2cb6911159026cdfdcd7606f91de1ce66060e412ca254c48b": {
+      "signer_kind": "human",
+      "signer_id": "human-warden",
+      "role": "Warden",
+      "public_key": "M4AI5+dmnu00YmKIrjtQqPs0zYj1/EcXu81eGCT+QeE="
+    },
+    "0847e9a0f0efda89822b41a6422c9ec6fbaf9cdf765f189d848c37795a2b99ef": {
+      "signer_kind": "human",
+      "signer_id": "dev-auditor",
+      "role": "Critic",
+      "public_key": "P+oZ3OOTk9aGARG8hfi45t4SWA2d/d07QOuevfixJcM="
+    }
+  }
+}

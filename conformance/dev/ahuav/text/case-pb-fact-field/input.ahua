@@ -1,0 +1,5 @@
+ahua 0.1;
+policy p { license "MIT"; license_allowlist "MIT"; data { max_classification public; pii_allowed false; } human_review_floor mechanical_only; }
+capability c { allow io; }
+contract f() -> int effects {} { }
+transform f() -> int effects {} { contract f; capability c; impl none; status "VERIFIED"; }

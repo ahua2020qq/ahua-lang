@@ -1,0 +1,19 @@
+ahua 0.1;
+
+// A string knows five escapes: \" \\ \n \r \t.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+dataset d {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7;
+  license "CC0-1.0";
+  note "quote \" backslash \\ newline \n return \r tab \t";
+}

@@ -28,7 +28,8 @@ ident         = $([a-z] [a-z0-9_]*)
 // An extension id has its own lexicon: the shape of extensions[].id in schema/ahuair.schema.json.
 // It is not a name: no underscore, no uppercase, no dot.
 extension_id  = $([a-z0-9]+ ("-" [a-z0-9]+)*) !idchar
-string        = $("\"" ("\\" . / [^"\\\r\n])* "\"")
+// The five escapes are the whole set (spec/0.1-core.md §4): an unknown one is not text.
+string        = $("\"" ("\\" ["\\nrt] / [^"\\\r\n])* "\"")
 number        = $("-"? integer ("." [0-9]+)?)
 integer       = [0-9]+
 boolean       = ("true" / "false") !idchar
@@ -36,9 +37,14 @@ date          = $([0-9] [0-9] [0-9] [0-9] "-" [0-9] [0-9] "-" [0-9] [0-9])
 sha           = $("sha256:" [0-9a-f]*)
 hex64         = $("sha256:" [0-9a-f]|64|)
 semver        = $([0-9]+ "." [0-9]+ "." [0-9]+ ("-" [0-9A-Za-z.-]+)?)
-url           = $("https://" [A-Za-z0-9.-]+ ("/" [^\s"]*)?)
-blob          = hex64 _ "size" _ integer (_ external)?
-external      = "external" _ url
+// Inside a character class Peggy reads `\s` as the letter s, so the whitespace of JavaScript's \s is
+// spelled out. The path may carry a `;`, as the IR pattern allows; the `;` that closes the item is the
+// one followed by whitespace, `}` or the end of the file.
+url           = $("https://" [A-Za-z0-9.-]+ ("/" url_char*)?)
+url_char      = !(";" url_end) [^"\u0009-\u000D\u0020\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]
+url_end       = [\u0009-\u000D\u0020\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF] / "}" / !.
+blob          = hex64 _ "size" !idchar _ integer (_ external)?
+external      = "external" !idchar _ url
 name_list     = name (_ "," _ name)*
 
 // ---- policy ----
@@ -75,18 +81,18 @@ capability_item
   / budget
   / note
 effect_grant
-  = effect (_ "(" string (_ "," _ string)* ")")?
+  = effect (_ "(" string (_ "," _ string)* _ ")")?
 effect           = ("io" / "fs_read" / "fs_write" / "net" / "db" / "gpu" / "rand" / "time" / "secret_read" / "secret_write"
                  / "unsafe" / "eval" / "dynamic_import" / "native" / "child_process" / "worker" / "proto_mutate") !idchar
 
 // ---- metric / dataset ----
 metric_decl
   = "metric" !idchar _ name _ "{" _ (metric_item _)* "}"
+// The IR Metric node has no note, so the block has none either.
 metric_item
   = "unit" !idchar _ string _ ";"
   / "higher_is_better" !idchar _ boolean _ ";"
   / "description" !idchar _ string _ ";"
-  / note
 dataset
   = "dataset" !idchar _ name _ "{" _ (dataset_item _)* "}"
 dataset_item
@@ -205,26 +211,32 @@ extension
   = "extension" !idchar _ extension_id _ "version" !idchar _ semver _ ";"
 
 // ---- interface (types and effects) ----
+// Whitespace and comments may stand before every closing `)`, `>` and `}` of an interface, as anywhere else.
 interface
-  = (_ "type_params" !idchar _ ident (_ "," _ ident)*)? _ "(" _ (param (_ "," _ param)*)? ")" _ "->" _ type _ "effects" !idchar _ effect_set
+  = (_ "type_params" !idchar _ ident (_ "," _ ident)*)? _ "(" _ (param (_ "," _ param)*)? _ ")" _ "->" _ type _ "effects" !idchar _ effect_set
 param      = ident _ ":" _ type
-effect_set = "{" _ (effect (_ "," _ effect)*)? "}" / "{" _ "poly" _ ident "}"
-type       = type_ref / fn_type
+effect_set = "{" _ (effect (_ "," _ effect)*)? _ "}" / "{" _ "poly" !idchar _ ident _ "}"
+// `fn` is also a valid type_name, so the function type has to be tried first: in the other order
+// fn_type could never match.
+type       = fn_type / type_ref
 type_ref   = type_name (_ "<" _ type (_ "," _ type)* _ ">")?
-fn_type    = "fn" !idchar _ "(" _ (type (_ "," _ type)*)? ")" _ "->" _ type _ "effects" !idchar _ effect_set
+fn_type    = "fn" !idchar _ "(" _ (type (_ "," _ type)*)? _ ")" _ "->" _ type _ "effects" !idchar _ effect_set
 
 // ---- expressions ----
 expr
   = or_expr
-or_expr    = and_expr (_ ("or" / "||") !idchar _ and_expr)*
-and_expr   = not_expr (_ ("and" / "&&") !idchar _ not_expr)*
-not_expr   = (("not" / "!") !idchar _)* cmp
+// `!idchar` belongs to the word operators only: `!a`, `a&&b` and `a||b` are the spellings of §7.
+or_expr    = and_expr (_ (("or" !idchar) / "||") _ and_expr)*
+and_expr   = not_expr (_ (("and" !idchar) / "&&") _ not_expr)*
+not_expr   = (("not" !idchar / "!") _)* cmp
 cmp        = atom (_ ("<=" / ">=" / "!=" / "==" / "<" / ">") _ atom)?
-atom       = quant / call / ref / literal / "(" expr ")"
+// `true` and `false` are literals (spec/0.1-core.md §7), so they are tried before a name: in the other
+// order `ref` would always take them. They cannot be called: `true(1)` is not text.
+atom       = quant / boolean / call / ref / literal / "(" _ expr _ ")"
 quant      = ("all" / "exists") !idchar _ ident _ "in" !idchar _ name _ "{" _ expr _ "}"
-call       = name _ "(" _ (expr (_ "," _ expr)*)? ")"
+call       = name _ "(" _ (expr (_ "," _ expr)*)? _ ")"
 ref        = name
-literal    = number / string / boolean
+literal    = number / string
 unit_interval = $([0-9]+ ("." [0-9]+)?) !idchar
 
 note = "note" !idchar _ string _ ";"

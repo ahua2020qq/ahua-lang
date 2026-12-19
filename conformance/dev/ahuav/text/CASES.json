@@ -1,0 +1,1868 @@
+{
+  "ahuav_dev_fixture": "0.1",
+  "generated_by": "node conformance/dev/ahuav/tools/gen-text.mjs",
+  "caliber": "C8 文本层（0.1 文本 ↔ IR 0.2 双向投影）场景台账。三类用例：rt-* 往返向量（公开语料 9 份合法文本，各带 input.ahua／projected.ahua／binding.json，钉规范化根哈希与投影件字节哈希，判据是 §8.4 的 IR(T′)≡IR(T)——比根哈希不比字节）；pj-* 投影用例（input.ahuair.json 全部先过 ahuair schema，形状合法却写不成文本的才归文本层，钉 E_TEXT_UNPROJECTABLE 的 JSON 指针；pj-c1-* 是反向着色的三支：形状就不合 schema，必须由 C1 出 E_SCHEMA_MALFORMED/E_UNKNOWN_FIELD 而文本层一支 E_TEXT_* 都不发，避免同一缺陷两套码）；pb-* 读取用例（公开语料 13 个非法样例逐条钉码与 offset，加本席为 UNSUPPORTED_VERSION／POLICY_COUNT／NAME_REDEFINED／DUPLICATE_ITEM／NAME_AMBIGUOUS／MISSING_CAPABILITY／BINDING_* 补的手写样例）。跑法：ahuav text roundtrip <input.ahua>、ahuav text project [--binding <binding.json>] <input.ahuair.json>、ahuav text parse [--binding <binding.json>] <input.ahua>；--text-out/--binding-out 只落工件，stdout 永远只有一份合 ahuadiag 的诊断件。expect 里的 code＋path 是手写期望（生成器现场断言，不一致就非零退出）；recorded_actual 是现场取值的 message 片段，只用来防漂移，不作为规则依据。fix_file 是「把缺陷改回去」的反向钉：同一支码应当随之消失。铸造口径 MINT_SCHEME 逐字写在 CASES.json 的 mint_scheme 字段里，pb-no-binding-mints 钉住铸造出来的槽位。本件不导入 tools/ahuac 的任何代码（PM m-6b19884e2eb4、schema/README.md 规则 10）；11 支 E_TEXT_* 的注册表归口是 ahuac，ahuav 发同一批码走的是共用白名单，归口改判待 PM 裁决。",
+  "grammar": "spec/grammar/ahua-0.1.pegjs",
+  "corpus_manifest": "conformance/corpus/text/MANIFEST.json",
+  "base_graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+  "base_text": "conformance/corpus/text/valid/all_declarations.ahua",
+  "base_text_sha256": "bad9da0a0f194ef998b7b39b5ce57d35b93344092736fcb5505b7d6ae808a2d5",
+  "mint_scheme": "ahua-mint-epoch-v0：计数器从 0 起，0 归图 id；铸造出来的槽位若已被绑定表占用就是 E_TEXT_BINDING_MISMATCH（不跳过、不复用）",
+  "cases": {
+    "rt-all-declarations": {
+      "kind": "roundtrip",
+      "note": "每种声明、每个条目各写一次；公开语料自带的 A5 向量",
+      "corpus": "conformance/corpus/text/valid/all_declarations.ahua",
+      "corpus_sha256": "bad9da0a0f194ef998b7b39b5ce57d35b93344092736fcb5505b7d6ae808a2d5",
+      "files": {
+        "input": "case-rt-all-declarations/input.ahua",
+        "projected": "case-rt-all-declarations/projected.ahua",
+        "binding": "case-rt-all-declarations/binding.json"
+      },
+      "nodes": 23,
+      "decls": [
+        "policy team_default",
+        "capability cap_api",
+        "capability cap_batch",
+        "metric p95_latency_ms",
+        "metric order_accuracy",
+        "dataset requests_golden",
+        "dataset orders_labeled",
+        "intent find_order_intent",
+        "intent list_orders_intent",
+        "contract find_order",
+        "contract list_orders",
+        "transform find_order_impl",
+        "transform find_order_fast",
+        "transform list_orders_impl"
+      ],
+      "expect_base": "b90d401b0471cfbe10ee38381c451a1ef7b147beff4536ad231516672adc2788",
+      "expect_projected_sha256": "b902edd32fe0f517006ca8046a3b4e15823f61440526738c1774ad4853ca37eb",
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "rt-blob-external": {
+      "kind": "roundtrip",
+      "note": "带 external URL 的 blob 引用，路径里有字母 s",
+      "corpus": "conformance/corpus/text/valid/blob_external.ahua",
+      "corpus_sha256": "c285cf1cb7702af324bcda7035d58f23e3bc98bf53a0d313fe67ffc3586a937f",
+      "files": {
+        "input": "case-rt-blob-external/input.ahua",
+        "projected": "case-rt-blob-external/projected.ahua",
+        "binding": "case-rt-blob-external/binding.json"
+      },
+      "nodes": 3,
+      "decls": [
+        "policy default",
+        "dataset requests_golden",
+        "dataset requests_stream"
+      ],
+      "expect_base": "da0595fb1ee31259fc5108824771da2a835da6a4c73c44d6156e20a20588ea89",
+      "expect_projected_sha256": "c8ae13e87df477f3a454e7eec38374cbcee5aa04429030af920bccebf7ed785f",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "rt-delimiter-space": {
+      "kind": "roundtrip",
+      "note": "闭合 } 与 ) 之前的空白与注释",
+      "corpus": "conformance/corpus/text/valid/delimiter-space.ahua",
+      "corpus_sha256": "10de6817c67ea0caa36f50c6ea8cd91df09ad0f7b6443ded75ecfae5f2282b0f",
+      "files": {
+        "input": "case-rt-delimiter-space/input.ahua",
+        "projected": "case-rt-delimiter-space/projected.ahua",
+        "binding": "case-rt-delimiter-space/binding.json"
+      },
+      "nodes": 4,
+      "decls": [
+        "policy default",
+        "capability cap_decode",
+        "contract apply",
+        "transform apply_impl"
+      ],
+      "expect_base": "aa43a140bc5490474828048bc434081cd26e6c3b55b58ee2bdb9e5e1623f05c9",
+      "expect_projected_sha256": "5f0514027e37b1cbdd32115c2b01644ba69ba8717519b4f988a3e4bba27f78d1",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "rt-extension": {
+      "kind": "roundtrip",
+      "note": "extension id 的单横杠词法",
+      "corpus": "conformance/corpus/text/valid/extension.ahua",
+      "corpus_sha256": "51e05f90a382d014fd7c125f88e1d6d2de70eb284bd13516882a09f822d4976f",
+      "files": {
+        "input": "case-rt-extension/input.ahua",
+        "projected": "case-rt-extension/projected.ahua",
+        "binding": "case-rt-extension/binding.json"
+      },
+      "nodes": 14,
+      "decls": [
+        "policy default",
+        "capability cap_api",
+        "metric p95_latency_ms",
+        "dataset requests_golden",
+        "intent get_user_intent",
+        "contract get_user",
+        "transform get_user",
+        "transform get_user_v2"
+      ],
+      "expect_base": "aeb09c547281681ec403b9e7ff3477ac4d7e69625240f4b0c20cf467b5d96b84",
+      "expect_projected_sha256": "953eb781703bd01f888948f160aeab5fb62f09027a05c6546a91fecf1b4db4a3",
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "rt-function-type": {
+      "kind": "roundtrip",
+      "note": "参数是函数类型（fn 同时是合法类型名）",
+      "corpus": "conformance/corpus/text/valid/function_type.ahua",
+      "corpus_sha256": "554bf72cc86bd3f0909aa9673320e4a8ec67463d25c09c624bbf34e3dcb5d95c",
+      "files": {
+        "input": "case-rt-function-type/input.ahua",
+        "projected": "case-rt-function-type/projected.ahua",
+        "binding": "case-rt-function-type/binding.json"
+      },
+      "nodes": 4,
+      "decls": [
+        "policy default",
+        "capability cap_decode",
+        "contract apply",
+        "transform apply_impl"
+      ],
+      "expect_base": "8e1e543d011ab22cca832bafa308e1bbfcc0880af596efc4278157a7efc31e62",
+      "expect_projected_sha256": "b5b80f742ab485467de5200f1e6aa6f8981252a7ae130f28572c3d6b5de06770",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "rt-operator-symbols": {
+      "kind": "roundtrip",
+      "note": "!a、a&&b、a||b 的符号算符",
+      "corpus": "conformance/corpus/text/valid/operator_symbols.ahua",
+      "corpus_sha256": "a8db3341859bd251096710574b38f01a83ffab363487fb7226e1df39042d52ed",
+      "files": {
+        "input": "case-rt-operator-symbols/input.ahua",
+        "projected": "case-rt-operator-symbols/projected.ahua",
+        "binding": "case-rt-operator-symbols/binding.json"
+      },
+      "nodes": 4,
+      "decls": [
+        "policy default",
+        "capability cap_gate",
+        "contract gate",
+        "transform gate_impl"
+      ],
+      "expect_base": "5b74e19dab5dd935a26e732e82ca2397ee7de11912b5619a2e3c756ea51114af",
+      "expect_projected_sha256": "54aacbf870d65304c8e3f4ab31398ac05cac8507fe800fd5b54fc7cdfb8ee8c7",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "rt-permission-api": {
+      "kind": "roundtrip",
+      "note": "spec/0.1-core.md 的唯一代码块，含 from get_user to get_user 那条边",
+      "corpus": "conformance/corpus/text/valid/permission_api.ahua",
+      "corpus_sha256": "9f40aee86da642cde5ad2e4967e2051687d7f42d6f9a3d7fddf2bdea1e3b69df",
+      "files": {
+        "input": "case-rt-permission-api/input.ahua",
+        "projected": "case-rt-permission-api/projected.ahua",
+        "binding": "case-rt-permission-api/binding.json"
+      },
+      "nodes": 14,
+      "decls": [
+        "policy default",
+        "capability cap_api",
+        "metric p95_latency_ms",
+        "dataset requests_golden",
+        "intent get_user_intent",
+        "contract get_user",
+        "transform get_user",
+        "transform get_user_v2"
+      ],
+      "expect_base": "27ee4c0db71db631314c1b41d62cad3aec7acd02f898a5c6abb711358cdb9546",
+      "expect_projected_sha256": "f4211d5dc2f77a3a9fa308eb0176612839a4c2bc624aea3915ba8ad5c6091485",
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "rt-string-escapes": {
+      "kind": "roundtrip",
+      "note": "字符串的五种转义",
+      "corpus": "conformance/corpus/text/valid/string-escapes.ahua",
+      "corpus_sha256": "6163d28cccedcb8fdec07cf5a7ba51f87b7ae3fdb20aa3fea5211aae7a27f3ce",
+      "files": {
+        "input": "case-rt-string-escapes/input.ahua",
+        "projected": "case-rt-string-escapes/projected.ahua",
+        "binding": "case-rt-string-escapes/binding.json"
+      },
+      "nodes": 2,
+      "decls": [
+        "policy default",
+        "dataset d"
+      ],
+      "expect_base": "be4172138b86b3203206e2044870a61a666b4a0d4cbee2e0d60d324412a00e86",
+      "expect_projected_sha256": "07d9760d03979c5c362f159d33554c1f00bb54ae1468cc0dec69230281894abc",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "rt-url-semicolon": {
+      "kind": "roundtrip",
+      "note": "URL 路径里的分号不结束条目",
+      "corpus": "conformance/corpus/text/valid/url-semicolon.ahua",
+      "corpus_sha256": "fde4a583fdf4875309ff425154ba87b9255ce967ef42d02ae2508bcfc50619fd",
+      "files": {
+        "input": "case-rt-url-semicolon/input.ahua",
+        "projected": "case-rt-url-semicolon/projected.ahua",
+        "binding": "case-rt-url-semicolon/binding.json"
+      },
+      "nodes": 6,
+      "decls": [
+        "policy default",
+        "dataset requests_golden",
+        "capability cap_suite",
+        "contract c",
+        "transform t"
+      ],
+      "expect_base": "2d13eb9b995dde145271168334dae6d88a3db1a5fefdaa1f8ea611e6ad7e2b24",
+      "expect_projected_sha256": "ddb4640ad03547b6756d69de79ed592a351128bd5a0bfcca823baad1a640383c",
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "pj-graph-note": {
+      "kind": "project",
+      "note": "IR 带了图级 note：0.1 文本没有图级说明的位置（§8.6 点名的三支之一）",
+      "files": {
+        "input": "case-pj-graph-note/input.ahuair.json",
+        "binding": "case-pj-graph-note/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/note",
+          "recorded_actual": "IR 带了图级 note"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/note"
+      ]
+    },
+    "pj-stat-note": {
+      "kind": "project",
+      "note": "stat 条款的 note：文本的 stat 语句没有这个槽（§8.6）",
+      "files": {
+        "input": "case-pj-stat-note/input.ahuair.json",
+        "binding": "case-pj-stat-note/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/stat/0/note",
+          "recorded_actual": "IR 带了 note"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/stat/0/note"
+      ]
+    },
+    "pj-budget-note": {
+      "kind": "project",
+      "note": "budget 条款的 note：同上",
+      "files": {
+        "input": "case-pj-budget-note/input.ahuair.json",
+        "binding": "case-pj-budget-note/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/budget/0/note",
+          "recorded_actual": "IR 带了 note"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/budget/0/note"
+      ]
+    },
+    "pj-allow-empty": {
+      "kind": "project",
+      "note": "capability.allow 写成空数组：文法里列表产生式至少一项，读回来字段就没了",
+      "files": {
+        "input": "case-pj-allow-empty/input.ahuair.json",
+        "binding": "case-pj-allow-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/1/allow",
+          "recorded_actual": "allow 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/1/allow"
+      ]
+    },
+    "pj-regions-empty": {
+      "kind": "project",
+      "note": "data.regions 空数组：同上",
+      "files": {
+        "input": "case-pj-regions-empty/input.ahuair.json",
+        "binding": "case-pj-regions-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/0/data/regions",
+          "recorded_actual": "regions 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/0/data/regions"
+      ]
+    },
+    "pj-declassify-grants-empty": {
+      "kind": "project",
+      "note": "declassify_grants 空数组：同上",
+      "files": {
+        "input": "case-pj-declassify-grants-empty/input.ahuair.json",
+        "binding": "case-pj-declassify-grants-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/0/declassify_grants",
+          "recorded_actual": "declassify_grants 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/0/declassify_grants"
+      ]
+    },
+    "pj-scope-empty": {
+      "kind": "project",
+      "note": "grant.scope 空数组：同上",
+      "files": {
+        "input": "case-pj-scope-empty/input.ahuair.json",
+        "binding": "case-pj-scope-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/1/scope",
+          "recorded_actual": "投影件读回来的图与原图不符：3c8557469a0d… ≠ b90d401b0471…，第一处差异在 /nodes/1/scope"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/1/scope"
+      ]
+    },
+    "pj-pre-empty": {
+      "kind": "project",
+      "note": "contract.pre 空数组：文本里没有「写了但一项都没有」的 pre",
+      "files": {
+        "input": "case-pj-pre-empty/input.ahuair.json",
+        "binding": "case-pj-pre-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/pre",
+          "recorded_actual": "pre 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/pre"
+      ]
+    },
+    "pj-post-empty": {
+      "kind": "project",
+      "note": "contract.post 空数组：同上",
+      "files": {
+        "input": "case-pj-post-empty/input.ahuair.json",
+        "binding": "case-pj-post-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/post",
+          "recorded_actual": "post 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/post"
+      ]
+    },
+    "pj-stat-empty": {
+      "kind": "project",
+      "note": "contract.stat 空数组：同上",
+      "files": {
+        "input": "case-pj-stat-empty/input.ahuair.json",
+        "binding": "case-pj-stat-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/stat",
+          "recorded_actual": "stat 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/stat"
+      ]
+    },
+    "pj-budget-empty": {
+      "kind": "project",
+      "note": "contract.budget 空数组：同上",
+      "files": {
+        "input": "case-pj-budget-empty/input.ahuair.json",
+        "binding": "case-pj-budget-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/budget",
+          "recorded_actual": "budget 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/budget"
+      ]
+    },
+    "pj-type-params-empty": {
+      "kind": "project",
+      "note": "interface.type_params 空数组：type_params 产生式至少一个名字",
+      "files": {
+        "input": "case-pj-type-params-empty/input.ahuair.json",
+        "binding": "case-pj-type-params-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/interface/type_params",
+          "recorded_actual": "type_params 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/interface/type_params"
+      ]
+    },
+    "pj-type-ref-empty-args": {
+      "kind": "project",
+      "note": "type_ref.args 空数组：Result<> 不合文法",
+      "files": {
+        "input": "case-pj-type-ref-empty-args/input.ahuair.json",
+        "binding": "case-pj-type-ref-empty-args/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/interface/result/args",
+          "recorded_actual": "类型实参列表 是空数组：文本里没有「写了但一项都没有」的列表，读回来这个字段就不在了"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/interface/result/args"
+      ]
+    },
+    "pj-edges-empty": {
+      "kind": "project",
+      "note": "顶层 edges 写成空数组：文本省略边就没有 edges 字段，[] 与缺省在规范图里不是同一个值",
+      "files": {
+        "input": "case-pj-edges-empty/input.ahuair.json",
+        "binding": "case-pj-edges-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/edges",
+          "recorded_actual": "投影件读回来的图与原图不符：6b5910a6276b… ≠ 0d55d25f953b…，第一处差异在 /edges"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/edges"
+      ]
+    },
+    "pj-extensions-empty": {
+      "kind": "project",
+      "note": "顶层 extensions 空数组：同上",
+      "files": {
+        "input": "case-pj-extensions-empty/input.ahuair.json",
+        "binding": "case-pj-extensions-empty/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/extensions",
+          "recorded_actual": "投影件读回来的图与原图不符：30a2f762ea28… ≠ 6d4571828d7f…，第一处差异在 /extensions"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/extensions"
+      ]
+    },
+    "pj-nameless-unbound": {
+      "kind": "project",
+      "note": "无名字种类（Hypothesis）的 id 不在绑定表里：文本只能靠绑定表得到名字",
+      "files": {
+        "input": "case-pj-nameless-unbound/input.ahuair.json",
+        "binding": "case-pj-nameless-unbound/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/14/id",
+          "recorded_actual": "id 0000000000000000000000000J 在绑定表里没有名字，写不成文本"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/14/id"
+      ]
+    },
+    "pj-binding-mismatch": {
+      "kind": "project",
+      "note": "绑定表说 Metric|p95_latency_ms 是另一个 id：键对不上号，引用也就指不到名字",
+      "files": {
+        "input": "case-pj-binding-mismatch/input.ahuair.json",
+        "binding": "case-pj-binding-mismatch/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MISMATCH",
+          "path": "/binding/names/Metric|p95_latency_ms",
+          "recorded_actual": "Metric|p95_latency_ms 在绑定表里是 00000000000000000000000ZZ9，图上的节点是 00000000000000000000000006"
+        },
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/stat/0/metric",
+          "recorded_actual": "id 00000000000000000000000006 在绑定表里没有名字，写不成文本"
+        },
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/14/falsifiable/metric",
+          "recorded_actual": "id 00000000000000000000000006 在绑定表里没有名字，写不成文本"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MISMATCH@/binding/names/Metric|p95_latency_ms",
+        "E_TEXT_UNPROJECTABLE@/nodes/9/stat/0/metric",
+        "E_TEXT_UNPROJECTABLE@/nodes/14/falsifiable/metric"
+      ]
+    },
+    "pj-one-ulid-two-names": {
+      "kind": "project",
+      "note": "一个 ULID 绑两个名字：绑定表本身不自洽（§8 第 1 条）",
+      "files": {
+        "input": "case-pj-one-ulid-two-names/input.ahuair.json",
+        "binding": "case-pj-one-ulid-two-names/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MISMATCH",
+          "path": "/binding/names/Metric|p95_latency_ms",
+          "recorded_actual": "00000000000000000000000006 同时绑定 Metric|order_accuracy 与 Metric|p95_latency_ms"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MISMATCH@/binding/names/Metric|p95_latency_ms"
+      ]
+    },
+    "pj-binding-malformed": {
+      "kind": "project",
+      "note": "键写成小写种类名：不是「种类|名字」的形状",
+      "files": {
+        "input": "case-pj-binding-malformed/input.ahuair.json",
+        "binding": "case-pj-binding-malformed/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MALFORMED",
+          "path": "/binding",
+          "recorded_actual": "键 \"metric|lower\" 不是「种类|名字」"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MALFORMED@/binding"
+      ]
+    },
+    "pj-depends-wrong-kind": {
+      "kind": "project",
+      "note": "transform.depends 指向 Metric：§8 的允许种类是 Transform，投影器只认绑定表里的种类",
+      "files": {
+        "input": "case-pj-depends-wrong-kind/input.ahuair.json",
+        "binding": "case-pj-depends-wrong-kind/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/11/depends/0",
+          "recorded_actual": "00000000000000000000000006 在绑定表里是 Metric|p95_latency_ms，不属于该位置允许的任何种类"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/11/depends/0"
+      ]
+    },
+    "pj-edge-self": {
+      "kind": "project",
+      "note": "顶层边 from 与 to 同一个节点：§8:110 边不连接节点自身，文本没有这种写法",
+      "files": {
+        "input": "case-pj-edge-self/input.ahuair.json",
+        "binding": "case-pj-edge-self/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/edges/0/to",
+          "recorded_actual": "from 与 to 同为 0000000000000000000000000G"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/edges/0/to"
+      ]
+    },
+    "pj-url-trailing-semicolon": {
+      "kind": "project",
+      "note": "external URL 以分号结尾：文本里这个分号会结束条目，读回来的 URL 少一个字符",
+      "files": {
+        "input": "case-pj-url-trailing-semicolon/input.ahuair.json",
+        "binding": "case-pj-url-trailing-semicolon/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/6/content/external_url",
+          "recorded_actual": "\"https://datasets.example.org/orders/8123.jsonl;\""
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/6/content/external_url"
+      ]
+    },
+    "pj-exponent-literal": {
+      "kind": "project",
+      "note": "字面量写成 1e-7：number 产生式没有指数形式，读回来是另一个数",
+      "files": {
+        "input": "case-pj-exponent-literal/input.ahuair.json",
+        "binding": "case-pj-exponent-literal/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/pre/0/lit",
+          "recorded_actual": "1e-7"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/pre/0/lit"
+      ]
+    },
+    "pj-ref-true": {
+      "kind": "project",
+      "note": "把 true 当名字引用：词法上 true/false 先于 name 匹配，读回来是字面量",
+      "files": {
+        "input": "case-pj-ref-true/input.ahuair.json",
+        "binding": "case-pj-ref-true/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/pre/0/ref",
+          "recorded_actual": "\"true\""
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/pre/0/ref"
+      ]
+    },
+    "pj-nary-and": {
+      "kind": "project",
+      "note": "and 带三个操作数：文法的 bool 产生式是左递归二元，读回来是嵌套的两个 and",
+      "files": {
+        "input": "case-pj-nary-and/input.ahuair.json",
+        "binding": "case-pj-nary-and/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/9/pre/0/args",
+          "recorded_actual": "args 有 3 个"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/pre/0/args"
+      ]
+    },
+    "pj-policy-root-mismatch": {
+      "kind": "project",
+      "note": "图根 policy 指向 Metric 节点：文本的 policy 声明只能有一个且就是图根（§5）",
+      "files": {
+        "input": "case-pj-policy-root-mismatch/input.ahuair.json",
+        "binding": "case-pj-policy-root-mismatch/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/policy",
+          "recorded_actual": "IR 写的是 \"00000000000000000000000006\""
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/policy"
+      ]
+    },
+    "pj-control-char": {
+      "kind": "project",
+      "note": "unit 串里有 U+0001：五种转义之外的控制字符写不出可回读的字面量",
+      "files": {
+        "input": "case-pj-control-char/input.ahuair.json",
+        "binding": "case-pj-control-char/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/3/unit",
+          "recorded_actual": "值里有 U+0001"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/3/unit"
+      ]
+    },
+    "pj-grant-id-not-grant": {
+      "kind": "project",
+      "note": "declassify_grants 引用了 Policy 自己的 id：授权名走 Grant| 专用槽，种类要对得上",
+      "files": {
+        "input": "case-pj-grant-id-not-grant/input.ahuair.json",
+        "binding": "case-pj-grant-id-not-grant/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/0/declassify_grants/0/id",
+          "recorded_actual": "Policy|team_default 占了这个名字"
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/0/declassify_grants/0/id"
+      ]
+    },
+    "pj-node-03-backendprofile": {
+      "kind": "project",
+      "note": "图上多了一个 0.3 的 BackendProfile 节点：0.1 文本没有它的声明（§10）",
+      "files": {
+        "input": "case-pj-node-03-backendprofile/input.ahuair.json",
+        "binding": "case-pj-node-03-backendprofile/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/23/kind",
+          "recorded_actual": "收到 kind=\"BackendProfile\""
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/23/kind"
+      ]
+    },
+    "pj-node-03-executiongraph": {
+      "kind": "project",
+      "note": "图上多了一个 0.3 的 ExecutionGraph 节点：0.1 文本没有它的声明（§10）",
+      "files": {
+        "input": "case-pj-node-03-executiongraph/input.ahuair.json",
+        "binding": "case-pj-node-03-executiongraph/binding.json"
+      },
+      "schema_valid": true,
+      "expect": [
+        {
+          "code": "E_TEXT_UNPROJECTABLE",
+          "path": "/nodes/23/kind",
+          "recorded_actual": "收到 kind=\"ExecutionGraph\""
+        }
+      ],
+      "expect_exit": 1,
+      "recorded_diag_paths": [
+        "E_TEXT_UNPROJECTABLE@/nodes/23/kind"
+      ]
+    },
+    "pj-c1-metric-note": {
+      "kind": "project",
+      "note": "Metric 节点带 note：ahuair 的 metric 定义里没有这个字段，归 C1",
+      "files": {
+        "input": "case-pj-c1-metric-note/input.ahuair.json",
+        "binding": "case-pj-c1-metric-note/binding.json"
+      },
+      "schema_valid": false,
+      "expect": [],
+      "expect_exit": 1,
+      "expect_codes_prefix": [
+        "E_SCHEMA_MALFORMED",
+        "E_UNKNOWN_FIELD"
+      ],
+      "expect_no_text_codes": true,
+      "recorded_schema_codes": [
+        "E_TEXT_UNPROJECTABLE@/nodes/3/note"
+      ]
+    },
+    "pj-c1-negative-confidence": {
+      "kind": "project",
+      "note": "stat.confidence_level 为负：unit_interval 的 schema 下界拦住，归 C1",
+      "files": {
+        "input": "case-pj-c1-negative-confidence/input.ahuair.json",
+        "binding": "case-pj-c1-negative-confidence/binding.json"
+      },
+      "schema_valid": false,
+      "expect": [],
+      "expect_exit": 1,
+      "expect_codes_prefix": [
+        "E_SCHEMA_MALFORMED",
+        "E_UNKNOWN_FIELD"
+      ],
+      "expect_no_text_codes": true,
+      "recorded_schema_codes": [
+        "E_TEXT_UNPROJECTABLE@/nodes/9/stat/0/confidence_level"
+      ]
+    },
+    "pj-c1-capability-null": {
+      "kind": "project",
+      "note": "transform.capability 写成 null：schema 的 oneOf 不含 null，归 C1",
+      "files": {
+        "input": "case-pj-c1-capability-null/input.ahuair.json",
+        "binding": "case-pj-c1-capability-null/binding.json"
+      },
+      "schema_valid": false,
+      "expect": [],
+      "expect_exit": 1,
+      "expect_codes_prefix": [
+        "E_SCHEMA_MALFORMED",
+        "E_UNKNOWN_FIELD"
+      ],
+      "expect_no_text_codes": true,
+      "recorded_schema_codes": [
+        "E_TEXT_UNPROJECTABLE@/nodes/11/capability"
+      ]
+    },
+    "pj-pos-impl-none": {
+      "kind": "project",
+      "note": "impl=null：文本写 impl none;，读回来还是 null",
+      "files": {
+        "input": "case-pj-pos-impl-none/input.ahuair.json",
+        "binding": "case-pj-pos-impl-none/binding.json",
+        "projected": "case-pj-pos-impl-none/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-effects-fixed-empty": {
+      "kind": "project",
+      "note": "effects.fixed 为空数组：文本写 effects {}，与缺省不同但可回读",
+      "files": {
+        "input": "case-pj-pos-effects-fixed-empty/input.ahuair.json",
+        "binding": "case-pj-pos-effects-fixed-empty/binding.json",
+        "projected": "case-pj-pos-effects-fixed-empty/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-stat-satisfies-altref": {
+      "kind": "project",
+      "note": "stat 的阈值引用别的名字：走 satisfies 支，不紧凑成 OP RHS",
+      "files": {
+        "input": "case-pj-pos-stat-satisfies-altref/input.ahuair.json",
+        "binding": "case-pj-pos-stat-satisfies-altref/binding.json",
+        "projected": "case-pj-pos-stat-satisfies-altref/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-calibration-on-fast": {
+      "kind": "project",
+      "note": "calibration 挂在没有实现的候选上：位置合法，合不合规矩归规则层",
+      "files": {
+        "input": "case-pj-pos-calibration-on-fast/input.ahuair.json",
+        "binding": "case-pj-pos-calibration-on-fast/binding.json",
+        "projected": "case-pj-pos-calibration-on-fast/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-type-params-absent": {
+      "kind": "project",
+      "note": "interface.type_params 缺省：不写 type_params 子句",
+      "files": {
+        "input": "case-pj-pos-type-params-absent/input.ahuair.json",
+        "binding": "case-pj-pos-type-params-absent/binding.json",
+        "projected": "case-pj-pos-type-params-absent/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-trigger-absent": {
+      "kind": "project",
+      "note": "transform.trigger_condition 缺省：没这条语句",
+      "files": {
+        "input": "case-pj-pos-trigger-absent/input.ahuair.json",
+        "binding": "case-pj-pos-trigger-absent/binding.json",
+        "projected": "case-pj-pos-trigger-absent/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-blob-ref-absent": {
+      "kind": "project",
+      "note": "dataset 只有 external_url 没有 blob 摘要：文本只写 external 支",
+      "files": {
+        "input": "case-pj-pos-blob-ref-absent/input.ahuair.json",
+        "binding": "case-pj-pos-blob-ref-absent/binding.json",
+        "projected": "case-pj-pos-blob-ref-absent/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pj-pos-two-kinds-same-name": {
+      "kind": "project",
+      "note": "契约与变换同名：edge from 变换 to 同名契约靠 from 端排除解析（spec/0.1-core.md:254）",
+      "files": {
+        "input": "case-pj-pos-two-kinds-same-name/input.ahuair.json",
+        "binding": "case-pj-pos-two-kinds-same-name/binding.json",
+        "projected": "case-pj-pos-two-kinds-same-name/projected.ahua"
+      },
+      "schema_valid": true,
+      "expect": [],
+      "expect_exit": 0,
+      "recorded_diag_paths": []
+    },
+    "pb-bad-version": {
+      "kind": "parse",
+      "note": "版本号产生式不收单段整数，先撞语法（公开语料 invalid/bad-version.ahua）",
+      "corpus": "conformance/corpus/text/invalid/bad-version.ahua",
+      "corpus_sha256": "fe5efe092196aeb845d1d8f5bf98aa1cad0006e05208e22ec7bcd9f475c27be6",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-bad-version/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 5 ",
+          "recorded_actual": "offset 5 处需要 版本号：整数.整数[-标识符]"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-boolean-called": {
+      "kind": "parse",
+      "note": "true(...) 不是合法调用：布尔字面量不能被当函数名（公开语料 invalid/boolean-called.ahua）",
+      "corpus": "conformance/corpus/text/invalid/boolean-called.ahua",
+      "corpus_sha256": "89529df35a2fa9c47ab98f443fce2a4a50040c67c9f3383f345c141f24b08c05",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-boolean-called/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 336 ",
+          "recorded_actual": "offset 336 处需要 \";\""
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-evidence-decl": {
+      "kind": "parse",
+      "note": "evidence 不是 0.1 的顶层声明（事实住账本，§2）（公开语料 invalid/evidence-decl.ahua）",
+      "corpus": "conformance/corpus/text/invalid/evidence-decl.ahua",
+      "corpus_sha256": "9fba7cdd696f5625ee75d6383ea91a55f34b38a9df8c0267a203dcde6406723f",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-evidence-decl/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 10 ",
+          "recorded_actual": "offset 10 处需要 0.1 顶层声明之一：policy/capability/metric/dataset/intent/contract/hypothesis/counterexample/obligation/transform"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-extension-dotted": {
+      "kind": "parse",
+      "note": "extension id 不能带点（公开语料 invalid/extension-dotted.ahua）",
+      "corpus": "conformance/corpus/text/invalid/extension-dotted.ahua",
+      "corpus_sha256": "769db31e2b95ff042c7e3d1122e51ecedf09ec3c65c745b9ae69e341fe43e4e0",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-extension-dotted/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 24 ",
+          "recorded_actual": "offset 24 处需要 \"version\""
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-extension-underscore": {
+      "kind": "parse",
+      "note": "extension id 不能带下划线（公开语料 invalid/extension-underscore.ahua）",
+      "corpus": "conformance/corpus/text/invalid/extension-underscore.ahua",
+      "corpus_sha256": "0ed01f86ab1aabf3394f8250ee62906b5480971b1d3b234f8449232c7ed14049",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-extension-underscore/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 21 ",
+          "recorded_actual": "offset 21 处需要 extension_id"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-fact-field": {
+      "kind": "parse",
+      "note": "transform 块里没有 measured 这类事实字段（§2）（公开语料 invalid/fact-field.ahua）",
+      "corpus": "conformance/corpus/text/invalid/fact-field.ahua",
+      "corpus_sha256": "29dcebbf308e2a2dbce7e96be5bfb3de3ccd6aa35d126db729c78cfc2403be95",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-fact-field/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 287 ",
+          "recorded_actual": "offset 287 处需要 transform 块内条目"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-metric-note": {
+      "kind": "parse",
+      "note": "metric 块不收 note：三种能写说明的位置里没有它（公开语料 invalid/metric-note.ahua）",
+      "corpus": "conformance/corpus/text/invalid/metric-note.ahua",
+      "corpus_sha256": "5919ca4c7b9ccbf99c922ebd593fae72df3ab146d09a0a44450afb573d630f9e",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-metric-note/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 390 ",
+          "recorded_actual": "offset 390 处需要 metric 块内条目（metric 块没有 note：IR 的 Metric 节点不带 note 字段）"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-missing-header": {
+      "kind": "parse",
+      "note": "文件头缺失（公开语料 invalid/missing-header.ahua）",
+      "corpus": "conformance/corpus/text/invalid/missing-header.ahua",
+      "corpus_sha256": "e6c68ef45744735021672d69ecb4066c58358962293ce4a45b043516868eeabe",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-missing-header/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 0 ",
+          "recorded_actual": "offset 0 处需要 \"ahua\""
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-poly-runon": {
+      "kind": "parse",
+      "note": "effects {poly e} 后面连着写效果名（公开语料 invalid/poly-runon.ahua）",
+      "corpus": "conformance/corpus/text/invalid/poly-runon.ahua",
+      "corpus_sha256": "b9b31399a0d42b8bc040128f210d75435e2b0062d708d4dba9446407ffdc77dd",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-poly-runon/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 314 ",
+          "recorded_actual": "offset 314 处需要 效果名（或 poly <变量>）（io|fs_read|fs_write|net|db|gpu|rand|time|secret_read|secret_write|unsafe|eval|dynamic_im"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-short-hash": {
+      "kind": "parse",
+      "note": "sha256: 后必须恰好 64 位小写十六进制（公开语料 invalid/short-hash.ahua）",
+      "corpus": "conformance/corpus/text/invalid/short-hash.ahua",
+      "corpus_sha256": "30c5b15d479748eb192b6fee146ebf50996e744cf37efeddda8d4d91f0a2d9ab",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-short-hash/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 61 ",
+          "recorded_actual": "offset 61 处需要 \"sha256:\" 加 64 位小写十六进制"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-statement-body": {
+      "kind": "parse",
+      "note": "块内写语句体：0.1 的块只收条目（公开语料 invalid/statement-body.ahua）",
+      "corpus": "conformance/corpus/text/invalid/statement-body.ahua",
+      "corpus_sha256": "eaa5e244281f199b498dbe1fd1e6744b56fb3e38c4b1321ab3170038ca95ba39",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-statement-body/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 200 ",
+          "recorded_actual": "offset 200 处需要 transform 块内条目"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-string-escape-unknown": {
+      "kind": "parse",
+      "note": "反斜杠之后只能是五种转义（公开语料 invalid/string-escape-unknown.ahua）",
+      "corpus": "conformance/corpus/text/invalid/string-escape-unknown.ahua",
+      "corpus_sha256": "6dab7a10b9a08afbb44ad1feee271d70025f2ba693286ded3e2da743fa1e15e8",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-string-escape-unknown/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_BAD_ESCAPE",
+          "path": null,
+          "must_contain": "offset 443 ",
+          "recorded_actual": "offset 443 处是 \"\\\\x\""
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_BAD_ESCAPE@-"
+      ]
+    },
+    "pb-unknown-item": {
+      "kind": "parse",
+      "note": "顶层出现未知声明（公开语料 invalid/unknown-item.ahua）",
+      "corpus": "conformance/corpus/text/invalid/unknown-item.ahua",
+      "corpus_sha256": "f266da793c639be83d90b413b645a0502dfd8e059d69faa8ec57b2d6d1331107",
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-unknown-item/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "offset 10 ",
+          "recorded_actual": "offset 10 处需要 0.1 顶层声明之一：policy/capability/metric/dataset/intent/contract/hypothesis/counterexample/obligation/transform"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-unsupported-version": {
+      "kind": "parse",
+      "note": "ahua 0.2; 合文法但不是 0.1（§1：0.1/0.2/0.3 是三层，不是同一语言的三个版本）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-unsupported-version/input.ahua",
+        "fix": "case-pb-unsupported-version/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_UNSUPPORTED_VERSION",
+          "path": null,
+          "must_contain": "收到 ahua 0.2;",
+          "recorded_actual": "收到 ahua 0.2;"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-unsupported-version/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_UNSUPPORTED_VERSION@-"
+      ]
+    },
+    "pb-version-two-digit": {
+      "kind": "parse",
+      "note": "ahua 0.10; 合文法但版本号不等于 0.1",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-version-two-digit/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_UNSUPPORTED_VERSION",
+          "path": null,
+          "must_contain": "收到 ahua 0.10;",
+          "recorded_actual": "收到 ahua 0.10;"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_UNSUPPORTED_VERSION@-"
+      ]
+    },
+    "pb-policy-zero": {
+      "kind": "parse",
+      "note": "删掉唯一的 policy 声明：每文件恰好一个（§5）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-policy-zero/input.ahua",
+        "fix": "case-pb-policy-zero/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_POLICY_COUNT",
+          "path": "/policy",
+          "must_contain": "收到 0 个",
+          "recorded_actual": "收到 0 个"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-policy-zero/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_POLICY_COUNT@/policy"
+      ]
+    },
+    "pb-policy-two": {
+      "kind": "parse",
+      "note": "把 policy 块复制一份改名：两个图根＋两条 Grant 重名",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-policy-two/input.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_NAME_REDEFINED",
+          "path": null,
+          "must_contain": "Grant|export_audit",
+          "recorded_actual": "Grant|export_audit 在 offset 492 与 1177 各声明一次"
+        },
+        {
+          "code": "E_TEXT_NAME_REDEFINED",
+          "path": null,
+          "must_contain": "Grant|respond_client",
+          "recorded_actual": "Grant|respond_client 在 offset 709 与 1394 各声明一次"
+        },
+        {
+          "code": "E_TEXT_POLICY_COUNT",
+          "path": "/policy",
+          "must_contain": "收到 2 个",
+          "recorded_actual": "收到 2 个"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_NAME_REDEFINED@-",
+        "E_TEXT_NAME_REDEFINED@-",
+        "E_TEXT_POLICY_COUNT@/policy"
+      ]
+    },
+    "pb-metric-redefined": {
+      "kind": "parse",
+      "note": "第二个 metric 用了同名 metric：同种类同名唯一（§8 第 1 条）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-metric-redefined/input.ahua",
+        "fix": "case-pb-metric-redefined/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_NAME_REDEFINED",
+          "path": null,
+          "must_contain": "Metric|p95_latency_ms",
+          "recorded_actual": "Metric|p95_latency_ms 在 offset 1459 与 7108 各声明一次"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-metric-redefined/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_NAME_REDEFINED@-"
+      ]
+    },
+    "pb-grant-redefined": {
+      "kind": "parse",
+      "note": "第二个 grant 用了同名授权：Grant 用自己的种类槽",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-grant-redefined/input.ahua",
+        "fix": "case-pb-grant-redefined/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_NAME_REDEFINED",
+          "path": null,
+          "must_contain": "Grant|export_audit",
+          "recorded_actual": "Grant|export_audit 在 offset 492 与 709 各声明一次"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-grant-redefined/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_NAME_REDEFINED@-"
+      ]
+    },
+    "pb-note-twice": {
+      "kind": "parse",
+      "note": "transform 块里 note 写两次：块内单写条目第二次出现即报错",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-note-twice/input.ahua",
+        "fix": "case-pb-note-twice/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_DUPLICATE_ITEM",
+          "path": null,
+          "must_contain": "第二次 note",
+          "recorded_actual": "offset 4151 处是第二次 note"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-note-twice/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_DUPLICATE_ITEM@-"
+      ]
+    },
+    "pb-capability-missing": {
+      "kind": "parse",
+      "note": "transform 块没有 capability 条目（§6）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-capability-missing/input.ahua",
+        "fix": "case-pb-capability-missing/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_MISSING_CAPABILITY",
+          "path": null,
+          "must_contain": "没绑定 capability",
+          "recorded_actual": "offset 3578 处的变换 find_order_impl 没绑定 capability"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-capability-missing/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_MISSING_CAPABILITY@-"
+      ]
+    },
+    "pb-name-uppercase": {
+      "kind": "parse",
+      "note": "metric 名大写开头：name 是 [a-z][A-Za-z0-9_]*",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-name-uppercase/input.ahua",
+        "fix": "case-pb-name-uppercase/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_SYNTAX",
+          "path": null,
+          "must_contain": "需要 name",
+          "recorded_actual": "offset 1459 处需要 name"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-name-uppercase/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_SYNTAX@-"
+      ]
+    },
+    "pb-edge-to-ambiguous": {
+      "kind": "parse",
+      "note": "edge to 端的名字同时是 metric 与 dataset 的名字：多候选即拒绝，不猜（§8:112）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-edge-to-ambiguous/input.ahua",
+        "fix": "case-pb-edge-to-ambiguous/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_NAME_AMBIGUOUS",
+          "path": null,
+          "must_contain": "同时是 Metric 与 Dataset",
+          "recorded_actual": "offset 7312 处的名字 dup_name 同时是 Metric 与 Dataset 的名字"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-edge-to-ambiguous/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": null,
+      "recorded_diag_paths": [
+        "E_TEXT_NAME_AMBIGUOUS@-"
+      ]
+    },
+    "pb-self-edge-resolves": {
+      "kind": "parse",
+      "note": "edge from get_user to get_user：to 端排除出发节点，落在同名契约上（spec/0.1-core.md:254）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-self-edge-resolves/input.ahua"
+      },
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": []
+    },
+    "pb-self-edge-single-candidate": {
+      "kind": "parse",
+      "note": "from 与 to 同名且该名字只有一种种类：to 端排除后无候选，记 unresolved 由 C2 出码",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-self-edge-single-candidate/input.ahua"
+      },
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": []
+    },
+    "pb-binding-mint-collision": {
+      "kind": "parse",
+      "note": "删掉一条绑定又把这个槽位给一个文本里不存在的名字：铸造撞槽，不跳过也不复用",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": true,
+      "files": {
+        "input": "case-pb-binding-mint-collision/input.ahua",
+        "binding": "case-pb-binding-mint-collision/binding.json",
+        "fix": "case-pb-binding-mint-collision/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MISMATCH",
+          "path": "/binding/names/Capability|cap_batch",
+          "must_contain": "要铸造到",
+          "recorded_actual": "Capability|cap_batch 要铸造到 00000000000000000000000001，该槽位已被别的名字占着"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-binding-mint-collision/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": "case-pb-binding-mint-collision/fix-binding.json",
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MISMATCH@/binding/names/Capability|cap_batch"
+      ]
+    },
+    "pb-binding-ulid-twice": {
+      "kind": "parse",
+      "note": "绑定表里一个 ULID 同时是两个名字：读取侧就拒，不等投影",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": true,
+      "files": {
+        "input": "case-pb-binding-ulid-twice/input.ahua",
+        "binding": "case-pb-binding-ulid-twice/binding.json",
+        "fix": "case-pb-binding-ulid-twice/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MISMATCH",
+          "path": "/binding/names/Metric|other_name",
+          "must_contain": "同时绑定",
+          "recorded_actual": "00000000000000000000000006 同时绑定 Metric|p95_latency_ms 与 Metric|other_name"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-binding-ulid-twice/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": "case-pb-binding-ulid-twice/fix-binding.json",
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MISMATCH@/binding/names/Metric|other_name"
+      ]
+    },
+    "pb-binding-graph-not-ulid": {
+      "kind": "parse",
+      "note": "绑定表的 graph 字段不是 26 位 ULID",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": true,
+      "files": {
+        "input": "case-pb-binding-graph-not-ulid/input.ahua",
+        "binding": "case-pb-binding-graph-not-ulid/binding.json",
+        "fix": "case-pb-binding-graph-not-ulid/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MALFORMED",
+          "path": "/binding",
+          "must_contain": "graph 字段不是 26 位 ULID",
+          "recorded_actual": "graph 字段不是 26 位 ULID：nope"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-binding-graph-not-ulid/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": "case-pb-binding-graph-not-ulid/fix-binding.json",
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MALFORMED@/binding"
+      ]
+    },
+    "pb-binding-names-missing": {
+      "kind": "parse",
+      "note": "绑定表缺 names 字段",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": true,
+      "files": {
+        "input": "case-pb-binding-names-missing/input.ahua",
+        "binding": "case-pb-binding-names-missing/binding.json",
+        "fix": "case-pb-binding-names-missing/fix.ahua"
+      },
+      "expect": [
+        {
+          "code": "E_TEXT_BINDING_MALFORMED",
+          "path": "/binding",
+          "must_contain": "names 字段缺失",
+          "recorded_actual": "names 字段缺失"
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1,
+      "fix_file": "case-pb-binding-names-missing/fix.ahua",
+      "fix_expect_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "fix_binding": "case-pb-binding-names-missing/fix-binding.json",
+      "recorded_diag_paths": [
+        "E_TEXT_BINDING_MALFORMED@/binding"
+      ]
+    },
+    "pb-no-binding-mints": {
+      "kind": "parse",
+      "note": "不给绑定表：新 ULID 按名字首次出现的顺序铸造，未声明的名字进 *| 槽（§8 铸造口径）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": false,
+      "files": {
+        "input": "case-pb-no-binding-mints/input.ahua"
+      },
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_mint": {
+        "graph": "00000000000000000000000000",
+        "hash_password": "0000000000000000000000000F",
+        "cap_api": "00000000000000000000000004"
+      },
+      "recorded_diag_paths": []
+    },
+    "pb-with-binding": {
+      "kind": "parse",
+      "note": "给回投影出的绑定表：文本层零诊断，图仍未闭合（hash_password 没声明）",
+      "corpus": null,
+      "corpus_sha256": null,
+      "uses_binding": true,
+      "files": {
+        "input": "case-pb-with-binding/input.ahua",
+        "binding": "case-pb-with-binding/binding.json"
+      },
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED",
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1,
+      "fix_file": null,
+      "fix_expect_codes": [],
+      "fix_binding": null,
+      "recorded_diag_paths": []
+    }
+  }
+}

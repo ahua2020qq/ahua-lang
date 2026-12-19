@@ -1,0 +1,41 @@
+ahua 0.1;
+
+// The path of an external URL may carry a `;`, as the IR pattern allows. The `;` that closes the
+// item is the one followed by whitespace, `}` or the end of the file.
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0";
+  data {
+    max_classification internal;
+    pii_allowed false;
+  }
+  human_review_floor mechanical_only;
+}
+
+dataset requests_golden {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7 external https://datasets.example.org/;a=b;
+  license "CC0-1.0";
+}
+
+capability cap_suite {
+  allow io;
+}
+
+contract c(ctx: Context) -> R
+  effects {}
+{
+}
+
+obligation o {
+  target t;
+  level E1 suite sha256:0000000000000000000000000000000000000000000000000000000000000002 size 9 external https://suites.example.org/run;a=1 oracle true;
+}
+
+transform t(ctx: Context) -> R
+  effects {}
+{
+  contract c;
+  capability cap_suite;
+  impl none;
+}

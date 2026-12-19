@@ -1,0 +1,1417 @@
+{
+  "ahuav_dev_fixture": "0.1",
+  "generated_by": "node conformance/dev/ahuav/tools/gen-view.mjs",
+  "caliber": "期望＝ahuav check --doc ahuair --view 的 error 级诊断里属于视图层的码与落点（schema/README.md 规则 22–26 + docs/ledger-view-spec.md §1–§4）。expect_other 是同一次运行里别的层的码（export 例的账本带独立反证闭合事件，C4 该沉默；真出现别的码就是越层），期望按视图层子集与其余码分别对账。空 expect 且 expect_exit=0 才算视图门控通过。",
+  "base_graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+  "merge_node_at": "/nodes/10",
+  "checkpoint_hash": "b533609d5c7f2fbbecbe535b45bb12ec616c9f733f93034ffc762f2e7ffe1b63",
+  "fixture_checkpoint_hash": "e9781033296dfeaf5ee3693bc0385044adbc85d7d4190d52a37bc0ea9c26890a",
+  "keys": {
+    "verifier": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
+    "warden": "33797000568b23fd3c66011afd2db9d69ae94d497d03ada4bf172036aa83336d",
+    "builder": "cc72a4b793637a7ca98d28bfe40f1d32e8fff6aa087bcb5b3e8cec77483fe5b7",
+    "ledgerd": "4f5c2f32ea0273966f336f60bd7032053f6835f7e6ef115fcf816ef0a87daddc",
+    "witness": "d0b9e064ea10c362133f548c25a5f682869e055715159a22f32050ce68e58275",
+    "stranger": "6f61d3fd51bfd22a7c7c02ad265eb5bc888eefeb5b70bde8c0fdba22f7406700"
+  },
+  "blobs": {
+    "environment_components": {
+      "digest": "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce",
+      "file": "blob.environment.json"
+    },
+    "tool_versions": {
+      "digest": "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918",
+      "file": "blob.tools.json"
+    },
+    "raw_log_blob_hash": {
+      "digest": "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165",
+      "file": "blob.rawlog.txt"
+    },
+    "artifact_blob_hash": {
+      "digest": "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a",
+      "file": "blob.artifact.bin"
+    }
+  },
+  "hash_calibers": {
+    "subject_semantic_hash": "semantic_hash(义务目标) ＝ H(\"ahua-sem-v0\", semantic_view(node))（spec/canonicalization.md §6）",
+    "contract_hash": "semantic_hash(目标的 contract 节点)，不是目标自己的接口闭包哈希（spec/canonicalization.md §6 表末两行）",
+    "interface_closure_hash": "interface_closure_hash(义务目标)（spec/canonicalization.md §6）",
+    "test_suite_hash": "义务快照里的 obligation.test_suite.blob.blob_hash（tools/runner/README.md 的交付口径）",
+    "view_digest": "SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries}))（schema/README.md 规则 22）",
+    "attestation_sig": "Ed25519 over SHA-256(JCS({view_format_version, checkpoint_hash, view_digest})) 的 32 原始字节，128 位小写 hex（docs/ledger-view-spec.md §2）"
+  },
+  "not_measured_in_fixture_mode": [
+    "E_LEDGER_SIGNATURE_INVALID",
+    "E_LEDGER_KEY_UNREGISTERED",
+    "E_LEDGER_BLOB_UNRESOLVED",
+    "dataset_hash 对照",
+    "inclusion.seq≤head_seq"
+  ],
+  "cases": [
+    {
+      "name": "valid",
+      "dir": "conformance/dev/ahuav/view/case-valid",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-valid/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "bd60b114883e0e3d63786af305364ae9d636118c590223f68d18191f5484ccf0",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-valid/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "bd60b114883e0e3d63786af305364ae9d636118c590223f68d18191f5484ccf0",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-valid/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-valid/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "两份绑定完整的证据 + 三条展示行，检查点相等 → 视图层无诊断",
+      "expect": [],
+      "expect_other": [],
+      "expect_exit": 0
+    },
+    {
+      "name": "digest-tampered",
+      "dir": "conformance/dev/ahuav/view/case-digest-tampered",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-digest-tampered/ledger-view.json",
+      "view_sha256": "59a2aa2bc75c81b0e6cd008b0b3ac72a3b636b9cf61a742c5c3f4bdfd9770183",
+      "manifest_sha256": "ac804aafad88939d71e3101eac1c2cda33e894c34345417356b4fc48a08673d0",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-digest-tampered/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "ac804aafad88939d71e3101eac1c2cda33e894c34345417356b4fc48a08673d0",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-digest-tampered/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-digest-tampered/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "改了条目却不重算摘要",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/view_digest"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "entry-after-digest",
+      "dir": "conformance/dev/ahuav/view/case-entry-after-digest",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-entry-after-digest/ledger-view.json",
+      "view_sha256": "451d359af547d4096c97a43548ff0fda81e83377dcba57acf241d5ffec50c374",
+      "manifest_sha256": "d3c65db8cfdb4240a5896c605c8e57649e7296d59bf3cb6c7e7097e7a38fa1b6",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-entry-after-digest/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "d3c65db8cfdb4240a5896c605c8e57649e7296d59bf3cb6c7e7097e7a38fa1b6",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-entry-after-digest/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-entry-after-digest/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "摘要算完再翻条目内容：规则 22 的覆盖范围包括 entries",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/view_digest"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "fixture-in-production",
+      "dir": "conformance/dev/ahuav/view/case-fixture-in-production",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-fixture-in-production/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "3984503117e9155bb6524a89f5800a6231424acf5bb2072c6568d44be151702a",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-fixture-in-production/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "夹具视图出现在生产模式：§1 硬隔离",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/view_kind"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "no-binding-args",
+      "dir": "conformance/dev/ahuav/view/case-no-binding-args",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-no-binding-args/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "9538e29c7ca593c0f4c39e498100c6a6a276f775414745789007a7c959978166",
+      "fixture_mode": true,
+      "no_binding": true,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-no-binding-args/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "只给 --fixture-mode，不给清单/哈希/执行记录",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/fixture_binding"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "foreign-run-record",
+      "dir": "conformance/dev/ahuav/view/case-foreign-run-record",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-foreign-run-record/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "461bdb6136d3f4c2d8ac2a94ff02f7ae043e7f82abb651de44e8ac64eec54236",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-foreign-run-record/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "461bdb6136d3f4c2d8ac2a94ff02f7ae043e7f82abb651de44e8ac64eec54236",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-foreign-run-record/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-foreign-run-record/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "执行记录里没有这份文件的哈希",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/fixture_run_record"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "manifest-hash-mismatch",
+      "dir": "conformance/dev/ahuav/view/case-manifest-hash-mismatch",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-manifest-hash-mismatch/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "3f7517c0272ee19dfc66102935124dcc114f6b41729dcc6d10701e2d3b28b53c",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-manifest-hash-mismatch/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "0000000000000000000000000000000000000000000000000000000000000001",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-manifest-hash-mismatch/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-manifest-hash-mismatch/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "调用参数的清单哈希与记录、实算三方对不上",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/fixture_run_record/manifest_sha256"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "view-not-in-manifest",
+      "dir": "conformance/dev/ahuav/view/case-view-not-in-manifest",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-view-not-in-manifest/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "1fb9abd290d4abf6d54072b8aecfd9c49dc8d6223849f7c08e7fe21a1d0dc42e",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-view-not-in-manifest/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "1fb9abd290d4abf6d54072b8aecfd9c49dc8d6223849f7c08e7fe21a1d0dc42e",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-view-not-in-manifest/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-view-not-in-manifest/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "清单没覆盖这份视图",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/fixture_manifest"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "no-run-record-file",
+      "dir": "conformance/dev/ahuav/view/case-no-run-record-file",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-no-run-record-file/ledger-view.json",
+      "view_sha256": "de24fccf8e9358b194cb2a8ba413972e5e18370e9693caf9bdc4bff61c636f95",
+      "manifest_sha256": "3d61d5301f18e5f75f67fad51ae830408b87594b654c5ad5596b3417dcc4e416",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-no-run-record-file/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "3d61d5301f18e5f75f67fad51ae830408b87594b654c5ad5596b3417dcc4e416",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-no-run-record-file/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-no-run-record-file/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "执行记录里没有这一行：三样外部绑定少一样",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/fixture_binding"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "ancestor-checkpoint",
+      "dir": "conformance/dev/ahuav/view/case-ancestor-checkpoint",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-ancestor-checkpoint/ledger-view.json",
+      "view_sha256": "de1583a0386e3fe124d301c2386f28714a60ca6b6fc2a0ad81ddede7d1055d9f",
+      "manifest_sha256": "85a076d02601b3e99660618379cf9ec4d9649b76cefb251fbcd118d910ebbb2c",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-ancestor-checkpoint/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "85a076d02601b3e99660618379cf9ec4d9649b76cefb251fbcd118d910ebbb2c",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-ancestor-checkpoint/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-ancestor-checkpoint/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "cubex m-8c99421d2a7a：条目指向别的检查点，v2 夹具不接受祖先包含",
+      "expect": [
+        {
+          "code": "E_LEDGER_CHECKPOINT_INVALID",
+          "path": "/entries/0/inclusion/checkpoint_hash"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "revoked",
+      "dir": "conformance/dev/ahuav/view/case-revoked",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-revoked/ledger-view.json",
+      "view_sha256": "0cc9e0ec503a3770ea28f7a77239ba24f71d730d1e9f2f1683cc085a96b9ecf9",
+      "manifest_sha256": "6c1f82f8afdd3b33d70411711ef2d48ca9d3d218710b2739e59a2327f88c5005",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-revoked/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "6c1f82f8afdd3b33d70411711ef2d48ca9d3d218710b2739e59a2327f88c5005",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-revoked/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-revoked/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "规则 25：撤销的证据不计入",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_REVOKED",
+          "path": "/entries/0/state"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "superseded-second",
+      "dir": "conformance/dev/ahuav/view/case-superseded-second",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-superseded-second/ledger-view.json",
+      "view_sha256": "e936abefd0277a0f32fe6790268b993aae61ab8b68e564d8f2f24d15f242e4e6",
+      "manifest_sha256": "c7d8a2320f11910813cb2ece7b328367f97346d2a8aade8b15cd612f5c6ad218",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-superseded-second/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "c7d8a2320f11910813cb2ece7b328367f97346d2a8aade8b15cd612f5c6ad218",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-superseded-second/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-superseded-second/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "第二条被取代 → 该义务缺证据",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_REVOKED",
+          "path": "/entries/1/state"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/1"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "subject-mismatch",
+      "dir": "conformance/dev/ahuav/view/case-subject-mismatch",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-subject-mismatch/ledger-view.json",
+      "view_sha256": "fcafe7220e53967b7ef6d3c240ec3a5497690382fe7a880767e2da5f411720da",
+      "manifest_sha256": "cd9acd9242811fc9eb5e0247e38d4a4439e732c5a5eb8e6d0d9478818e06ba1c",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-subject-mismatch/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "cd9acd9242811fc9eb5e0247e38d4a4439e732c5a5eb8e6d0d9478818e06ba1c",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-subject-mismatch/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-subject-mismatch/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "旧证据配新代码",
+      "expect": [
+        {
+          "code": "E_SUBJECT_HASH_MISMATCH",
+          "path": "/entries/0/subject_semantic_hash"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "contract-stale",
+      "dir": "conformance/dev/ahuav/view/case-contract-stale",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-contract-stale/ledger-view.json",
+      "view_sha256": "22fa9788cafbd31c7fc3f8ded637b471ce3c06530dbf75997026f2cd9ed16a92",
+      "manifest_sha256": "bf6b1498f9deefabcac11dd3733365d279f5f00d13ad10636c4e8ca3b8136862",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-contract-stale/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "bf6b1498f9deefabcac11dd3733365d279f5f00d13ad10636c4e8ca3b8136862",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-contract-stale/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-contract-stale/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "契约变了 → 过期（不是主体哈希不符）",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_STALE",
+          "path": "/entries/0/contract_hash"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "interface-stale",
+      "dir": "conformance/dev/ahuav/view/case-interface-stale",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-interface-stale/ledger-view.json",
+      "view_sha256": "3dcc1f9d09a2d2b40f6939703d038510635ca132cba61731d5707233fb94524f",
+      "manifest_sha256": "1e8e080edae50f4c6353dd8687522166c1acdb91e098d790b3c88a9ac8163317",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-interface-stale/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "1e8e080edae50f4c6353dd8687522166c1acdb91e098d790b3c88a9ac8163317",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-interface-stale/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-interface-stale/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "接口闭包变了 → 过期",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_STALE",
+          "path": "/entries/0/interface_closure_hash"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "suite-stale",
+      "dir": "conformance/dev/ahuav/view/case-suite-stale",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-suite-stale/ledger-view.json",
+      "view_sha256": "a6f577e0f2e94c1387afbef3e8c9d9ff7960dbed49f5083604d5006394b66ce4",
+      "manifest_sha256": "881b74d31c439509b44a80cced7f774c6d296d50a6cfd4de6cf2b6c64819ce86",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-suite-stale/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "881b74d31c439509b44a80cced7f774c6d296d50a6cfd4de6cf2b6c64819ce86",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-suite-stale/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-suite-stale/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "测试套件换了 → 过期",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_STALE",
+          "path": "/entries/0/test_suite_hash"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "e2-entry",
+      "dir": "conformance/dev/ahuav/view/case-e2-entry",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-e2-entry/ledger-view.json",
+      "view_sha256": "8a2858902f46378e50468f406be3498620eb25d2f001b72e15f2a7153a01576c",
+      "manifest_sha256": "fcd4aabc538606936a5c3fbfc2bb22c7970bf000562a0736c7d473cb8681d533",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-e2-entry/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "fcd4aabc538606936a5c3fbfc2bb22c7970bf000562a0736c7d473cb8681d533",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-e2-entry/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-e2-entry/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "E2 永不满足义务（D3），也不报别的码",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "level-mismatch",
+      "dir": "conformance/dev/ahuav/view/case-level-mismatch",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-level-mismatch/ledger-view.json",
+      "view_sha256": "7adc1acdc89f1af3a3f6923f10765e3924c8094dfa0ae34789dc7db637ff2762",
+      "manifest_sha256": "a37b2cf92f13aaa8b049c434e9e2810022694f05efd3c9268bf9cfa13c92171e",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-level-mismatch/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "a37b2cf92f13aaa8b049c434e9e2810022694f05efd3c9268bf9cfa13c92171e",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-level-mismatch/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-level-mismatch/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "E0 的证据满足不了 E1 义务",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "display-only",
+      "dir": "conformance/dev/ahuav/view/case-display-only",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-display-only/ledger-view.json",
+      "view_sha256": "bc79d4bd7cc5993d89db62e8a1e05481aefe3d0c311248fbfe0ca5117ee12ec6",
+      "manifest_sha256": "9d21167af2518ce41b035dd9a49dfd6f2e3c4e84e742e9a39c25a333d3315515",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-display-only/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "9d21167af2518ce41b035dd9a49dfd6f2e3c4e84e742e9a39c25a333d3315515",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-display-only/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-display-only/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "规则 26：展示行永远不能满足义务",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/1"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "result-fail",
+      "dir": "conformance/dev/ahuav/view/case-result-fail",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-result-fail/ledger-view.json",
+      "view_sha256": "c38e471beef1813b98531fb2995bd8081386c6241e69d57565b1100f2b4701e1",
+      "manifest_sha256": "56cf71df3ee4b230f32163832d10e4401d7d0ed286b9cfbc86ced626cac61224",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-result-fail/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "56cf71df3ee4b230f32163832d10e4401d7d0ed286b9cfbc86ced626cac61224",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-result-fail/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-result-fail/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "结果 fail 不构成满足",
+      "expect": [
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "signer-mismatch",
+      "dir": "conformance/dev/ahuav/view/case-signer-mismatch",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-signer-mismatch/ledger-view.json",
+      "view_sha256": "a40ea123f9a04b11e7d260a66fd101c21071192da31a427b4d0e6c12f260a17e",
+      "manifest_sha256": "51fbc450c2a821906d0b52700d702c9ad60b2ade1c46f097baca3d190482c84c",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-signer-mismatch/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "51fbc450c2a821906d0b52700d702c9ad60b2ade1c46f097baca3d190482c84c",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-signer-mismatch/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-signer-mismatch/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "规则 25：signatures 里必须有生产者那把",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/entries/0/signatures"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "unknown-field",
+      "dir": "conformance/dev/ahuav/view/case-unknown-field",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-unknown-field/ledger-view.json",
+      "view_sha256": "af391261e854c9bacb3aecefba9aca7e487b0f3b405bdb305fd6e86a473f348a",
+      "manifest_sha256": "fc95c38bb94ab7d5aec31eb4b90c79a38315c9c758e864e01f4484ea13f226a8",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-unknown-field/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "fc95c38bb94ab7d5aec31eb4b90c79a38315c9c758e864e01f4484ea13f226a8",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-unknown-field/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-unknown-field/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": true,
+      "note": "schema 的 additionalProperties:false → 整份拒绝，且早于摘要",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/extra_field"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "jsonl-view",
+      "dir": "conformance/dev/ahuav/view/case-jsonl-view",
+      "kind": "fixture",
+      "view": "conformance/dev/ahuav/view/case-jsonl-view/ledger-view.json",
+      "view_sha256": "651f4c1a0f146f2feaadb608950a610244fad823fe724572f159def11871bb0c",
+      "manifest_sha256": "02631973df622bdcdaa4176907c2904de238e9a467db44309cbd6943abebe0cc",
+      "fixture_mode": true,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--fixture-mode",
+        "--fixture-manifest",
+        "conformance/dev/ahuav/view/case-jsonl-view/MANIFEST.json",
+        "--fixture-manifest-sha256",
+        "02631973df622bdcdaa4176907c2904de238e9a467db44309cbd6943abebe0cc",
+        "--fixture-run-record",
+        "conformance/dev/ahuav/view/case-jsonl-view/execution-log.jsonl",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-jsonl-view/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": true,
+      "note": "视图是单个 JSON 文档，不是 JSONL（§2 文件格式唯一）",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-valid",
+      "dir": "conformance/dev/ahuav/view/case-export-valid",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-valid/ledger-view.json",
+      "view_sha256": "e3f6cab1da8b79de6ad3649e80a8ddced22bc1dbed5a9f5f556d5f0bde585f23",
+      "manifest_sha256": "20346871928c8fbc3d941ce1071b5687ddccbffa38640f46a45aff881d6bc655",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-valid/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "导出视图：验签 + 回链检查点 + 见证 + 行有源",
+      "expect": [],
+      "expect_other": [],
+      "expect_exit": 0
+    },
+    {
+      "name": "export-no-attestation",
+      "dir": "conformance/dev/ahuav/view/case-export-no-attestation",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-no-attestation/ledger-view.json",
+      "view_sha256": "c542c5bb1049047ec42926a776d5a5efa1840013a908af6061545dc255ac58fb",
+      "manifest_sha256": "34142eb6bebc15b0f0db99bd7d2e5c65a7288ebda7d5c608fc445f9d43db5271",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-no-attestation/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": true,
+      "note": "export 视图不带 attestation：schema 的 view_kind==export → required attestation 条件先拒",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/attestation"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-forged-sig",
+      "dir": "conformance/dev/ahuav/view/case-export-forged-sig",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-forged-sig/ledger-view.json",
+      "view_sha256": "298ead3dac42b83a8d4fe595bf13b907a0775b32c0b222439bac6f9345a5294c",
+      "manifest_sha256": "e7e29fdaac2360a7cf3337921b678e00c55fd12c22ebf1f5dd2719453db64b49",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-forged-sig/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "签名改一位",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/attestation/sig"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-unknown-key",
+      "dir": "conformance/dev/ahuav/view/case-export-unknown-key",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-unknown-key/ledger-view.json",
+      "view_sha256": "2c407764e54c6b8653f1bfd707a5549b656f958df7bedfa3ae1dfb0ecb75df63",
+      "manifest_sha256": "00ee100831c770b9eb7821ecf17f7b36cf3deaeeb107fba0d1f607a54f04e38d",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-unknown-key/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "指纹不在注册表里",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/attestation/key_fingerprint"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-no-ledger",
+      "dir": "conformance/dev/ahuav/view/case-export-no-ledger",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-no-ledger/ledger-view.json",
+      "view_sha256": "e3f6cab1da8b79de6ad3649e80a8ddced22bc1dbed5a9f5f556d5f0bde585f23",
+      "manifest_sha256": "c715f0f87875825e124e68631aeb2784e9b592ce59053d0a685bf7e628f09a69",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": null,
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-no-ledger/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "不给账本：checkpoint_hash 无从回链",
+      "expect": [
+        {
+          "code": "E_LEDGER_CHECKPOINT_INVALID",
+          "path": "/checkpoint_hash"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-bad-checkpoint",
+      "dir": "conformance/dev/ahuav/view/case-export-bad-checkpoint",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-bad-checkpoint/ledger-view.json",
+      "view_sha256": "e3f6cab1da8b79de6ad3649e80a8ddced22bc1dbed5a9f5f556d5f0bde585f23",
+      "manifest_sha256": "57e7d6ce5b3539a325f2627c9d6deb9874e341e4abb9b413e64e82b8160fc971",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records-bad-checkpoint",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records-bad-checkpoint",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-bad-checkpoint/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "回链到的检查点自身摘要不洽",
+      "expect": [
+        {
+          "code": "E_LEDGER_CHECKPOINT_INVALID",
+          "path": "/checkpoint_hash"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-no-witness",
+      "dir": "conformance/dev/ahuav/view/case-export-no-witness",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-no-witness/ledger-view.json",
+      "view_sha256": "e3f6cab1da8b79de6ad3649e80a8ddced22bc1dbed5a9f5f556d5f0bde585f23",
+      "manifest_sha256": "5f4552c62b02c8d25b27a4367090bc89bf05ddfeb9ac433e7b142c50d6cef0c9",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records-no-witness",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records-no-witness",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-no-witness/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "检查点没有第二信任域的见证",
+      "expect": [
+        {
+          "code": "E_LEDGER_WITNESS_INVALID",
+          "path": "/checkpoint_hash"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-orphan-entry",
+      "dir": "conformance/dev/ahuav/view/case-export-orphan-entry",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-orphan-entry/ledger-view.json",
+      "view_sha256": "e173b219007d4b99fd5b3415235ffaff31f4f249c164eb8ba472aa6a73935388",
+      "manifest_sha256": "7b111926a68a15529ad11b66c59a8e06f85bd3491c33b285b9298abc5a80ab52",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-orphan-entry/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "视图行在账本里找不到源（摘要自洽，坏在行与账不符）",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/entries/0/record_digest"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-entry-drift",
+      "dir": "conformance/dev/ahuav/view/case-export-entry-drift",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-entry-drift/ledger-view.json",
+      "view_sha256": "3cb7f73d63ebb4b45442891ee41c902577df67323ea636b0a06481f2e4f85cb1",
+      "manifest_sha256": "bcfa3cf483b1b302cbe1ae8447dc4cedf0d4bd29c3c5862089ce10a45df6e77b",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-entry-drift/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "视图说 fail、账本记 pass：与账本不符",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/entries/1/result"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/1"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    },
+    {
+      "name": "export-seq-beyond-head",
+      "dir": "conformance/dev/ahuav/view/case-export-seq-beyond-head",
+      "kind": "export",
+      "view": "conformance/dev/ahuav/view/case-export-seq-beyond-head/ledger-view.json",
+      "view_sha256": "97287fcfbe42412e0cb9a3edac4361df9d8654a31bf09f77bc67e761e62e1ece",
+      "manifest_sha256": "354c8c8446917cb8cb32546bea177ffd3db65500a18666892ca168d957f14bc5",
+      "fixture_mode": false,
+      "no_binding": false,
+      "records": "records",
+      "argv": [
+        "node",
+        "tools/ahuav/ahuav.mjs",
+        "check",
+        "--doc",
+        "ahuair",
+        "--blob",
+        "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce=conformance/dev/ahuav/view/blob.environment.json",
+        "--blob",
+        "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918=conformance/dev/ahuav/view/blob.tools.json",
+        "--blob",
+        "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165=conformance/dev/ahuav/view/blob.rawlog.txt",
+        "--blob",
+        "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a=conformance/dev/ahuav/view/blob.artifact.bin",
+        "--keys",
+        "conformance/dev/ahuav/view/keys.json",
+        "--ledger",
+        "conformance/dev/ahuav/view/records",
+        "--view",
+        "conformance/dev/ahuav/view/case-export-seq-beyond-head/ledger-view.json",
+        "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+      ],
+      "schema_reject": false,
+      "note": "行号晚于检查点覆盖的 head_seq",
+      "expect": [
+        {
+          "code": "E_LEDGER_VIEW_INVALID",
+          "path": "/entries/0/inclusion/seq"
+        },
+        {
+          "code": "E_EVIDENCE_MISSING",
+          "path": "/nodes/10/requires/obligations/0"
+        }
+      ],
+      "expect_other": [],
+      "expect_exit": 1
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "ahua_patch": "0.2",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0V020",
+  "base": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "proposer": {
+    "actor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "role": "Specifier"
+  },
+  "context_slice": {
+    "slice_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "closure_complete": true
+  },
+  "ops": [
+    {
+      "effects": [
+        "structure"
+      ],
+      "requires_roles": [
+        "Specifier"
+      ],
+      "op": "add_node",
+      "temp": "$t1",
+      "node": {
+        "id": "$t1",
+        "kind": "Obligation",
+        "target": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+        "level": "E0",
+        "check": "capability_bound"
+      }
+    },
+    {
+      "effects": [
+        "structure"
+      ],
+      "requires_roles": [
+        "Specifier"
+      ],
+      "op": "add_node",
+      "temp": "$t1",
+      "node": {
+        "id": "$t1",
+        "kind": "Obligation",
+        "target": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+        "level": "E0",
+        "check": "capability_bound"
+      }
+    }
+  ]
+}

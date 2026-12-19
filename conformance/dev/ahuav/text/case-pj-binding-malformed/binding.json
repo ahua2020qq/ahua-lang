@@ -1,0 +1,32 @@
+{
+  "graph": "00000000000000000000000000",
+  "names": {
+    "*|hash_password": "0000000000000000000000000F",
+    "CandidateSet|find_order_impls": "0000000000000000000000000R",
+    "Capability|cap_api": "00000000000000000000000004",
+    "Capability|cap_batch": "00000000000000000000000005",
+    "Contract|find_order": "0000000000000000000000000C",
+    "Contract|list_orders": "0000000000000000000000000D",
+    "Counterexample|empty_order": "0000000000000000000000000M",
+    "Counterexample|unauthenticated_read": "0000000000000000000000000K",
+    "Dataset|orders_labeled": "00000000000000000000000009",
+    "Dataset|requests_golden": "00000000000000000000000008",
+    "Grant|export_audit": "00000000000000000000000002",
+    "Grant|respond_client": "00000000000000000000000003",
+    "Hypothesis|auth_within_budget": "0000000000000000000000000J",
+    "Intent|find_order_intent": "0000000000000000000000000A",
+    "Intent|list_orders_intent": "0000000000000000000000000B",
+    "Merge|merge_find_order": "0000000000000000000000000S",
+    "Merge|merge_list_orders": "0000000000000000000000000T",
+    "Metric|order_accuracy": "00000000000000000000000007",
+    "Metric|p95_latency_ms": "00000000000000000000000006",
+    "Obligation|find_order_behavior": "0000000000000000000000000P",
+    "Obligation|list_orders_mutation": "0000000000000000000000000Q",
+    "Obligation|secret_taint_check": "0000000000000000000000000N",
+    "Policy|team_default": "00000000000000000000000001",
+    "Transform|find_order_fast": "0000000000000000000000000G",
+    "Transform|find_order_impl": "0000000000000000000000000E",
+    "Transform|list_orders_impl": "0000000000000000000000000H",
+    "metric|lower": "00000000000000000000000ZZ8"
+  }
+}

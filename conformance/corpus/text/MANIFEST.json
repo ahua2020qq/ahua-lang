@@ -3,10 +3,40 @@
   "grammar": "spec/grammar/ahua-0.1.pegjs (Peggy 5.1.1)",
   "samples": [
     {
+      "file": "valid/all_declarations.ahua",
+      "expect": "parses",
+      "sha256": "bad9da0a0f194ef998b7b39b5ce57d35b93344092736fcb5505b7d6ae808a2d5",
+      "rule": "every declaration and every item of 0.1, each written once. The A5 vector of tools/ahuac/text"
+    },
+    {
+      "file": "valid/blob_external.ahua",
+      "expect": "parses",
+      "sha256": "c285cf1cb7702af324bcda7035d58f23e3bc98bf53a0d313fe67ffc3586a937f",
+      "rule": "a blob reference with an external URL whose path contains the letter s: the grammar used to read `\\s` in a class as that letter"
+    },
+    {
+      "file": "valid/delimiter-space.ahua",
+      "expect": "parses",
+      "sha256": "10de6817c67ea0caa36f50c6ea8cd91df09ad0f7b6443ded75ecfae5f2282b0f",
+      "rule": "whitespace and a comment before a closing `}` and `)`: an effect set, a parameter list, a function type, a call and a parenthesised expression take them as everywhere else; the grammar used to refuse them there (found by the random-edit cross-check against the hand-written parser)"
+    },
+    {
       "file": "valid/extension.ahua",
       "expect": "parses",
       "sha256": "51e05f90a382d014fd7c125f88e1d6d2de70eb284bd13516882a09f822d4976f",
       "rule": "extension rest-client version 1.0.0; — an extension id is lowercase letters and digits joined by single hyphens (extension_id)"
+    },
+    {
+      "file": "valid/function_type.ahua",
+      "expect": "parses",
+      "sha256": "554bf72cc86bd3f0909aa9673320e4a8ec67463d25c09c624bbf34e3dcb5d95c",
+      "rule": "parameters of function type: `fn` is also a valid type name, so the grammar has to try the function type first; in the other order fn_type could never match"
+    },
+    {
+      "file": "valid/operator_symbols.ahua",
+      "expect": "parses",
+      "sha256": "a8db3341859bd251096710574b38f01a83ffab363487fb7226e1df39042d52ed",
+      "rule": "the symbol spellings of §7 run straight into a name (`!a`, `a&&b`, `a||b`): `!idchar` used to be placed after `!`, `&&` and `||` as well, which made `!a` a syntax error"
     },
     {
       "file": "valid/permission_api.ahua",
@@ -15,10 +45,28 @@
       "rule": "spec/0.1-core.md §9 example: governance declarations and interfaces only"
     },
     {
+      "file": "valid/string-escapes.ahua",
+      "expect": "parses",
+      "sha256": "6163d28cccedcb8fdec07cf5a7ba51f87b7ae3fdb20aa3fea5211aae7a27f3ce",
+      "rule": "the five escapes of a string: \\\" \\\\ \\n \\r \\t (spec/0.1-core.md §4). Nothing else is an escape"
+    },
+    {
+      "file": "valid/url-semicolon.ahua",
+      "expect": "parses",
+      "sha256": "fde4a583fdf4875309ff425154ba87b9255ce967ef42d02ae2508bcfc50619fd",
+      "rule": "the path of an external URL may carry a `;`, as the IR pattern allows; the `;` that closes the item is the one followed by whitespace, `}` or the end of the file"
+    },
+    {
       "file": "invalid/bad-version.ahua",
       "expect": "rejected",
       "sha256": "fe5efe092196aeb845d1d8f5bf98aa1cad0006e05208e22ec7bcd9f475c27be6",
       "rule": "version header must be numeric (e.g. 0.1)"
+    },
+    {
+      "file": "invalid/boolean-called.ahua",
+      "expect": "rejected",
+      "sha256": "89529df35a2fa9c47ab98f443fce2a4a50040c67c9f3383f345c141f24b08c05",
+      "rule": "`true` and `false` are literals (spec/0.1-core.md §7), so they cannot be called"
     },
     {
       "file": "invalid/evidence-decl.ahua",
@@ -45,10 +93,22 @@
       "rule": "a transform block carries `status` — facts never appear in source"
     },
     {
+      "file": "invalid/metric-note.ahua",
+      "expect": "rejected",
+      "sha256": "5919ca4c7b9ccbf99c922ebd593fae72df3ab146d09a0a44450afb573d630f9e",
+      "rule": "a `note` item inside a metric block: the IR Metric node has no note, so the block has no note item"
+    },
+    {
       "file": "invalid/missing-header.ahua",
       "expect": "rejected",
       "sha256": "e6c68ef45744735021672d69ecb4066c58358962293ce4a45b043516868eeabe",
       "rule": "the file must start with the `ahua` version header"
+    },
+    {
+      "file": "invalid/poly-runon.ahua",
+      "expect": "rejected",
+      "sha256": "b9b31399a0d42b8bc040128f210d75435e2b0062d708d4dba9446407ffdc77dd",
+      "rule": "`{polyx}`: an effect variable is a word of its own, and `poly` used to run on into the identifier"
     },
     {
       "file": "invalid/short-hash.ahua",
@@ -61,6 +121,12 @@
       "expect": "rejected",
       "sha256": "eaa5e244281f199b498dbe1fd1e6744b56fb3e38c4b1321ab3170038ca95ba39",
       "rule": "a transform block carries a statement (`let x = 1;`) — implementation bodies live in host-language blobs"
+    },
+    {
+      "file": "invalid/string-escape-unknown.ahua",
+      "expect": "rejected",
+      "sha256": "6dab7a10b9a08afbb44ad1feee271d70025f2ba693286ded3e2da743fa1e15e8",
+      "rule": "`\\x` is not one of the five escapes (\\\" \\\\ \\n \\r \\t), and an unknown escape is not text"
     },
     {
       "file": "invalid/unknown-item.ahua",

@@ -1,0 +1,108 @@
+ahua 0.1;
+
+policy default {
+  license "Apache-2.0";
+  license_allowlist "Apache-2.0", "MIT";
+  data {
+    max_classification confidential;
+    pii_allowed false;
+  }
+  human_review_floor warden_on_high_risk;
+  grant export_audit {
+    sink log;
+    purpose "audit trail of denied requests";
+    scope "request_id", "principal_id";
+    not_before 2026-12-19;
+    valid_until 2027-06-30;
+  }
+}
+
+capability cap_api {
+  allow io, db("users");
+  deny net, eval, child_process;
+  budget wall_ms <= 200 runtime per call;
+}
+
+metric p95_latency_ms {
+  unit "ms";
+  higher_is_better false;
+  description "95th percentile latency per request";
+}
+
+dataset requests_golden {
+  content sha256:0000000000000000000000000000000000000000000000000000000000000001 size 7;
+  license "CC0-1.0";
+}
+
+intent get_user_intent {
+  goal "Return the caller's own user record";
+  accepts get_user;
+  risk "An unauthenticated caller receives a user record";
+}
+
+contract get_user (ctx: Context, user_id: string) -> Result<User, Error> effects { io, db } {
+  pre ctx.principal != "anonymous";
+  post all r in result { r.id == user_id };
+  stat p95_latency_ms on requests_golden < 500 at 0.95 with 1000 samples by "task bootstrap quantile" mc none_declared applies "per request under production-like load" until 2027-06-30;
+  budget cpu_ms <= 50 runtime per call;
+}
+
+transform get_user (ctx: Context, user_id: string) -> Result<User, Error> effects { io, db } {
+  contract get_user;
+  capability cap_api;
+  impl sha256:0000000000000000000000000000000000000000000000000000000000000002 size 123 lang typescript entry getUser;
+  depends hash_password;
+}
+
+transform get_user_v2 (ctx: Context, user_id: string) -> Result<User, Error> effects { io, db } {
+  contract get_user;
+  capability cap_api;
+  impl sha256:0000000000000000000000000000000000000000000000000000000000000003 size 140 lang typescript entry getUserV2;
+}
+
+hypothesis auth_within_budget {
+  statement "The authorization check keeps p95 under the budget";
+  falsifiable {
+    metric p95_latency_ms;
+    dataset requests_golden;
+    fail_if p95_latency_ms > 500;
+    procedure sha256:0000000000000000000000000000000000000000000000000000000000000004 size 10;
+  }
+  tests get_user_behavior;
+  counterexamples unauthenticated_read;
+}
+
+counterexample unauthenticated_read {
+  target get_user;
+  case "A caller without a principal receives a user record";
+  expected_violation "pre and post both fail";
+}
+
+obligation secret_taint_check {
+  target get_user;
+  level E0 check secret_taint;
+}
+
+obligation get_user_behavior {
+  target get_user;
+  level E1 suite sha256:0000000000000000000000000000000000000000000000000000000000000005 size 45 oracle true;
+}
+
+candidate_set get_user_impls {
+  target get_user;
+  candidates get_user, get_user_v2;
+  selection_rule {
+    rule "lowest p95_latency_ms with zero policy violations";
+    confirm_set sha256:0000000000000000000000000000000000000000000000000000000000000006 size 300;
+    metric_version 1.0.0;
+  }
+}
+
+merge merge_get_user {
+  targets get_user;
+  obligations get_user_behavior, secret_taint_check;
+  counterexamples_closed unauthenticated_read;
+  on_fail reject;
+}
+
+edge from get_user to get_user kind depends;

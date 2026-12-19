@@ -1,0 +1,37 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 15,
+  "prev_hash": "e5b53d2a6048d7a9937583db0f24193ef89191736376914949d85fa0c0450c13",
+  "id": "01KDEV00000000000000000033",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "counterexample",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+    "from_state": "open",
+    "to_state": "waived_by",
+    "reason": "dev 夹具：反例状态事件",
+    "timestamp": 1797672600000,
+    "nonce": "02020202020202020202020202020202",
+    "actor_key_fingerprint": "cc72a4b793637a7ca98d28bfe40f1d32e8fff6aa087bcb5b3e8cec77483fe5b7",
+    "actor_role": "Builder",
+    "actor_seat": "dev-builder",
+    "waiver": {
+      "class": "ordinary",
+      "expires_at": 1798277400000,
+      "risk_register_digest": "e017fee753aff6aa6787557ee8cd22bbb85812e10ebfc43c7f1e39b7995c0780"
+    }
+  },
+  "payload_digest": "43946153f1eb4a46431719f9aa95a4092d09c9c6e1cc803a9f651e9dce41fd7a",
+  "record_digest": "bf38d43726dab6b0ae3e1fc2a692331100b9a01e3e2b3a321977ef899f791eac",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "cc72a4b793637a7ca98d28bfe40f1d32e8fff6aa087bcb5b3e8cec77483fe5b7",
+      "signer_kind": "seat",
+      "signer_id": "dev-builder",
+      "role": "Builder",
+      "value": "BZznx6xAJbr2TjpheKkfbwgBazUaU25aVn+oNVdg+A7nfC9hY+tVISV0U8c7+pdcCJWUKX689xfZImpZGphSDw=="
+    }
+  ],
+  "entry_hash": "a9c627cff0f5cd0303a16d641c66b55b87b2d6672f01fb70104e5d390797101e"
+}

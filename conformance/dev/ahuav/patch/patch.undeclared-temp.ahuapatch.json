@@ -1,0 +1,29 @@
+{
+  "ahua_patch": "0.2",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0V020",
+  "base": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "proposer": {
+    "actor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "role": "Specifier"
+  },
+  "context_slice": {
+    "slice_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "closure_complete": true
+  },
+  "ops": [
+    {
+      "effects": [
+        "dependency"
+      ],
+      "requires_roles": [
+        "Specifier"
+      ],
+      "op": "remove_dependency",
+      "from": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "to": "$nope",
+      "expect": {
+        "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee"
+      }
+    }
+  ]
+}

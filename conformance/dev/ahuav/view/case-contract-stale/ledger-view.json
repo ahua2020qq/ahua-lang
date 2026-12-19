@@ -1,0 +1,104 @@
+{
+  "view_format_version": "0.1",
+  "view_kind": "fixture",
+  "checkpoint_hash": "e9781033296dfeaf5ee3693bc0385044adbc85d7d4190d52a37bc0ea9c26890a",
+  "entries": [
+    {
+      "kind": "evidence",
+      "id": "ev-e1",
+      "record_digest": "4caad0a47fcbfd48d3843cda093546aa10db1e9ce1b91fe01d82cb4f6725bef4",
+      "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
+      "subject_semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
+      "contract_hash": "c3b42e3c74c4abc8825eae376f883538c570a9f9add7425ed161bacdc87f913e",
+      "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee",
+      "test_suite_hash": "f8ebd43dbef1f029bf4930c65c9b7c5cc76af476927cee861ff18fcc73bfc4ab",
+      "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "environment_components": "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce",
+      "tool_versions": "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918",
+      "result": "pass",
+      "raw_log_blob_hash": "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165",
+      "artifact_blob_hash": "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a",
+      "timestamp": 1797672600000,
+      "nonce": "0f0e0d0c0b0a09080706050403020100",
+      "schema_version": "0.2",
+      "level": "E1",
+      "producer_key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
+      "producer_role": "Verifier",
+      "producer_seat": "dev-verifier",
+      "state": "valid",
+      "inclusion": {
+        "checkpoint_hash": "e9781033296dfeaf5ee3693bc0385044adbc85d7d4190d52a37bc0ea9c26890a",
+        "seq": 1
+      },
+      "signatures": [
+        {
+          "key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
+          "signer_kind": "seat",
+          "signer_id": "dev-verifier",
+          "role": "Verifier"
+        }
+      ],
+      "target_node_id": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "claimed_independent": true
+    },
+    {
+      "kind": "evidence",
+      "id": "ev-e0",
+      "record_digest": "ee5cd86bd1592c5264b31d5f9acf9e5699bb05146bc1ab420e67f071dacb5913",
+      "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T210",
+      "subject_semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
+      "contract_hash": "c3b42e3c74c4abc8825ede376f883538c570a9f9add7425ed161bacdc87f913e",
+      "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee",
+      "test_suite_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "environment_components": "bff564c872388a46a696869a8387492469f979b256c29c3de95747bb6d4a2fce",
+      "tool_versions": "a42f48a24e18ab5ebc6749db566f74f2488a59954cff28c7997b15e4e0410918",
+      "result": "pass",
+      "raw_log_blob_hash": "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165",
+      "artifact_blob_hash": "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a",
+      "timestamp": 1797672600000,
+      "nonce": "00112233445566778899aabbccddeeff",
+      "schema_version": "0.2",
+      "level": "E0",
+      "producer_key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
+      "producer_role": "Verifier",
+      "producer_seat": "dev-verifier",
+      "state": "valid",
+      "inclusion": {
+        "checkpoint_hash": "e9781033296dfeaf5ee3693bc0385044adbc85d7d4190d52a37bc0ea9c26890a",
+        "seq": 2
+      },
+      "signatures": [
+        {
+          "key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
+          "signer_kind": "seat",
+          "signer_id": "dev-verifier",
+          "role": "Verifier"
+        }
+      ],
+      "target_node_id": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "claimed_independent": true
+    },
+    {
+      "kind": "execution",
+      "id": "run-1",
+      "result": "pass",
+      "claimed_independent": true,
+      "note": "展示行：runner 的一次执行，不参与门控"
+    },
+    {
+      "kind": "candidate",
+      "id": "cand-1",
+      "recall": 0.91,
+      "false_alarm": 0.02
+    },
+    {
+      "kind": "case-note",
+      "id": "note-1",
+      "case": "view-valid",
+      "note": "展示行：夹具备注"
+    }
+  ],
+  "attestation": null,
+  "view_digest": "1d6e365ddaa51568bcb6a1c51109290937559980dd19649b4c1e6b8244aed2c1"
+}

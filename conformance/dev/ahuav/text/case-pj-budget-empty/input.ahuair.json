@@ -1,0 +1,948 @@
+{
+  "ahua": "0.2",
+  "kind": "Graph",
+  "id": "00000000000000000000000000",
+  "policy": "00000000000000000000000001",
+  "nodes": [
+    {
+      "kind": "Policy",
+      "id": "00000000000000000000000001",
+      "name": "team_default",
+      "license": "Apache-2.0",
+      "license_allowlist": [
+        "Apache-2.0",
+        "MIT",
+        "BSD-2-Clause"
+      ],
+      "data": {
+        "max_classification": "confidential",
+        "pii_allowed": true,
+        "regions": [
+          "eu-central-1",
+          "us-east-1"
+        ],
+        "retention_days": 90
+      },
+      "human_review_floor": "always",
+      "declassify_grants": [
+        {
+          "id": "00000000000000000000000002",
+          "sink": "log",
+          "purpose": "audit trail of denied requests",
+          "scope": [
+            "request_id",
+            "principal_id"
+          ],
+          "not_before": "2026-12-19",
+          "valid_until": "2027-06-30",
+          "note": "reviewed every quarter"
+        },
+        {
+          "id": "00000000000000000000000003",
+          "sink": "response",
+          "purpose": "error text for the caller",
+          "scope": [
+            "error_code"
+          ],
+          "valid_until": "2027-01-31"
+        }
+      ],
+      "note": "Line breaks\nand \"quotes\" and a tab\tsurvive."
+    },
+    {
+      "kind": "Capability",
+      "id": "00000000000000000000000004",
+      "name": "cap_api",
+      "allow": [
+        {
+          "effect": "io"
+        },
+        {
+          "effect": "fs_read"
+        },
+        {
+          "effect": "db",
+          "scope": [
+            "users",
+            "orders"
+          ]
+        },
+        {
+          "effect": "secret_read",
+          "scope": [
+            "find_order_key"
+          ]
+        },
+        {
+          "effect": "time"
+        }
+      ],
+      "deny": [
+        {
+          "effect": "net"
+        },
+        {
+          "effect": "eval"
+        },
+        {
+          "effect": "child_process"
+        },
+        {
+          "effect": "proto_mutate"
+        },
+        {
+          "effect": "native"
+        },
+        {
+          "effect": "dynamic_import"
+        },
+        {
+          "effect": "worker"
+        },
+        {
+          "effect": "unsafe",
+          "scope": [
+            "fs_write"
+          ]
+        }
+      ],
+      "budget": [
+        {
+          "resource": "wall_ms",
+          "limit": 250,
+          "enforced": "runtime",
+          "scope": "call"
+        },
+        {
+          "resource": "memory_bytes",
+          "limit": 1048576,
+          "enforced": "static",
+          "scope": "suite"
+        },
+        {
+          "resource": "cost_micros",
+          "limit": 0,
+          "enforced": "runtime",
+          "scope": "day"
+        }
+      ],
+      "note": "gpu is granted by cap_batch only"
+    },
+    {
+      "kind": "Capability",
+      "id": "00000000000000000000000005",
+      "name": "cap_batch",
+      "allow": [
+        {
+          "effect": "gpu"
+        },
+        {
+          "effect": "rand"
+        },
+        {
+          "effect": "fs_write",
+          "scope": [
+            "scratch/"
+          ]
+        },
+        {
+          "effect": "secret_write",
+          "scope": [
+            "vault/token"
+          ]
+        }
+      ],
+      "deny": [
+        {
+          "effect": "child_process"
+        },
+        {
+          "effect": "worker"
+        }
+      ],
+      "budget": [
+        {
+          "resource": "gpu_ms",
+          "limit": 16,
+          "enforced": "runtime",
+          "scope": "call"
+        }
+      ]
+    },
+    {
+      "kind": "Metric",
+      "id": "00000000000000000000000006",
+      "name": "p95_latency_ms",
+      "unit": "ms",
+      "higher_is_better": false,
+      "description": "95th percentile latency per request"
+    },
+    {
+      "kind": "Metric",
+      "id": "00000000000000000000000007",
+      "name": "order_accuracy",
+      "unit": "ratio",
+      "higher_is_better": true
+    },
+    {
+      "kind": "Dataset",
+      "id": "00000000000000000000000008",
+      "name": "requests_golden",
+      "content": {
+        "blob_hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 7
+      },
+      "license": "CC0-1.0"
+    },
+    {
+      "kind": "Dataset",
+      "id": "00000000000000000000000009",
+      "name": "orders_labeled",
+      "content": {
+        "blob_hash": "0000000000000000000000000000000000000000000000000000000000000007",
+        "size": 8123,
+        "external_url": "https://datasets.example.org/orders/8123.jsonl"
+      },
+      "license": "ODbL-1.0",
+      "note": "labelled by two independent reviewers"
+    },
+    {
+      "kind": "Intent",
+      "id": "0000000000000000000000000A",
+      "name": "find_order_intent",
+      "goal": "Return one order by id",
+      "accepts": [
+        "0000000000000000000000000C"
+      ],
+      "risks": [
+        "An unauthenticated caller reads another customer's order",
+        "A missing order is reported as an empty order"
+      ],
+      "note": "second risk added after review"
+    },
+    {
+      "kind": "Intent",
+      "id": "0000000000000000000000000B",
+      "name": "list_orders_intent",
+      "goal": "List the caller's own orders",
+      "accepts": [
+        "0000000000000000000000000D",
+        "0000000000000000000000000C"
+      ]
+    },
+    {
+      "kind": "Contract",
+      "id": "0000000000000000000000000C",
+      "name": "find_order",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "Context"
+            }
+          },
+          {
+            "name": "order_id",
+            "type": {
+              "ty": "ref",
+              "name": "key"
+            }
+          },
+          {
+            "name": "decode",
+            "type": {
+              "ty": "fn",
+              "params": [
+                {
+                  "ty": "ref",
+                  "name": "Bytes"
+                }
+              ],
+              "result": {
+                "ty": "ref",
+                "name": "elem"
+              },
+              "effects": {
+                "poly": "e"
+              }
+            }
+          }
+        ],
+        "type_params": [
+          "elem",
+          "key"
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "Result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "elem"
+            },
+            {
+              "ty": "ref",
+              "name": "Error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "pre": [
+        {
+          "bool": "and",
+          "args": [
+            {
+              "cmp": "ne",
+              "args": [
+                {
+                  "ref": "ctx.principal"
+                },
+                {
+                  "lit": "anonymous"
+                }
+              ]
+            },
+            {
+              "bool": "not",
+              "args": [
+                {
+                  "ref": "ctx.revoked"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "call": "authenticated",
+          "args": [
+            {
+              "ref": "ctx.principal"
+            },
+            {
+              "lit": "orders.read"
+            }
+          ]
+        },
+        {
+          "bool": "and",
+          "args": [
+            {
+              "bool": "and",
+              "args": [
+                {
+                  "bool": "not",
+                  "args": [
+                    {
+                      "ref": "ctx.guest"
+                    }
+                  ]
+                },
+                {
+                  "cmp": "eq",
+                  "args": [
+                    {
+                      "ref": "ctx.ready"
+                    },
+                    {
+                      "lit": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "cmp": "gt",
+              "args": [
+                {
+                  "ref": "result.delta"
+                },
+                {
+                  "lit": -0.5
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "quant": "all",
+          "var": "o",
+          "in": "result",
+          "expr": {
+            "cmp": "eq",
+            "args": [
+              {
+                "ref": "o.id"
+              },
+              {
+                "ref": "order_id"
+              }
+            ]
+          }
+        },
+        {
+          "bool": "or",
+          "args": [
+            {
+              "quant": "exists",
+              "var": "line",
+              "in": "result.lines",
+              "expr": {
+                "call": "line.matches",
+                "args": [
+                  {
+                    "ref": "order_id"
+                  }
+                ]
+              }
+            },
+            {
+              "cmp": "eq",
+              "args": [
+                {
+                  "ref": "result.total"
+                },
+                {
+                  "lit": -1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "stat": [
+        {
+          "metric": "00000000000000000000000006",
+          "dataset": "00000000000000000000000008",
+          "threshold": {
+            "cmp": "lt",
+            "args": [
+              {
+                "ref": "p95_latency_ms"
+              },
+              {
+                "lit": 500
+              }
+            ]
+          },
+          "confidence_level": 0.95,
+          "sample_size": 1000,
+          "test_method": "task bootstrap quantile",
+          "multiple_comparison": "none_declared",
+          "applicability": "per request under production-like load",
+          "valid_until": "2027-06-30"
+        },
+        {
+          "metric": "00000000000000000000000006",
+          "dataset": "00000000000000000000000008",
+          "threshold": {
+            "call": "bound_ok",
+            "args": [
+              {
+                "ref": "p95_latency_ms"
+              }
+            ]
+          },
+          "confidence_level": 0.9,
+          "sample_size": 400,
+          "test_method": "wilson score",
+          "multiple_comparison": "holm_bonferroni",
+          "applicability": "canary traffic only",
+          "valid_until": "2027-03-31"
+        }
+      ],
+      "budget": [],
+      "note": "pre is checked before any effect"
+    },
+    {
+      "kind": "Contract",
+      "id": "0000000000000000000000000D",
+      "name": "list_orders",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "Context"
+            }
+          },
+          {
+            "name": "page",
+            "type": {
+              "ty": "ref",
+              "name": "Page",
+              "args": [
+                {
+                  "ty": "ref",
+                  "name": "vector",
+                  "args": [
+                    {
+                      "ty": "ref",
+                      "name": "Order"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "Result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "OrderList"
+            },
+            {
+              "ty": "ref",
+              "name": "Error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "fs_read"
+          ]
+        }
+      },
+      "pre": [
+        {
+          "cmp": "ne",
+          "args": [
+            {
+              "ref": "ctx.principal"
+            },
+            {
+              "lit": "anonymous"
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "quant": "all",
+          "var": "o",
+          "in": "result.orders",
+          "expr": {
+            "cmp": "eq",
+            "args": [
+              {
+                "ref": "o.owner"
+              },
+              {
+                "ref": "ctx.principal"
+              }
+            ]
+          }
+        }
+      ],
+      "budget": [
+        {
+          "resource": "wall_ms",
+          "limit": 20,
+          "enforced": "static",
+          "scope": "call"
+        }
+      ]
+    },
+    {
+      "kind": "Transform",
+      "id": "0000000000000000000000000E",
+      "name": "find_order_impl",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "Context"
+            }
+          },
+          {
+            "name": "order_id",
+            "type": {
+              "ty": "ref",
+              "name": "key"
+            }
+          },
+          {
+            "name": "decode",
+            "type": {
+              "ty": "fn",
+              "params": [
+                {
+                  "ty": "ref",
+                  "name": "Bytes"
+                }
+              ],
+              "result": {
+                "ty": "ref",
+                "name": "elem"
+              },
+              "effects": {
+                "poly": "e"
+              }
+            }
+          }
+        ],
+        "type_params": [
+          "elem",
+          "key"
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "Result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "elem"
+            },
+            {
+              "ty": "ref",
+              "name": "Error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "contract": "0000000000000000000000000C",
+      "capability": "00000000000000000000000004",
+      "calibration": [
+        {
+          "site": "result.confidence",
+          "dataset": "00000000000000000000000009",
+          "metric": "00000000000000000000000007",
+          "max_error": 0.05,
+          "min_samples": 200,
+          "applicability": "EU traffic only",
+          "valid_until": "2027-06-30"
+        }
+      ],
+      "depends": [
+        "0000000000000000000000000F"
+      ],
+      "impl": {
+        "blob": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "size": 123
+        },
+        "lang": "typescript",
+        "entry": "findOrder"
+      },
+      "note": "candidate one"
+    },
+    {
+      "kind": "Transform",
+      "id": "0000000000000000000000000G",
+      "name": "find_order_fast",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "Context"
+            }
+          },
+          {
+            "name": "order_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          },
+          {
+            "name": "load",
+            "type": {
+              "ty": "fn",
+              "params": [
+                {
+                  "ty": "ref",
+                  "name": "Bytes"
+                }
+              ],
+              "result": {
+                "ty": "ref",
+                "name": "Order"
+              },
+              "effects": {
+                "fixed": [
+                  "io"
+                ]
+              }
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "Result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "Order"
+            },
+            {
+              "ty": "ref",
+              "name": "Error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "contract": "0000000000000000000000000C",
+      "capability": "00000000000000000000000005",
+      "depends": [
+        "0000000000000000000000000E",
+        "0000000000000000000000000F"
+      ],
+      "impl": {
+        "blob": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000003",
+          "size": 140
+        },
+        "lang": "javascript",
+        "entry": "findOrderFast"
+      }
+    },
+    {
+      "kind": "Transform",
+      "id": "0000000000000000000000000H",
+      "name": "list_orders_impl",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "Context"
+            }
+          },
+          {
+            "name": "page",
+            "type": {
+              "ty": "ref",
+              "name": "Page",
+              "args": [
+                {
+                  "ty": "ref",
+                  "name": "vector",
+                  "args": [
+                    {
+                      "ty": "ref",
+                      "name": "Order"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "Result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "OrderList"
+            },
+            {
+              "ty": "ref",
+              "name": "Error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io"
+          ]
+        }
+      },
+      "contract": "0000000000000000000000000D",
+      "capability": "00000000000000000000000004",
+      "impl": null
+    },
+    {
+      "kind": "Hypothesis",
+      "id": "0000000000000000000000000J",
+      "statement": "The authorization check keeps p95 under the budget",
+      "falsifiable": {
+        "metric": "00000000000000000000000006",
+        "dataset": "00000000000000000000000008",
+        "fail_if": {
+          "cmp": "gt",
+          "args": [
+            {
+              "ref": "p95_latency_ms"
+            },
+            {
+              "lit": 550
+            }
+          ]
+        },
+        "procedure": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000004",
+          "size": 10
+        }
+      },
+      "tests": [
+        "0000000000000000000000000P",
+        "0000000000000000000000000N"
+      ],
+      "counterexamples": [
+        "0000000000000000000000000K",
+        "0000000000000000000000000M"
+      ],
+      "note": "tests are obligations"
+    },
+    {
+      "kind": "Counterexample",
+      "id": "0000000000000000000000000K",
+      "target": "0000000000000000000000000E",
+      "case": "A caller without a principal receives an order",
+      "repro": {
+        "blob_hash": "0000000000000000000000000000000000000000000000000000000000000008",
+        "size": 77,
+        "external_url": "https://repro.example.org/unauth.zip"
+      },
+      "expected_violation": "pre and post both fail",
+      "note": "reproduced on 2026-12-19"
+    },
+    {
+      "kind": "Counterexample",
+      "id": "0000000000000000000000000M",
+      "target": "0000000000000000000000000E",
+      "case": "A missing order is reported as an empty order",
+      "expected_violation": "post holds, the second intent risk is violated"
+    },
+    {
+      "kind": "Obligation",
+      "id": "0000000000000000000000000N",
+      "target": "0000000000000000000000000E",
+      "level": "E0",
+      "check": "secret_taint"
+    },
+    {
+      "kind": "Obligation",
+      "id": "0000000000000000000000000P",
+      "target": "0000000000000000000000000E",
+      "level": "E1",
+      "test_suite": {
+        "blob": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000005",
+          "size": 45
+        },
+        "oracle": true
+      }
+    },
+    {
+      "kind": "Obligation",
+      "id": "0000000000000000000000000Q",
+      "target": "0000000000000000000000000H",
+      "level": "E1",
+      "test_suite": {
+        "blob": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000009",
+          "size": 300,
+          "external_url": "https://suites.example.org/list_orders.zip"
+        },
+        "oracle": false,
+        "mutation_score_min": 0.75
+      },
+      "note": "oracle false, so a mutation floor is required"
+    },
+    {
+      "kind": "CandidateSet",
+      "id": "0000000000000000000000000R",
+      "target": "0000000000000000000000000E",
+      "candidates": [
+        "0000000000000000000000000E",
+        "0000000000000000000000000G"
+      ],
+      "selection_rule": {
+        "rule": "lowest p95_latency_ms with zero policy violations",
+        "confirm_set": {
+          "blob_hash": "0000000000000000000000000000000000000000000000000000000000000006",
+          "size": 301
+        },
+        "metric_version": "1.2.0"
+      },
+      "note": "confirmed on orders_labeled"
+    },
+    {
+      "kind": "Merge",
+      "id": "0000000000000000000000000S",
+      "targets": [
+        "0000000000000000000000000E",
+        "0000000000000000000000000G"
+      ],
+      "on_fail": "hold",
+      "requires": {
+        "obligations": [
+          "0000000000000000000000000P",
+          "0000000000000000000000000N"
+        ],
+        "counterexamples_closed": [
+          "0000000000000000000000000K",
+          "0000000000000000000000000M"
+        ]
+      }
+    },
+    {
+      "kind": "Merge",
+      "id": "0000000000000000000000000T",
+      "targets": [
+        "0000000000000000000000000H"
+      ],
+      "on_fail": "reject",
+      "requires": {
+        "obligations": [
+          "0000000000000000000000000Q"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "0000000000000000000000000G",
+      "to": "0000000000000000000000000E",
+      "kind": "depends"
+    },
+    {
+      "from": "0000000000000000000000000E",
+      "to": "0000000000000000000000000C",
+      "kind": "refines"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "audit-trail",
+      "version": "1.0.0"
+    },
+    {
+      "id": "host-enforcement",
+      "version": "0.3.1-rc.2"
+    }
+  ]
+}

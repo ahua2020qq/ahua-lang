@@ -37,13 +37,18 @@ export function lit(text: string): P<string> {
   return (state) => (state.text.startsWith(text, state.pos) ? ((state.pos += text.length), text) : fail(state, JSON.stringify(text)));
 }
 
-/** A word that must not run on into a name character, as `!idchar` says in the grammar. */
-export function kw(word: string): P<string> {
+/** A word that must not run on into a name character, as `!idchar` says in the grammar. `what` names it in an error. */
+export function kw(word: string, what: string = word): P<string> {
   return (state) => {
-    if (!state.text.startsWith(word, state.pos)) return fail(state, word);
+    if (!state.text.startsWith(word, state.pos)) return fail(state, what);
     const next = state.text[state.pos + word.length] ?? '';
-    return ANY_IDCHAR.test(next) ? fail(state, word) : ((state.pos += word.length), word);
+    return ANY_IDCHAR.test(next) ? fail(state, what) : ((state.pos += word.length), word);
   };
+}
+
+/** One word out of a fixed set, reported as the set: `expected effect`, not seventeen effect names. */
+export function oneOf(words: readonly string[], what: string): P<string> {
+  return alt(...words.map((word) => kw(word, what)));
 }
 
 /** A sticky regular expression that must match at the current offset. */

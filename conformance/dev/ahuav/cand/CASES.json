@@ -1,0 +1,162 @@
+{
+  "ahuav_dev_fixture": "0.1",
+  "generated_by": "node conformance/dev/ahuav/tools/gen-cand.mjs",
+  "caliber": "C7 候选集硬契约场景台账。每 case 一份图（cand/graph.c7.*.ahuair.json，从 graph.base 变异而来，形状全部合 ahuair schema）。跑法：ahuav check --doc ahuair <图>（C7 只读 IR，不需要账本）。expect 里 code=期望的 error 码，path=诊断落点（组级拒绝落在 /candidates，逐条剔除落在 /candidates/<下标>，确认集污染落在 /selection_rule/confirm_set），node=候选集节点 id，must=message 必含片段。判据一手：schema/diagnostics.json 的 E_CANDIDATE_CONTRACT 释义逐字、spec/0.2-draft.md:107、spec/0.1-core.md:104、schema/ahuair.schema.json 的 transform.impl（null＝只有接口声明）与 candidate_set.selection_rule.confirm_set（held-out，与任何开发集分离）。边界：比较维度与比较结果是账本事件（IR 里没有排名），「平票不得自动通过」写在 selection_rule.rule 的自由文本里，这两支本层不可判，由 ahuav 在 stderr 记 NOT_MEASURED，不算通过；case-tie-clause-free-text 就是那条边界的反例（改了自由文本也不报）。分层：候选 id 悬空、目标契约不成立、候选根本不是 Transform 三种情况都归 C2（E_GRAPH_REF_UNRESOLVED），C7 沉默，避免同一缺陷两套码。expect_other_codes＝本例允许且必须出现的非 C7 码；整套 error 码集合按 expect ∪ expect_other_codes 对账，缺一多一都算不一致。",
+  "base_graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+  "dataset_blob_for_confirm_set": "b277fd623676a525c29b9eb155afc8c9010681814ceafb2d7627f47b9a232576",
+  "cases": {
+    "case-sound": {
+      "graph": "graph.c7.sound.ahuair.json",
+      "note": "基图原样：候选与目标同契约且各有实现体，确认集 blob 与图内数据集不同一份",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    },
+    "case-wrong-contract": {
+      "graph": "graph.c7.wrong-contract.ahuair.json",
+      "note": "候选 get_user_cached 改绑另一条契约 → 不能被选中",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates/1",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "绑的契约是",
+          "must_contain_all": null
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1
+    },
+    "case-no-impl": {
+      "graph": "graph.c7.no-impl.ahuair.json",
+      "note": "候选 impl=null：还只是接口声明，算不上候选",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates/1",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "没有实现体",
+          "must_contain_all": null
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1
+    },
+    "case-two-defects-one-candidate": {
+      "graph": "graph.c7.two-defects-one-candidate.ahuair.json",
+      "note": "同一候选既换契约又空实现：只出一条，message 里两件都写",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates/1",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": null,
+          "must_contain_all": [
+            "绑的契约是",
+            "没有实现体"
+          ]
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1
+    },
+    "case-all-rejected": {
+      "graph": "graph.c7.all-rejected.ahuair.json",
+      "note": "两个候选都不合格（一个空实现、一个错契约）：三条诊断，末条是整组拒绝",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates/0",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "没有实现体",
+          "must_contain_all": null
+        },
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates/1",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "绑的契约是",
+          "must_contain_all": null
+        },
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/candidates",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "整组拒绝，不排名",
+          "must_contain_all": null
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1
+    },
+    "case-confirm-set-is-dev-set": {
+      "graph": "graph.c7.confirm-set-is-dev-set.ahuair.json",
+      "note": "confirm_set 的 blob 与图内数据集 requests.golden 同一份：比较证据无效",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [
+        {
+          "code": "E_CANDIDATE_CONTRACT",
+          "path": "/nodes/20/selection_rule/confirm_set",
+          "node": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+          "must_contain": "开发集当确认集用",
+          "must_contain_all": null
+        }
+      ],
+      "expect_other_codes": [],
+      "expect_exit": 1
+    },
+    "case-dangling-candidate": {
+      "graph": "graph.c7.dangling-candidate.ahuair.json",
+      "note": "candidates 含悬空 id：只有 C2 出码，C7 沉默（剩下那一个候选合格，不算整组拒绝）",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "case-target-contract-unresolved": {
+      "graph": "graph.c7.target-contract-unresolved.ahuair.json",
+      "note": "目标 Transform.contract 悬空：C2 出码，C7 不重复报候选不合格",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "case-candidates-are-plans": {
+      "graph": "graph.c7.candidates-are-plans.ahuair.json",
+      "note": "candidates 全是 Plan（spec/0.1-core.md:104 只允许 Transform）：C7 不参与，避免与 C2 出两套码",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [],
+      "expect_other_codes": [
+        "E_GRAPH_REF_UNRESOLVED"
+      ],
+      "expect_exit": 1
+    },
+    "case-tie-clause-free-text": {
+      "graph": "graph.c7.tie-clause-free-text.ahuair.json",
+      "note": "rule 改成「平票自动取实现体最新的一个」：违反 C7 平票口径，但 IR 层读不出自由文本 → 零诊断",
+      "candidate_set": "01K8Z3Q9V2J5N7X4M6P8R0V009",
+      "cs_index": 20,
+      "expect": [],
+      "expect_other_codes": [],
+      "expect_exit": 0
+    }
+  }
+}
