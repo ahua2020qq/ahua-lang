@@ -15,6 +15,10 @@ AI assistants are becoming the main producers of code. "A human reads every line
 - **Minimal model-facing context.** Context is sliced by contracts, dependency closure, and open obligations rather than by raw file windows.
 - **Machine-actionable diagnostics.** Structured diagnostics point to nodes, expected/actual values, and patch templates.
 
+## Relationship to formal verification
+
+Low-level verification languages and proof assistants ask whether the code itself is correct down to machine code. Ahua asks a complementary question at the merge layer: when multiple AI roles write, review, and test a change, is there an auditable trust chain that justifies merging it? The two layers can be combined.
+
 ## Current verifiable state (honest summary)
 
 - Completed: first-round independent feedback from 8 reviewers (6 bus seats + 2 external manual reviews), kimi/cubex dual review, decision plan v0.2; pre-registration v0.5 frozen; schema v0.0.1 drafts and sample suites; canonicalization spec revision 1 with reference tool `tools/ahuac` 0.2.0 (canonicalization/hashing plus a draft `.ahua` text parser/projector); 0.1 grammar and text corpus; held-out v2 fixtures frozen (tuning subset public, final confirmation set sealed; **not executed**, `execution_count=0`).
