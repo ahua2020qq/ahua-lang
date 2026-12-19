@@ -1,5 +1,7 @@
 # Ahua（工作仓：ahua-lang）
 
+> [English README](README.en.md)
+
 > **状态：Draft / pre-alpha / not production-ready。** 本仓库当前是协议提案与实验准备仓：已有规范/schema 草案与部分参考实现（`tools/ahuac`），尚无完整门禁实现与任何实测成绩；所有经验指标均为预注册门槛，不是已取得的结果。
 
 **Ahua** 是一个 **AI 原生编码、验证与合并协议提案（AI-native coding, verification and merge protocol — proposal / draft）**；长期研究线是"面向可验证、可持续演化软件的实验性 AI 原生编程语言 / 语义基底"。
