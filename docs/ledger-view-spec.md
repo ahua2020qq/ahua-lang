@@ -1,4 +1,4 @@
-# 账本导出视图规范（v0.3.3 草案，已并入 kimi/cubex 审阅修订、编码注、fixture 外部绑定与 R01 祖先包含限制）
+# 账本导出视图规范（v0.3.3 草案，已并入 kimi/cubex 审阅修订、编码注、fixture 外部绑定与 fixture 祖先包含限制）
 
 > 状态：**草案**（待 kimi/cubex 最终确认后生效）。`conformance/held-out/*/ledger.jsonl` 现行文件是**不可信逻辑投影**，不是签名账本本身。与决策方案 v0.2/预注册冲突时以后者为准。
 

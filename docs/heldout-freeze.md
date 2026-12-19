@@ -34,8 +34,8 @@ zcode 开工对齐发现 v1（722877c9）存在实质缺陷（m-883532cff007）�
 - 受限 vault（不随公开仓发布）：`D:/zhipu/nextcoding/ahua-heldout-final-vault/MANIFEST.private.json`
   - sha256 `c1faa62c3353b89f4c470a4449daf21641cbcff3c90577f2c886335390ab7b1c`（11,282 B / 366 LF；51 files，metadata 0 mismatch；含 `new-v2/R01–R12`、private index/DESIGN、`coverage-change.private.md`；`retired-v1` 保留旧最终 12 例归档）
 - 结构：50 = 38 调参 + 12 最终；valid=10（active_valid=10, pending_valid=0）/ invalid=40；graph/patch/ledger-view 50/50/50 唯一；40 reject 码唯一；新最终集 execution_count=0；旧最终 12 例标 `retired_after_design_exposure` 不再用于 R1。
-- 覆盖变化已如实记录：旧 `E_COUNTEREXAMPLE_FORGED_CLOSE`（P05）退役，新增独立 `E_EVIDENCE_REVOKED`（R03）；属**覆盖取舍非等价**，详情密封于 vault `coverage-change.private.md`；`schema/diagnostics.json` 保留旧码。
-- V02/V03 为 IR 层有效正例（V02 仅目标 Transform `note` 变化；V03 仅 `graph.id` 变化），`active_valid=10, pending_valid=0`；宿主语言规范化未实现，M6/R1 前须另补 v0.1 宿主变体与绑定感知证明并经 kimi/cubex 双评审（缺口另立记录）。
+- 覆盖方案存在取舍（**非等价**）：详细码位变化与矩阵密封于 vault `coverage-change.private.md`，公开文档不列新最终码名；`schema/diagnostics.json` 保留旧码。
+- V02/V03 为 IR 层有效正例，`active_valid=10, pending_valid=0`；宿主语言规范化未实现，M6/R1 前须另补 v0.1 宿主变体与绑定感知证明并经 kimi/cubex 双评审（缺口另立记录）。
 - 双签（修订后静态重签，不代表 ahuav/runner 最终运行验收）：
   - cubex：`m-2f6562c45ad0`，会签公开 `85d5cc05…` + vault `c1faa62c…`；`m-d86430fa5ff6` 确认 vault 恢复后继续有效。
   - kimi：`m-4ce906bdecf7`，按修正锚点重签公开 `85d5cc05…` + vault `c1faa62c…`（替代此前误写旧锚点的签文；kimi 误将签文写入 vault manifest 文件，guardian 已精确恢复 `c1faa62c…`）。
