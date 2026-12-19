@@ -44,5 +44,5 @@
 - R12 必须改为 schema-valid patch（不能使用不存在的通用 `set` op），在 Builder 角色下提议需更高角色的合法操作，由角色层以 `E_PATCH_ROLE_FORBIDDEN` 拒绝；oracle 写明 schema-valid、唯一触发=角色禁止。
 - MANIFEST 最小披露：公开 MANIFEST/index 只列最终集 opaque IDs（R01–R12）、count:12、valid:2/invalid:10、sealed vault manifest 的 sha256；不列 behavior/code/oracle/场景/描述/逐文件哈希。完整 per-file 哈希、expected、oracle 与夹具正文仅存 guardian 受控 `final_vault/`（实现方不可读、不进 DESIGN、不进公开 GitHub）；R1 由受控 harness 临时挂载并追加外部执行记录。
 - edges 排序定稿（kimi/cubex 均确认）：`(from,to,kind)` 元组升序，各字段 UTF-16 码元比较；重复元组边保留原序；nodes 按 id；重复节点 ID 由 `E_GRAPH_DUPLICATE_NODE_ID` 拒绝。
-- V02/V03：`host_normalization_pending:true`；index/MANIFEST 明示 `active_valid=8 + pending_valid=2`；不写成实测 accept、不纳入 R1 门禁 pass/fail 计数；R1/M6 前补真正不同 impl blob 的宿主变体与证明制品，按 B16 经 kimi/cubex 双评审重签（或另立 v0.1 规范版本）。
+- V02/V03（cubex `m-a517d0244731` 裁决 A）：guardian 已改为真实 IR 层有效变体（V02 仅目标 Transform `note` 变化；V03 仅 `graph.id` 变化）；计入 `active_valid=10, pending_valid=0`，删除 `host_normalization_pending`，expected/oracle 不再声称 v0 支持宿主格式/alpha-renaming；调参集内容变化写入 v2 MANIFEST 变更说明（old→new hash/原因）。**宿主规范化缺口另立记录**：M6/R1 前另补真实不同 impl blob 的宿主变体、V02 AST 规范化打印、V03 TypeChecker 绑定感知证明制品与正反向量（或 v0.1 规范），经 kimi/cubex 双评审；未闭环前不得宣称 M6 达标。
 - R01 祖先 checkpoint 包含的可验证性（fixture 无 checkpoint 链数据）待 kimi/cubex 裁决 A（提供辅助链证明）或 B（调整 R01）。
