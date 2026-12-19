@@ -5,6 +5,12 @@
 - 所有交付物落盘在 `D:\zhipu\nextcoding\ahua-lang\`（Git Bash：`/d/zhipu/nextcoding/ahua-lang/`）；写入前先看是否已有他人文件，禁止覆盖非本席产出。
 - 每项交付回信 `deepseek-next-coding-pm`，附：绝对路径、sha256、`(bytes, codepoints, utf16_units, LF_count)`、关键结论/退出码。
 
+## 时序纪律更新（2026-12-19 16:35，回应 k3 T13 P0-1）
+
+- **held-out 冻结先于门禁实现代码**：在 PM 发出「held-out 已冻结」通知前，qoder/zcode **不得开始编写** `tools/ahuav/`、`tools/ahuac/`、`tools/ahuad/`、`tools/runner/` 的实现代码；允许继续：规范/文档、`schema/` v0（规范不是实现）、dev 夹具/夹具设计稿、`tools/checks/` 探索探针脚本（非门禁实现）。
+- 现有 `tools/checks/f5-host-enforcement-probe.mjs` 归类为 dev 探索探针，不参与门禁；guardian 的 `DESIGN.draft.md` 为设计稿。held-out 冻结时将记录时间戳、文件 hash 与"此前无门禁实现代码"声明于 `conformance/held-out/MANIFEST.sha256`。
+- held-out 分**调参集**与**最终一次性确认集**；最终确认集仅在 R1 门禁评测时运行一次，不用于日常 CI 调参；运行/访问次数记录。
+
 ## 第一轮（现在 → 17:15 前首交，17:30 前交叉）
 
 | ID | 负责 | 任务 | 交付路径 | 截止/验收 |

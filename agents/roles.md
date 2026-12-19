@@ -21,7 +21,7 @@
 - **证据分级**：E0 机械（类型/效果/能力/策略/确定性工具）、E1 执行（独立 runner、隐藏/oracle 测试或 mutation score 达阈值、测试作者≠Builder）、E2 判断（LLM 评审，不得单独满足义务）。
 - **独立性**：硬判据 = 密钥身份 + 不同席位/进程；模型族记 `attested / self_reported / unknown`（unknown 不计分不否决）；高风险合并需 ≥2 模型族（可行时）+ 非作者 runner + 人类 Warden。
 - **测试套件冻结（B15）**：义务→测试套件映射由 Specifier 在 Builder 看到前签名冻结；runner 校验 `test_suite_hash`；被验证方不得提交/修改套件；新增或削弱测试=义务修订，需非作者签名。
-- **夹具双轨（B16）**：`conformance/dev/` 归实现方自测；`conformance/held-out/` 由 guardian 主写、kimi/cubex 补充，**在任何实现存在前冻结并签哈希**；实现方无权修改；改夹具=改规范，需 kimi/cubex 双评审。CI 只认 held-out。
+- **夹具双轨（B16）**：`conformance/dev/` 归实现方自测；`conformance/held-out/` 由 guardian 主写、kimi/cubex 补充，**在任何门禁实现代码（`tools/ahuav`、`tools/ahuac`、`tools/ahuad`、`tools/runner`）存在前冻结并签哈希**（schema/规范/设计稿与 dev 探索脚本不计；现有 `tools/checks/f5-host-enforcement-probe.mjs` 仅作探索探针，非门禁实现）；实现方无权修改；改夹具=改规范，需 kimi/cubex 双评审。CI 只认 held-out；冻结时点写入 `conformance/held-out/MANIFEST.sha256`；`held-out` 分调参集与**最终一次性确认集**（最终集不用于日常 CI 调参，访问/执行次数记日志）；实现方不得反复读取诊断过拟合。
 - **交叉测试**：qoder 的 dev 夹具交 zcode 实现跑；zcode 的攻击件交 qoder 实现跑；kimi/cubex 独立复算；记录 exit code 与命中诊断码集合（顺序无关）；对 `EXP-PASS` 对照件要求零误报。
 - **评审协议**：盲评、同材料、记录模型真实版本/prompt 哈希/温度/seed/联网/可见性；判别力对照测试（好 spec vs 注入漏洞 spec；主评未识别则当轮不签，两席均失败整轮证据链失效）；作者/证据生成者/合并者权限分离。
 
