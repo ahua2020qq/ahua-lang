@@ -12,3 +12,7 @@
   `{"tools_ahuav_absent": true, "tools_ahuac_absent": true, "tools_ahuad_absent": true, "tools_runner_absent": true, "evidence": "docs/pre-freeze-inventory.md (2026-12-19 16:49 CST)"}`
   PM 于 2026-12-19 17:33 CST 再次核验 `tools/ahuav|ahuac|ahuad|runner` 均不存在，符合"实现前冻结"。
 - 纪律：冻结后实现方不得修改 `conformance/held-out/` 任何文件（改夹具=改规范，需 kimi/cubex 双评审）；CI 只认 held-out；**最终一次性确认集 12 例仅用于 R1 门禁评测时运行一次，不得用于日常 CI 调参**；调参集 38 例可供开发期运行，但须记录执行次数。实现方（qoder/zcode）自本记录起获准读取 held-out 以对齐实现。
+
+## 冻结暂缓修正（2026-12-19 17:55 CST）
+
+zcode 开工对齐发现 v1（722877c9）存在实质缺陷（m-883532cff007）：`patch.base`/`expect` 哈希为占位值、部分期望诊断码未登记、V05/M01/M02 与 DESIGN 不一致、`ledger.jsonl` 为简化视图而非签名账本。**本冻结暂缓，v1 仅作调参参考；待 guardian 使用 ahuac 规范化哈希重算并修正后出 v2，由 kimi/cubex 复验重签，PM 更新本记录为 v2 冻结。** 期间 qoder/zcode 继续实现但不得运行最终确认集、不得宣称通过门禁。
