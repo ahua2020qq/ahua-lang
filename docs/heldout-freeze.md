@@ -25,3 +25,19 @@ zcode 开工对齐发现 v1（722877c9）存在实质缺陷（m-883532cff007）�
 - **ledger-view v0.3.3 / 选项 A 外部绑定**：`ledger-view.json` 单 JSON 文档，字段级约定见 `docs/ledger-view-field-conventions.md`；harness 执行记录放外部 `execution-log.jsonl`，不进 MANIFEST；fixture 可省略/置 null `attestation`；valid 与大多数 invalid 例必须携带有效绑定 evidence，证据类负例标 `evidence_exception:true`。
 - **M06 隔离、证据类独立覆盖、V02/V03 宿主规范化状态**：见 PM 内部记录（不随公开仓发布）；具体轮换设计与新最终集信息仅 guardian/PM/kimi/cubex 可见。
 - 完成上述后 guardian 发新 MANIFEST（标"修订重签 + 最终集轮换"、新最终集 execution_count=0、记录探针事件但不得写"从未接触"、访问规则），kimi/cubex 全量复验后重签；未重签前不视为冻结。
+
+## v2 冻结记录（2026-12-19 19:35 CST）
+
+- 公开 MANIFEST：`conformance/held-out/MANIFEST.sha256`
+  - sha256 `85d5cc059d90a27e529b2b690d7a1ba6fcbaa705919fc2d74f7a5b6a20a917b4`（43,846 B / 1,465 LF；181 files，metadata 0 mismatch）
+  - 内容：调参 38 例明细 + 最终集 opaque IDs `R01–R12`、`count:12, valid:2, invalid:10`、sealed vault hash；无最终 behavior/code/oracle/逐文件哈希。
+- 受限 vault（不随公开仓发布）：`D:/zhipu/nextcoding/ahua-heldout-final-vault/MANIFEST.private.json`
+  - sha256 `c1faa62c3353b89f4c470a4449daf21641cbcff3c90577f2c886335390ab7b1c`（11,282 B / 366 LF；51 files，metadata 0 mismatch；含 `new-v2/R01–R12`、private index/DESIGN、`coverage-change.private.md`；`retired-v1` 保留旧最终 12 例归档）
+- 结构：50 = 38 调参 + 12 最终；valid=10（active_valid=10, pending_valid=0）/ invalid=40；graph/patch/ledger-view 50/50/50 唯一；40 reject 码唯一；新最终集 execution_count=0；旧最终 12 例标 `retired_after_design_exposure` 不再用于 R1。
+- 覆盖变化已如实记录：旧 `E_COUNTEREXAMPLE_FORGED_CLOSE`（P05）退役，新增独立 `E_EVIDENCE_REVOKED`（R03）；属**覆盖取舍非等价**，详情密封于 vault `coverage-change.private.md`；`schema/diagnostics.json` 保留旧码。
+- V02/V03 为 IR 层有效正例（V02 仅目标 Transform `note` 变化；V03 仅 `graph.id` 变化），`active_valid=10, pending_valid=0`；宿主语言规范化未实现，M6/R1 前须另补 v0.1 宿主变体与绑定感知证明并经 kimi/cubex 双评审（缺口另立记录）。
+- 双签（修订后静态重签，不代表 ahuav/runner 最终运行验收）：
+  - cubex：`m-2f6562c45ad0`，会签公开 `85d5cc05…` + vault `c1faa62c…`；`m-d86430fa5ff6` 确认 vault 恢复后继续有效。
+  - kimi：`m-4ce906bdecf7`，按修正锚点重签公开 `85d5cc05…` + vault `c1faa62c…`（替代此前误写旧锚点的签文；kimi 误将签文写入 vault manifest 文件，guardian 已精确恢复 `c1faa62c…`）。
+- 访问日志（写入 MANIFEST `access_log`）：探针+DESIGN 案例级暴露（触发轮换）；zcode 未过滤 `git status` 仅列出旧/退役目录名（不触发）；qoder 全仓 Grep 命中旧 DESIGN/tuning M08 三行（不触发）。
+- 纪律：自本记录起 v2 夹具冻结；实现方仅可读调参 38 例；不得修改夹具/最终集；最终集仅在 R1 受控 harness 运行一次并追加外置执行记录；任何后续修改须按 B16 经 kimi/cubex 双评审、重生成 MANIFEST 并重签。
