@@ -1,0 +1,37 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 10,
+  "prev_hash": "c3ef3248448be4e6aa3acca1db51b779e957dac1e87d9bcdb803af76b2027a74",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T250",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "obligation",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
+    "from_state": "open",
+    "to_state": "waived",
+    "reason": "owner accepted the residual risk for one release",
+    "timestamp": 1797672600000,
+    "nonce": "04040404040404040404040404040404",
+    "actor_key_fingerprint": "7e805c8d7e54c655cad6fa88f7783f84ec948fe235699f3c0936b1bf8d00214b",
+    "actor_role": "Warden",
+    "actor_seat": "kimi",
+    "waiver": {
+      "class": "ordinary",
+      "expires_at": 1798277400000,
+      "risk_register_digest": "543b2968ad101c14b54cb111d9d9ebcf2afc15a446e13ce817f541f9bcf749b7"
+    }
+  },
+  "payload_digest": "5032612d40c8a8284bb9870e3ddd025330db145ea81f6be3cabb74988917df3a",
+  "record_digest": "35bb60312ddf74a1ea5f27bd67e698203d19e9e6e1cd18cdc5579c63afa973ff",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "7e805c8d7e54c655cad6fa88f7783f84ec948fe235699f3c0936b1bf8d00214b",
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Warden",
+      "value": "zzHA3MBvL4xo0WUZRpCe8NCeHZDTVM4sIamC037AV51YaPJyHwK4mQD0hd6Qsu3o8uBig1g/oTZJU+AUWwpKBw=="
+    }
+  ],
+  "entry_hash": "64fdb5286e30aca34852f278784c5b60ee2ce7a6a5af28ef9d12ab46912d4842"
+}

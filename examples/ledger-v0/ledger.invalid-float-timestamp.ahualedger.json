@@ -1,0 +1,40 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 1,
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T240",
+  "kind": "evidence",
+  "payload": {
+    "level": "E0",
+    "schema_version": "0.2",
+    "subject_semantic_hash": "7b06d85bdcb50eb0e5648678f62ae3c03c3afdb2933a654a7215aa42e03ff76e",
+    "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T210",
+    "contract_hash": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf",
+    "interface_closure_hash": "299282db6414542452e768ab8c21d5bf6317fd023f94702c54a5b59b527fb3d5",
+    "test_suite_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "environment_components": "87683c6ea47f4d9f28c9ca97d9c7f6a05a35b0263e7d8e87c9993ecc43280680",
+    "tool_versions": "eddce4e5639efb8f88cafa6e123ead4f5fb8844f6ff8b4fa43af22b12fc37bc0",
+    "result": "pass",
+    "raw_log_blob_hash": "1bc18d4a3cf03dceb765cda57edf56066ff80befcd2ffcecaddd0629adcfa0a5",
+    "artifact_blob_hash": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+    "timestamp": 1797672600000.5,
+    "nonce": "01010101010101010101010101010101",
+    "producer_key_fingerprint": "4a342ba2f3ba34f4d7ae9a66914cac63702b871601d190f9fcb63d460749b18e",
+    "producer_role": "Verifier",
+    "producer_seat": "zcode-next-coding-coder"
+  },
+  "payload_digest": "504528d2196b3f42986789898501b6a46d1d58644415687874b15057325d1c02",
+  "record_digest": "ef1ec173436112f97d82732b265ea371d229a508dd5823b050c02134891a6e06",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "4a342ba2f3ba34f4d7ae9a66914cac63702b871601d190f9fcb63d460749b18e",
+      "signer_kind": "seat",
+      "signer_id": "zcode-next-coding-coder",
+      "role": "Verifier",
+      "value": "c2M1MEo9bmKPeP5Sq+O/07jNbJt9rXRZ5SoWCJk+zh/bCzjmxPU0/t4DGNQbzE+LA3GntR36SJm1osXCZw7wAQ=="
+    }
+  ],
+  "entry_hash": "0967b9d3a52ad12aced655c8fdd1c09508660be95675af80a2b54561e15a255e"
+}

@@ -1,0 +1,15 @@
+{
+  "registry": "fixture.diagnostics",
+  "version": "0",
+  "pattern": "^E_[A-Z][A-Z0-9_]*$",
+  "codes": [
+    {
+      "code": "E_FOO_MISSING",
+      "description": "夹具码：引用了缺失对象。"
+    },
+    {
+      "code": "E_BAR_STALE",
+      "description": "夹具码：证据已过期。"
+    }
+  ]
+}

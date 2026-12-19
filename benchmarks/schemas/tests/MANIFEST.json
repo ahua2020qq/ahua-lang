@@ -1,0 +1,71 @@
+{
+  "license": "CC0-1.0",
+  "samples": [
+    {
+      "file": "task.valid.json",
+      "schema": "task",
+      "expect": "valid",
+      "note": "template task with four opportunities"
+    },
+    {
+      "file": "task.invalid-single-opportunity.json",
+      "schema": "task",
+      "expect": "invalid",
+      "note": "at least two opportunities per task"
+    },
+    {
+      "file": "task.invalid-same-author.json",
+      "schema": "task",
+      "expect": "invalid",
+      "note": "task author must differ from test author"
+    },
+    {
+      "file": "task.invalid-non-oracle-tests.json",
+      "schema": "task",
+      "expect": "invalid",
+      "note": "hidden tests are always oracle"
+    },
+    {
+      "file": "task.invalid-repair-rounds.json",
+      "schema": "task",
+      "expect": "invalid",
+      "note": "repair rounds are fixed at 3"
+    },
+    {
+      "file": "run.valid.json",
+      "schema": "run",
+      "expect": "valid",
+      "note": "template run record"
+    },
+    {
+      "file": "run.valid-excluded.json",
+      "schema": "run",
+      "expect": "valid",
+      "note": "exclusion only for a pre-registered mechanical reason"
+    },
+    {
+      "file": "run.invalid-excluded-no-reason.json",
+      "schema": "run",
+      "expect": "invalid",
+      "note": "cannot exclude without a mechanical reason"
+    },
+    {
+      "file": "run.invalid-float-tokens.json",
+      "schema": "run",
+      "expect": "invalid",
+      "note": "token counts are integers"
+    },
+    {
+      "file": "run.invalid-unregistered-code.json",
+      "schema": "run",
+      "expect": "invalid",
+      "note": "gate codes follow E_UPPER_SNAKE"
+    },
+    {
+      "file": "run.invalid-threshold-in-record.json",
+      "schema": "run",
+      "expect": "invalid",
+      "note": "thresholds live in preregistration, not in run records"
+    }
+  ]
+}

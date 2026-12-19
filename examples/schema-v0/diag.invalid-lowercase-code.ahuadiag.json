@@ -1,0 +1,25 @@
+{
+  "ahua_diag": "0.2",
+  "tool": {
+    "name": "ahuav",
+    "version": "0.1.0"
+  },
+  "base": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+  "diagnostics": [
+    {
+      "code": "e_example",
+      "severity": "warning",
+      "kind": "hint",
+      "message": "example",
+      "node": null,
+      "path": null,
+      "expected": null,
+      "actual": null,
+      "hint": null,
+      "fixable": false,
+      "patch_template": null,
+      "privileged_action": null,
+      "verified_on": null
+    }
+  ]
+}

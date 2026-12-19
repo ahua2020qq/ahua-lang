@@ -21,7 +21,7 @@ zcode 开工对齐发现 v1（722877c9）存在实质缺陷（m-883532cff007）�
 
 - 中间锚点 `bf65ff59…` 仅作中间态，不作冻结依据；其含 M06 三重违规、旧最终 12 例且基于未修订 ahuac。
 - **最终确认集轮换（强制）**：旧最终 12 例（V09,V10,C05–C08,X01–X04,P04,P05）退役并标 `retired_after_design_exposure`；调参 38 例保留；guardian 新造 12 个新 ID 最终例，保持 50=38+12、valid=10/40、50/50/50 唯一、40 码唯一；新最终集设计/夹具不得进入实现方可读范围（详见 `docs/incident-20261219-final-set-probe.md`）。
-- **canonicalization 修订**：见 `docs/heldout-v2-rotation-plan.md` §2；zcode 先改 spec+ahuac+vectors，guardian 再用更新 ahuac 重算全部 base/expect。
-- **ledger-view v0.3.2 / 选项 A 外部绑定**：`ledger-view.json` 单 JSON 文档，字段级约定见 `docs/ledger-view-field-conventions.md`；harness 执行记录放外部 `execution-log.jsonl`，不进 MANIFEST；fixture 可省略/置 null `attestation`；valid 与大多数 invalid 例必须携带有效绑定 evidence，证据类负例标 `evidence_exception:true`。
-- **M06 隔离**、**E_EVIDENCE_REVOKED 独立覆盖**、**V02/V03 宿主规范化状态**：见 `docs/heldout-v2-rotation-plan.md` §3–§4。
+- **canonicalization 修订**：见 `spec/canonicalization.md` 修订 1（impl body 裸 hex 公式；nodes 按 id、edges 按 (from,to,kind) 排序并入 base；重复节点 ID 以 `E_GRAPH_DUPLICATE_NODE_ID` 拒绝）与 `tools/ahuac` 0.2.0；guardian 用更新 ahuac 重算全部 base/expect。
+- **ledger-view v0.3.3 / 选项 A 外部绑定**：`ledger-view.json` 单 JSON 文档，字段级约定见 `docs/ledger-view-field-conventions.md`；harness 执行记录放外部 `execution-log.jsonl`，不进 MANIFEST；fixture 可省略/置 null `attestation`；valid 与大多数 invalid 例必须携带有效绑定 evidence，证据类负例标 `evidence_exception:true`。
+- **M06 隔离、证据类独立覆盖、V02/V03 宿主规范化状态**：见 PM 内部记录（不随公开仓发布）；具体轮换设计与新最终集信息仅 guardian/PM/kimi/cubex 可见。
 - 完成上述后 guardian 发新 MANIFEST（标"修订重签 + 最终集轮换"、新最终集 execution_count=0、记录探针事件但不得写"从未接触"、访问规则），kimi/cubex 全量复验后重签；未重签前不视为冻结。

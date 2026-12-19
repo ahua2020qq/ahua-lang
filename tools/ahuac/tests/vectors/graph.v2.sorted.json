@@ -1,0 +1,332 @@
+{
+  "ahua": "0.2",
+  "kind": "Graph",
+  "id": "01HF7YAT000000000000000000",
+  "policy": "01HF7YAT000000000000000001",
+  "nodes": [
+    {
+      "id": "01HF7YAT000000000000000001",
+      "kind": "Policy",
+      "name": "policy.default",
+      "license": "Apache-2.0",
+      "license_allowlist": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "data": {
+        "max_classification": "confidential",
+        "pii_allowed": false
+      },
+      "human_review_floor": "warden_on_high_risk"
+    },
+    {
+      "id": "01HF7YAT000000000000000002",
+      "kind": "Capability",
+      "name": "cap.api",
+      "allow": [
+        {
+          "effect": "io"
+        },
+        {
+          "effect": "db",
+          "scope": [
+            "users"
+          ]
+        }
+      ],
+      "deny": [
+        {
+          "effect": "net"
+        }
+      ]
+    },
+    {
+      "id": "01HF7YAT000000000000000003",
+      "kind": "Contract",
+      "name": "get_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "pre": [
+        {
+          "cmp": "ne",
+          "args": [
+            {
+              "ref": "ctx.principal"
+            },
+            {
+              "lit": "anonymous"
+            }
+          ]
+        }
+      ],
+      "note": "callers must be authenticated"
+    },
+    {
+      "id": "01HF7YAT000000000000000004",
+      "kind": "Transform",
+      "name": "get_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "contract": "01HF7YAT000000000000000003",
+      "capability": "01HF7YAT000000000000000002",
+      "impl": {
+        "blob": {
+          "blob_hash": "789e4140fc759c416d0a37b8c0295e59204d27dacff77103f958aa1f5384931b",
+          "size": 40
+        },
+        "lang": "typescript",
+        "entry": "getUser"
+      },
+      "note": "v1"
+    },
+    {
+      "id": "01HF7YAT000000000000000005",
+      "kind": "Transform",
+      "name": "list_users",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "db"
+          ]
+        }
+      },
+      "contract": "01HF7YAT000000000000000003",
+      "capability": "01HF7YAT000000000000000002",
+      "impl": {
+        "blob": {
+          "blob_hash": "b617a16d55de25d481f6edd1a32be143d8b0106d41388a4f7df007e8e00f8451",
+          "size": 42
+        },
+        "lang": "typescript",
+        "entry": "getUser"
+      },
+      "depends": [
+        "01HF7YAT000000000000000004"
+      ]
+    },
+    {
+      "id": "01HF7YAT000000000000000006",
+      "kind": "Contract",
+      "name": "delete_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "db"
+          ]
+        }
+      },
+      "pre": [
+        {
+          "cmp": "ne",
+          "args": [
+            {
+              "ref": "ctx.principal"
+            },
+            {
+              "lit": "anonymous"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "01HF7YAT000000000000000007",
+      "kind": "Transform",
+      "name": "delete_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "db"
+          ]
+        }
+      },
+      "contract": "01HF7YAT000000000000000006",
+      "capability": "01HF7YAT000000000000000002",
+      "impl": {
+        "blob": {
+          "blob_hash": "d17eb2684d885948d735d41cd28f9719bf28ebe697473e83f7a78ebc070108ba",
+          "size": 46
+        },
+        "lang": "typescript",
+        "entry": "deleteUser"
+      },
+      "depends": [
+        "01HF7YAT000000000000000004"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "01HF7YAT000000000000000005",
+      "to": "01HF7YAT000000000000000004",
+      "kind": "depends"
+    },
+    {
+      "from": "01HF7YAT000000000000000007",
+      "to": "01HF7YAT000000000000000004",
+      "kind": "depends"
+    }
+  ]
+}

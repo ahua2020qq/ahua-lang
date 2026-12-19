@@ -1,0 +1,9 @@
+{
+  "os": "linux",
+  "kernel": "6.8.0-51",
+  "runtime": "node",
+  "runtime_version": "24.14.1",
+  "cpu_count": 8,
+  "memory_mb": 16384,
+  "runner_flags": "--perm=no-net"
+}

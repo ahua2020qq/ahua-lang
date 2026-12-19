@@ -1,0 +1,168 @@
+{
+  "license": "CC0-1.0",
+  "note": "Expected outcomes for schema v0 samples. Schema-valid does not mean gate-valid: cross-field rules (unique ids, reference integrity, role/permission, closure) are validator checks.",
+  "samples": [
+    {
+      "file": "graph.valid.ahuair.json",
+      "schema": "ahuair",
+      "expect": "valid",
+      "note": "minimal permission-sensitive API graph"
+    },
+    {
+      "file": "graph.invalid-fact-field.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "status is a ledger fact, not an IR field"
+    },
+    {
+      "file": "graph.invalid-evidence-node.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "no Evidence node kind: evidence lives in the ledger"
+    },
+    {
+      "file": "graph.invalid-self-reported-provenance.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "self-reported role/model/seed rejected"
+    },
+    {
+      "file": "graph.invalid-lowercase-ulid.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "ULID must be uppercase Crockford base32"
+    },
+    {
+      "file": "graph.invalid-type-path.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "type path is dot-separated; ? is not a separator (kimi m-cf0b31ffb7cb)"
+    },
+    {
+      "file": "graph.invalid-blob-over-limit.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "blob over 10 MiB default cap"
+    },
+    {
+      "file": "graph.invalid-e1-without-oracle-or-mutation.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "non-oracle E1 suite needs mutation_score_min"
+    },
+    {
+      "file": "graph.invalid-string-constraint.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "constraints are typed expressions, never strings"
+    },
+    {
+      "file": "graph.valid-execution-graph.ahuair.json",
+      "schema": "ahuair",
+      "expect": "valid",
+      "note": "baseline plus one approximate plan with a fallback chain"
+    },
+    {
+      "file": "graph.invalid-baseline-with-fallback.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "a classical baseline has no fallback"
+    },
+    {
+      "file": "graph.invalid-nonbaseline-without-fallback.ahuair.json",
+      "schema": "ahuair",
+      "expect": "invalid",
+      "note": "a non-baseline plan needs a fallback"
+    },
+    {
+      "file": "patch.valid-set-impl.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "valid",
+      "note": "Builder replaces only the implementation"
+    },
+    {
+      "file": "patch.valid-add-node.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "valid",
+      "note": "new node carries a temp label"
+    },
+    {
+      "file": "patch.invalid-governance-op.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "invalid",
+      "note": "governance actions are ledger transactions, not patch ops"
+    },
+    {
+      "file": "patch.invalid-incomplete-closure.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "invalid",
+      "note": "closure_complete=false forbids editing"
+    },
+    {
+      "file": "patch.invalid-fact-in-new-node.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "invalid",
+      "note": "confidence is a ledger fact"
+    },
+    {
+      "file": "patch.invalid-bad-base.ahuapatch.json",
+      "schema": "ahuapatch",
+      "expect": "invalid",
+      "note": "base must be a sha256 hex"
+    },
+    {
+      "file": "diag.valid.ahuadiag.json",
+      "schema": "ahuadiag",
+      "expect": "valid",
+      "note": "hint, verified patch_candidate, privileged_action"
+    },
+    {
+      "file": "diag.valid-empty.ahuadiag.json",
+      "schema": "ahuadiag",
+      "expect": "valid",
+      "note": "no findings"
+    },
+    {
+      "file": "diag.invalid-unverified-fix.ahuadiag.json",
+      "schema": "ahuadiag",
+      "expect": "invalid",
+      "note": "a patch_candidate must be verified first"
+    },
+    {
+      "file": "diag.invalid-lowercase-code.ahuadiag.json",
+      "schema": "ahuadiag",
+      "expect": "invalid",
+      "note": "codes are E_UPPER_SNAKE"
+    },
+    {
+      "file": "diag.invalid-hint-with-patch.ahuadiag.json",
+      "schema": "ahuadiag",
+      "expect": "invalid",
+      "note": "a hint carries no patch"
+    },
+    {
+      "file": "context.valid.ahuacontext.json",
+      "schema": "ahuacontext",
+      "expect": "valid",
+      "note": "complete closure, ledger view at a checkpoint"
+    },
+    {
+      "file": "context.valid-incomplete-closure.ahuacontext.json",
+      "schema": "ahuacontext",
+      "expect": "valid",
+      "note": "schema-valid, but editing is forbidden by rule"
+    },
+    {
+      "file": "context.invalid-ledger-state-copied-to-node.ahuacontext.json",
+      "schema": "ahuacontext",
+      "expect": "invalid",
+      "note": "ledger state must never be copied into nodes"
+    },
+    {
+      "file": "context.invalid-unknown-field.ahuacontext.json",
+      "schema": "ahuacontext",
+      "expect": "invalid",
+      "note": "unknown fields fail closed"
+    }
+  ]
+}

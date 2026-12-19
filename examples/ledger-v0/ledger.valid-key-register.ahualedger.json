@@ -1,0 +1,30 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 50,
+  "prev_hash": "205f21642d2b3fad4b79a1fd6b2553b1a837e26198dc6b672b080f25222d8a94",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T232",
+  "kind": "key_event",
+  "payload": {
+    "action": "register",
+    "key_fingerprint": "4a342ba2f3ba34f4d7ae9a66914cac63702b871601d190f9fcb63d460749b18e",
+    "subject_kind": "seat",
+    "subject_id": "zcode-next-coding-coder",
+    "role": "Verifier",
+    "effective_at": 1797672600000,
+    "timestamp": 1797672600000,
+    "nonce": "09090909090909090909090909090909",
+    "registrar_key_fingerprint": "1c970e8c4cd86bb9d5dea63b1296d3675fb254f8edecd36f34f04f3a93858d52"
+  },
+  "payload_digest": "6de0af0cd36118b089feaea8d4176f868bef1d4461fd29d1aec8ae61d1a83814",
+  "record_digest": "0f457fc3435c15872eff170ac2ca7bb1ed8725c99340441c821823a78833f282",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "1c970e8c4cd86bb9d5dea63b1296d3675fb254f8edecd36f34f04f3a93858d52",
+      "signer_kind": "registry",
+      "signer_id": "key-registry",
+      "value": "UIVmJ51wJun08StNCvcaWi/3QnqkXn5EMssXptmzp4TmdAFrRAJxFvMWmFWKI6QDigh+Nz0NV95dA6IIQPL7BQ=="
+    }
+  ],
+  "entry_hash": "ec8f7bbbf7877b6d238ca921712182f7b7d5d2aa8eddba65640f83aa46f93a09"
+}

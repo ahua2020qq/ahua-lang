@@ -1,0 +1,32 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 51,
+  "prev_hash": "325f19d5a33cab470288964cf48271cc968011b73155950329ed795eed5efdf7",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T233",
+  "kind": "key_event",
+  "payload": {
+    "action": "revoke",
+    "key_fingerprint": "c5fb31f07313d2891b20c491e8c4c29bf4fcb03f19aab563e6392235fcd9ea59",
+    "subject_kind": "seat",
+    "subject_id": "cubex",
+    "role": "Verifier",
+    "effective_at": 1797672600000,
+    "timestamp": 1797672600000,
+    "nonce": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "registrar_key_fingerprint": "1c970e8c4cd86bb9d5dea63b1296d3675fb254f8edecd36f34f04f3a93858d52",
+    "reason": "the key appeared in a pasted log",
+    "reason_code": "compromise"
+  },
+  "payload_digest": "0d473157011939b45f9904d75ef7cddce0c65a7f781896c88ed2e562533ecd28",
+  "record_digest": "6af726be15137db1364dc442c5f6b479f1ef5938281b2e0e42667408dac005fd",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "1c970e8c4cd86bb9d5dea63b1296d3675fb254f8edecd36f34f04f3a93858d52",
+      "signer_kind": "registry",
+      "signer_id": "key-registry",
+      "value": "b3RLOwgAZmIctEYEL1QQsbKVuun2btvQXe7FMqKWZBo2XODC175MyOg6CKeBaUx3mh8AiXgXQe2GTuSSs2aGCQ=="
+    }
+  ],
+  "entry_hash": "219a4a33a0a17d6ca990f814305dcd610d160ea490de4036df76671cc30c9749"
+}

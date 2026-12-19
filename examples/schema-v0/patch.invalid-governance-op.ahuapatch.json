@@ -1,0 +1,26 @@
+{
+  "ahua_patch": "0.2",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T220",
+  "base": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+  "proposer": {
+    "actor": "600c409807a615f174549ddb8d4319d00d16c44b1f715557e3a9085a8d569f25",
+    "role": "Builder"
+  },
+  "context_slice": {
+    "slice_digest": "03fdb065d956f3fb9ccd85da1b15398f00a9958b715145ebf916dd91fd7b6361",
+    "closure_complete": true
+  },
+  "ops": [
+    {
+      "op": "attach_evidence",
+      "node": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "evidence": "E0",
+      "effects": [
+        "note"
+      ],
+      "requires_roles": [
+        "Builder"
+      ]
+    }
+  ]
+}

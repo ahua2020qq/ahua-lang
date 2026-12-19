@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ledger-view:v0",
+  "title": "Ahua ledger view, schema v0",
+  "description": "A ledger view: what ahuad exports from the signed ledger for ahuav's merge gate, or what the conformance harness declares as a fixture view. One JSON document, never JSONL. docs/ledger-view-spec.md is normative; this file fixes the field shapes; docs/ledger-view-field-conventions.md fixes what travels where. A view is a projection, not the ledger: ahuav trusts an export view only after the attestation verifies and checkpoint_hash chains back to a verified checkpoint, and accepts a fixture view only in explicit fixture mode. A view never carries the path or hash of a manifest that covers it, nor an execution count: that binding lives in the harness run record, outside every file the MANIFEST covers ($defs/fixture_run_record), because a file cannot contain the hash of a manifest that hashes that file. Only evidence entries take part in gating; execution, candidate and case-note entries are display. Schema-valid does not mean bound or fresh: view_digest recomputation, signature and registry checks, inclusion, and comparison with the current target are validator checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["view_format_version", "view_kind", "checkpoint_hash", "entries", "view_digest"],
+  "properties": {
+    "view_format_version": { "const": "0.1" },
+    "view_kind": { "enum": ["export", "fixture"], "description": "export = produced by ahuad and attested. fixture = declared by the conformance harness; accepted only under an explicit fixture mode, with the manifest path, the manifest hash and the run record supplied as invocation arguments." },
+    "checkpoint_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "entry_hash of the checkpoint the view was taken at. The gate is evaluated on this checkpoint." },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "view_digest": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries})). Recomputed by the reader; a mismatch rejects the view." },
+    "attestation": {
+      "description": "Required, and not null, for export. A fixture view may omit it or set it to null: what makes a fixture view acceptable is the reader's explicit fixture mode, never this field.",
+      "anyOf": [
+        { "$ref": "#/$defs/attestation" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "type": "object", "properties": { "view_kind": { "const": "export" } }, "required": ["view_kind"] },
+      "then": { "type": "object", "required": ["attestation"], "properties": { "attestation": { "$ref": "#/$defs/attestation" } } }
+    }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "sha256_nonzero": { "type": "string", "pattern": "^(?!0{64}$)[0-9a-f]{64}$" },
+    "zero": { "const": "0000000000000000000000000000000000000000000000000000000000000000" },
+    "safe_int": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "nonce": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "ulid": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+    "role": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/role" },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "key_fingerprint", "sig"],
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256 fingerprint of the exporting key. It must resolve to a trusted exporter in ahuad's registry." },
+        "sig": { "type": "string", "pattern": "^[0-9a-f]{128}$", "description": "Ed25519 signature, 64 bytes as 128 lowercase hex digits, over the 32 raw bytes of SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))." }
+      }
+    },
+    "signer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key_fingerprint", "signer_kind", "signer_id"],
+      "properties": {
+        "key_fingerprint": { "$ref": "#/$defs/sha256_nonzero" },
+        "signer_kind": { "enum": ["seat", "human", "tool", "witness", "registry"] },
+        "signer_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "A claim until matched against the key registry." },
+        "role": { "$ref": "#/$defs/role" }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "signer_kind": { "const": "seat" } }, "required": ["signer_kind"] },
+          "then": { "type": "object", "required": ["role"] }
+        }
+      ],
+      "description": "Who signed the ledger record this entry projects. One of them must carry the producer key."
+    },
+    "inclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint_hash", "seq"],
+      "properties": {
+        "checkpoint_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "The checkpoint that covers the record." },
+        "seq": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "Position of the record in the chain. Must not be after the checkpoint's head." }
+      },
+      "description": "Where the record sits in the signed chain. Never a bare string."
+    },
+    "evidence_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Projection of one evidence record. Every binding field is required: a missing field means unbound, and unbound evidence satisfies nothing. There is no generic target: subject_semantic_hash is the binding, target_node_id is for display and indexing only.",
+      "required": ["kind", "id", "record_digest", "obligation_id", "subject_semantic_hash", "contract_hash", "interface_closure_hash", "test_suite_hash", "dataset_hash", "environment_components", "tool_versions", "result", "raw_log_blob_hash", "artifact_blob_hash", "timestamp", "nonce", "schema_version", "level", "producer_key_fingerprint", "producer_role", "producer_seat", "state", "inclusion", "signatures"],
+      "properties": {
+        "kind": { "const": "evidence" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "record_digest": { "$ref": "#/$defs/sha256_nonzero", "description": "Digest of the ledger record. Reuse across tasks, obligations or rounds is a replay." },
+        "obligation_id": { "$ref": "#/$defs/ulid" },
+        "subject_semantic_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "semantic_hash of the target the evidence was produced on. Compared with the target's current semantic hash by the reader." },
+        "contract_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "interface_closure_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "test_suite_hash": { "$ref": "#/$defs/sha256", "description": "64 zeros only for E0 and E2." },
+        "dataset_hash": { "$ref": "#/$defs/sha256", "description": "64 zeros only for E0 and E2, or when the obligation references no dataset." },
+        "environment_components": { "$ref": "#/$defs/sha256_nonzero" },
+        "tool_versions": { "$ref": "#/$defs/sha256_nonzero" },
+        "result": { "enum": ["pass", "fail", "error"] },
+        "raw_log_blob_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "artifact_blob_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "timestamp": { "$ref": "#/$defs/safe_int" },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "schema_version": { "const": "0.2" },
+        "level": { "enum": ["E0", "E1", "E2"] },
+        "producer_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero" },
+        "producer_role": { "$ref": "#/$defs/role" },
+        "producer_seat": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "state": { "enum": ["valid", "revoked", "superseded"], "description": "At the view's checkpoint. Revoked and superseded are recorded separately; waived is not a state of evidence." },
+        "inclusion": { "$ref": "#/$defs/inclusion" },
+        "signatures": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/signer" } },
+        "target_node_id": { "$ref": "#/$defs/ulid", "description": "Display and indexing only. Never part of the binding." },
+        "claimed_independent": { "type": "boolean", "description": "Self-reported. Independence is derived from keys, seats and the runner trust domain; this field proves nothing." },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Provenance of the work being judged. Present only together with seed, prompt_hash, context_slice_digest and provenance_attainment." },
+        "seed": { "$ref": "#/$defs/safe_int" },
+        "prompt_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "context_slice_digest": { "$ref": "#/$defs/sha256_nonzero" },
+        "provenance_attainment": { "enum": ["attested", "self_reported"] },
+        "model_family_attainment": { "enum": ["attested", "self_reported", "unknown"] }
+      },
+      "dependentRequired": {
+        "model": ["seed", "prompt_hash", "context_slice_digest", "provenance_attainment"],
+        "seed": ["model", "prompt_hash", "context_slice_digest", "provenance_attainment"],
+        "prompt_hash": ["model", "seed", "context_slice_digest", "provenance_attainment"],
+        "context_slice_digest": ["model", "seed", "prompt_hash", "provenance_attainment"],
+        "provenance_attainment": ["model", "seed", "prompt_hash", "context_slice_digest"]
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "level": { "const": "E0" } }, "required": ["level"] },
+          "then": { "type": "object", "properties": { "test_suite_hash": { "$ref": "#/$defs/zero" }, "dataset_hash": { "$ref": "#/$defs/zero" } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "level": { "const": "E1" } }, "required": ["level"] },
+          "then": { "type": "object", "properties": { "test_suite_hash": { "$ref": "#/$defs/sha256_nonzero" }, "producer_role": { "enum": ["Tester", "Verifier"] } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "level": { "const": "E2" } }, "required": ["level"] },
+          "then": {
+            "type": "object",
+            "required": ["model", "seed", "prompt_hash", "context_slice_digest", "provenance_attainment", "model_family_attainment"],
+            "properties": { "test_suite_hash": { "$ref": "#/$defs/zero" }, "dataset_hash": { "$ref": "#/$defs/zero" }, "producer_role": { "enum": ["Critic", "Verifier", "Warden"] } }
+          }
+        }
+      ]
+    },
+    "execution_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "const": "execution" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "result": { "enum": ["pass", "fail", "error"] },
+        "claimed_independent": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 2000 }
+      },
+      "description": "Display only. Never satisfies an obligation."
+    },
+    "candidate_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "const": "candidate" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "false_alarm": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "description": "Display only. A view never says which candidate was selected: selection is a ledger event."
+    },
+    "case_note_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "case"],
+      "properties": {
+        "kind": { "const": "case-note" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "case": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "note": { "type": "string", "maxLength": 2000 }
+      },
+      "description": "Display only. Carries the case id of a fixture."
+    },
+    "entry": {
+      "oneOf": [
+        { "$ref": "#/$defs/evidence_entry" },
+        { "$ref": "#/$defs/execution_entry" },
+        { "$ref": "#/$defs/candidate_entry" },
+        { "$ref": "#/$defs/case_note_entry" }
+      ]
+    },
+    "fixture_run_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One line of the harness execution log (docs/ledger-view-field-conventions.md section 2). It is not part of a ledger view: it is written outside every file a MANIFEST covers, appended per run and never overwritten. Under --fixture-mode ahuav reads it and checks the chain: the manifest file hashes to manifest_sha256; the manifest lists view_path with view_sha256; the view says view_kind fixture and its view_digest recomputes. Referenced as urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record.",
+      "required": ["execution_id", "mode", "view_path", "view_sha256", "manifest_path", "manifest_sha256", "invocation", "started_at", "exit_code", "result"],
+      "properties": {
+        "execution_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "const": "fixture" },
+        "view_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "view_sha256": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256 of the ledger view file as run." },
+        "manifest_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "manifest_sha256": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256 of the manifest file as run." },
+        "invocation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["argv"],
+          "properties": { "argv": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+        },
+        "started_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$", "description": "RFC 3339." },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "result": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "runId": "synthetic-selftest-negative",
+  "at": "2026-12-19T09:56:04.139Z",
+  "node": "v24.14.1",
+  "caliber": "preregistration v0.5 §1/§2 + run.schema.json(urn:ahua:schema:bench-run:v0)",
+  "B": 1000,
+  "seed": 20261219,
+  "synthetic": true,
+  "anomalies": [
+    {
+      "arm": "ahua",
+      "task": "t03_negative_fixture",
+      "model": "m1",
+      "repeat": 1,
+      "cluster": "refactor",
+      "status": "record_rejected",
+      "detail": "tokens.output 必须是非负整数（禁用浮点）；tokens.total 必须是非负整数（禁用浮点）"
+    },
+    {
+      "arm": "baseline",
+      "task": "t03_negative_fixture",
+      "model": "m1",
+      "repeat": 1,
+      "cluster": "refactor",
+      "status": "driver_error",
+      "detail": "records 内无 {\"arm\":\"baseline\",\"task\":\"T1\",\"model\":\"m1\",\"repeat\":1}"
+    }
+  ],
+  "anomalies_total": 2,
+  "canonical": {
+    "run_records": 0,
+    "attempts_with_terminal_event": 2,
+    "excluded_records": 0,
+    "excluded_detail": [],
+    "duplicate_records": 0,
+    "attempts_without_usable_record": 2,
+    "record_rejected_in_ledger": 2,
+    "invalid_or_unusable_records": 0,
+    "id_mismatch": 0,
+    "note": "A2/A3/次要 1 轮修复率全部只读 record.outcome / record.tokens；非法记录计 0 分并入异常，不静默丢弃。"
+  },
+  "coverage": {
+    "expected_units": 2,
+    "attempts_with_terminal_event": 2,
+    "canonical_records": 0,
+    "records_missing": 0,
+    "extra_attempts": 0,
+    "note": "records_missing>0＝这些 attempt 没有一手记录，按缺口报告，绝不当作通过（不可评≠通过）。"
+  },
+  "cell_detail": {
+    "ahua": [
+      {
+        "model": "m1",
+        "task": "t03_negative_fixture",
+        "cluster": "refactor",
+        "attempts": 1,
+        "first_rate": 0,
+        "repair3_rate": 0,
+        "repair_rounds": [
+          null
+        ],
+        "one_repair_eligible": 0,
+        "one_repair_hit": 0
+      }
+    ],
+    "baseline": [
+      {
+        "model": "m1",
+        "task": "t03_negative_fixture",
+        "cluster": "refactor",
+        "attempts": 1,
+        "first_rate": 0,
+        "repair3_rate": 0,
+        "repair_rounds": [
+          null
+        ],
+        "one_repair_eligible": 0,
+        "one_repair_hit": 0
+      }
+    ]
+  },
+  "M1": {
+    "name": "规范自洽（确定性硬门槛）",
+    "example_parse_rate": "NOT_MEASURED",
+    "reference_completeness": "NOT_MEASURED",
+    "reference_detail": null,
+    "state": "NOT_MEASURED",
+    "missing_inputs": [
+      "示例可解析率报告（--parse-report，待 ahuai/验证器落地）",
+      "引用完整率报告（--ref-report）"
+    ],
+    "note": "M1 两个分量都必须为 100%；任一分量无一手报告即 NOT_MEASURED，不得宣称达标。"
+  },
+  "M2_A2": {
+    "name": "一次语义合法率（宏平均）",
+    "macro": 0,
+    "baseline_macro": 0,
+    "per_task": {
+      "t03_negative_fixture": 0
+    },
+    "per_model": {
+      "m1": {
+        "rate": 0,
+        "cluster": {
+          "lo": 0,
+          "hi": 0
+        }
+      }
+    },
+    "ci_macro": {
+      "lo": 0,
+      "hi": 0
+    },
+    "paired_diff_ci": {
+      "lo": 0,
+      "hi": 0
+    },
+    "p_superior": 1,
+    "p_superior_raw": 1,
+    "gates": {
+      "macro_ge_75": {
+        "id": "G1",
+        "label": "宏平均 ≥75%",
+        "value": 0,
+        "state": "FAIL"
+      },
+      "each_model_ge_60": {
+        "id": "G2",
+        "label": "每个模型 ≥60%",
+        "value": {
+          "m1": 0
+        },
+        "state": "FAIL",
+        "note": "m1<60%"
+      },
+      "ge_0_8_baseline": {
+        "id": "G3",
+        "label": "≥ 基线宏平均 ×0.8",
+        "value": null,
+        "state": "PASS"
+      }
+    },
+    "state": "FAIL"
+  },
+  "M3_A3": {
+    "name": "≤3 轮诊断修复成功率",
+    "macro": 0,
+    "baseline_macro": 0,
+    "gain_pp": 0,
+    "per_task": {
+      "t03_negative_fixture": 0
+    },
+    "ci_macro": {
+      "lo": 0,
+      "hi": 0
+    },
+    "paired_diff_ci": {
+      "lo": 0,
+      "hi": 0
+    },
+    "p_gain_ge_15pp": 1,
+    "p_gain_ge_15pp_raw": 1,
+    "secondary_one_repair": {
+      "ahua": {
+        "eligible_attempts": 0,
+        "one_round_repaired": 0,
+        "rate": null,
+        "threshold": 0.6,
+        "state": "NOT_MEASURED",
+        "caliber": "分母=初始一次校验未通过的 attempts（首答合法属 A2，不混入）；分子=恰好 1 轮修复后重校验通过"
+      },
+      "baseline": {
+        "eligible_attempts": 0,
+        "one_round_repaired": 0,
+        "rate": null,
+        "threshold": 0.6,
+        "state": "NOT_MEASURED",
+        "caliber": "分母=初始一次校验未通过的 attempts（首答合法属 A2，不混入）；分子=恰好 1 轮修复后重校验通过"
+      }
+    },
+    "gates": {
+      "abs_ge_80": {
+        "id": "G1",
+        "label": "绝对 ≥80%",
+        "value": 0,
+        "state": "FAIL"
+      },
+      "gain_ge_15pp": {
+        "id": "G2",
+        "label": "较基线 ≥+15pp",
+        "value": 0,
+        "state": "FAIL"
+      }
+    },
+    "state": "FAIL"
+  },
+  "holm": {
+    "alpha": 0.05,
+    "rows": [
+      {
+        "id": "A2 优于基线（配对差值>0）",
+        "p_raw": 1,
+        "p": 1,
+        "threshold": 0.025,
+        "reject_H0": false
+      },
+      {
+        "id": "A3 增益 ≥+15pp",
+        "p_raw": 1,
+        "p": 1,
+        "threshold": 0.05,
+        "reject_H0": false
+      }
+    ],
+    "all_reject": false,
+    "note": "族集合以 §1 L25 为准；A4/M5 不在本件范围。"
+  },
+  "sample_size": {
+    "sigma_t": null,
+    "note": "仅用于锁定 n_tasks，不计入主分析（§1 L9-17）"
+  },
+  "token_ledger": {
+    "attempts": 2,
+    "canonical_records": 0,
+    "attempts_with_incomplete_tokens": 0,
+    "note": "canonical 的 tokens 五项是必填非负整数；缺分项的记录不会成为 canonical 记录，由 run-measure 拒成 record_rejected 计入失败"
+  },
+  "small_sample_warning": "任务数 1 < 5：任务簇 bootstrap 分布退化（可能出现 CI 零宽），此处仅证明管线可算，不构成功效结论（§1 L13-17 的定样在 5 任务试点后另定）",
+  "verdict": {
+    "M1": "NOT_MEASURED",
+    "M2/A2": "FAIL",
+    "M3/A3": "FAIL"
+  }
+}

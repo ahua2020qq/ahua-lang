@@ -1,0 +1,45 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 11,
+  "prev_hash": "bb61787a0dfba7c43b7397cac63bd8f908ee55a83e4bed28b915bd39528d6a78",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T251",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "counterexample",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T208",
+    "from_state": "open",
+    "to_state": "waived_by",
+    "reason": "owner accepted the residual risk for one release",
+    "timestamp": 1797672600000,
+    "nonce": "05050505050505050505050505050505",
+    "actor_key_fingerprint": "7e805c8d7e54c655cad6fa88f7783f84ec948fe235699f3c0936b1bf8d00214b",
+    "actor_role": "Warden",
+    "actor_seat": "kimi",
+    "waiver": {
+      "class": "exception",
+      "expires_at": 1798277400000,
+      "risk_register_digest": "543b2968ad101c14b54cb111d9d9ebcf2afc15a446e13ce817f541f9bcf749b7"
+    }
+  },
+  "payload_digest": "59f366d1b31858a686a191821aa8c67cccd3c94fb55259c78ee29e00c787ca7b",
+  "record_digest": "db20cb5f48c02f010fccaa00ec5b6fe336134388c5b8dcb50482cf9fad61fb12",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "7e805c8d7e54c655cad6fa88f7783f84ec948fe235699f3c0936b1bf8d00214b",
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Warden",
+      "value": "JyJ20Kk/H4ExbZaaLo7J37vDN/RqPdJ1rSbBluXhXpRZ/HZVnzDX+T0jIddzkXEWfRw474fJRCApwYB6TecaCg=="
+    },
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "e461fd90d74f8298d32f83854542a55831174c93d1df67fa8a534887047f407d",
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Verifier",
+      "value": "YpsspNgWamnppABjsXBGlLwOkNbapMA675fFL84CnrIO640ES9X830lKlCbQ2+ymD8W59WdPeO1NS1mw5aCMBw=="
+    }
+  ],
+  "entry_hash": "ee01cee84c1d3ba42998467a7d3c676719ab5b6483abf7d5af5fcca907bd1119"
+}

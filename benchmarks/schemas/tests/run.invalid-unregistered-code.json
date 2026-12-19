@@ -1,0 +1,56 @@
+{
+  "run_id": "01K8Z3Q9V2J5N7X4M6P8R0T201",
+  "arm": "A_ir_ahuav",
+  "task_id": "t00_template",
+  "opportunity_ids": [
+    "o01",
+    "o02"
+  ],
+  "model": {
+    "name": "model-x",
+    "version": "1.0",
+    "family_attainment": "unknown",
+    "seat": "zcode-next-coding-coder"
+  },
+  "seed": 20261219,
+  "temperature": 0.2,
+  "prompt_hash": "38937ef5883753f394beaa685ff59963794c650c2141028ddbb224bd57ed42d0",
+  "context_slice_digest": "03fdb065d956f3fb9ccd85da1b15398f00a9958b715145ebf916dd91fd7b6361",
+  "tokens": {
+    "prompt": 1200,
+    "context": 3400,
+    "output": 510,
+    "retry": 220,
+    "total": 5330
+  },
+  "wall_ms": 41000,
+  "outcome": {
+    "first_pass_semantically_valid": false,
+    "repair_rounds": 2,
+    "repaired": true,
+    "final_valid": true,
+    "gate": {
+      "exit_code": 1,
+      "codes": [
+        "not_a_code"
+      ]
+    },
+    "merge": {
+      "decision": "reject",
+      "expected": "reject"
+    },
+    "timed_out": false,
+    "failed": false,
+    "excluded": false,
+    "exclusion_reason": "none"
+  },
+  "raw_output": {
+    "blob_hash": "54e6289e14c7b0e7ad9acc2dfc4c1e3d027d0eef7f5c4c3fe7c292761d0e06a6",
+    "size": 10
+  },
+  "tool": {
+    "name": "bench-runner",
+    "version": "0.1.0"
+  },
+  "ts": "2026-12-19T17:10:00+08:00"
+}

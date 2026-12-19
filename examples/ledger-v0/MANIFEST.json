@@ -1,0 +1,269 @@
+{
+  "license": "CC0-1.0",
+  "note": "Expected outcomes for ledger record samples (schema/ahualedger.schema.json, TARGET DESIGN: B13/B14 pending). expect is the schema outcome. binding is what the dev validator finds when it recomputes the three digests, checks the signatures against keys.json and re-hashes the blobs: sound or broken. A record can be schema-valid and binding-broken: that is a forged record, and only the binding checks reject it. Key status, checkpoint inclusion, witness coverage and freshness are not checked here.",
+  "samples": [
+    {
+      "file": "ledger.valid-e0.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "E0: mechanical check, no suite or dataset bound",
+      "blobs": {
+        "environment_components": "manifest.environment.sample.json",
+        "tool_versions": "manifest.tools.sample.json"
+      }
+    },
+    {
+      "file": "ledger.valid-e1.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "E1: real test suite, Tester producer, self-reported provenance kept as reference",
+      "blobs": {
+        "environment_components": "manifest.environment.sample.json",
+        "tool_versions": "manifest.tools.sample.json"
+      }
+    },
+    {
+      "file": "ledger.valid-e2.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "E2: judgment names its model; never satisfies an obligation",
+      "blobs": {
+        "environment_components": "manifest.environment.sample.json",
+        "tool_versions": "manifest.tools.sample.json"
+      }
+    },
+    {
+      "file": "ledger.valid-transition-waive.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "obligation waived with reason, expiry and risk ledger entry"
+    },
+    {
+      "file": "ledger.valid-transition-exception.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "exception on the non-auto-waivable list: two human keys, the registry tells boss from Warden"
+    },
+    {
+      "file": "ledger.valid-transition-reject.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "change rejected; may return to PROPOSED with a new proposal"
+    },
+    {
+      "file": "ledger.valid-checkpoint.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "signed checkpoint over the first 40 entries; the merge gate is evaluated here"
+    },
+    {
+      "file": "ledger.valid-witness.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "a second trust domain confirms the checkpoint"
+    },
+    {
+      "file": "ledger.valid-key-register.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "one seat, one key: registration by the registry signer"
+    },
+    {
+      "file": "ledger.valid-key-revoke.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "sound",
+      "note": "a revocation stays on the chain with its reason code; compromise revokes the evidence that carries the key"
+    },
+    {
+      "file": "ledger.forged-moved-seq.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "the signed E1 line moved from seq 2 to seq 3, digests recomputed, signatures carried over"
+    },
+    {
+      "file": "ledger.forged-moved-prev-hash.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "the signed E1 line placed after another predecessor, digests recomputed, signatures carried over"
+    },
+    {
+      "file": "ledger.forged-moved-id.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "the signed E1 line under another record id, digests recomputed, signatures carried over"
+    },
+    {
+      "file": "ledger.forged-swapped-payload.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "the E2 signatures presented over the E1 payload"
+    },
+    {
+      "file": "ledger.forged-tampered-signature.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "one character of a signature changed"
+    },
+    {
+      "file": "ledger.forged-stale-record-digest.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "seq edited without recomputing record_digest"
+    },
+    {
+      "file": "ledger.forged-stale-payload-digest.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "valid",
+      "binding": "broken",
+      "note": "result edited without recomputing payload_digest"
+    },
+    {
+      "file": "ledger.invalid-float-timestamp.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "no bare floats anywhere in a record"
+    },
+    {
+      "file": "ledger.invalid-fact-field.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "state is derived from ledger events; a record cannot carry it as a field"
+    },
+    {
+      "file": "ledger.invalid-e1-zero-suite.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "E1 must bind a real test suite"
+    },
+    {
+      "file": "ledger.invalid-e1-author.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "the author cannot produce the E1 evidence"
+    },
+    {
+      "file": "ledger.invalid-e2-no-provenance.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "E2 must name the model that judged"
+    },
+    {
+      "file": "ledger.invalid-provenance-partial.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "provenance fields come all together, with their attainment"
+    },
+    {
+      "file": "ledger.invalid-missing-record-digest.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "a record written before the signature binding: no record_digest"
+    },
+    {
+      "file": "ledger.invalid-zero-record-digest.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "64 zeros cannot stand for a record digest"
+    },
+    {
+      "file": "ledger.invalid-waiver-missing.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "waiving needs reason, expiry and a risk ledger entry"
+    },
+    {
+      "file": "ledger.invalid-exception-one-signature.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "an exception needs the boss and a human Warden"
+    },
+    {
+      "file": "ledger.invalid-exception-no-human.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "two seats are not the boss and a human Warden"
+    },
+    {
+      "file": "ledger.invalid-cross-subject-state.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "an obligation has no MERGED state"
+    },
+    {
+      "file": "ledger.invalid-genesis-prev.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "the first line has no predecessor"
+    },
+    {
+      "file": "ledger.invalid-signature-length.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "an Ed25519 signature is 64 bytes"
+    },
+    {
+      "file": "ledger.invalid-seat-without-role.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "a seat signature states its ledger role"
+    },
+    {
+      "file": "ledger.invalid-checkpoint-zero-head.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "a checkpoint names a real chain head"
+    },
+    {
+      "file": "ledger.invalid-kind-mismatch.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "the payload must match the kind: a checkpoint cannot carry an evidence payload"
+    },
+    {
+      "file": "ledger.invalid-rotate-without-replaces.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "a rotation names the key it replaces"
+    },
+    {
+      "file": "ledger.invalid-revoke-without-reason-code.ahualedger.json",
+      "schema": "ahualedger",
+      "expect": "invalid",
+      "note": "a revocation says why with a reason code, so compromise can be told from rotation"
+    },
+    {
+      "file": "manifest.invalid-nested.json",
+      "schema": "urn:ahua:schema:ahualedger:v0#/$defs/flat_manifest",
+      "expect": "invalid",
+      "note": "a manifest is flat: values are strings or integers"
+    },
+    {
+      "file": "manifest.environment.sample.json",
+      "schema": "urn:ahua:schema:ahualedger:v0#/$defs/flat_manifest",
+      "expect": "valid",
+      "note": "the environment manifest the evidence records bind by digest"
+    },
+    {
+      "file": "manifest.tools.sample.json",
+      "schema": "urn:ahua:schema:ahualedger:v0#/$defs/flat_manifest",
+      "expect": "valid",
+      "note": "the tool manifest the evidence records bind by digest"
+    }
+  ]
+}

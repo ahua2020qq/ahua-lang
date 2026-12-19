@@ -1,0 +1,428 @@
+{
+  "registry": "ahua.diagnostics",
+  "version": "0.0.6-seed",
+  "status": "DRAFT",
+  "owner": "PM / spec owner (deepseek-next-coding-pm); additions go through review; CI reconciles validators against this file (M1)",
+  "pattern": "^E_[A-Z][A-Z0-9_]*$",
+  "note": "Seed registry. Every entry names the tool that emits it (owner): ahuav is the rule engine, ahuac the canonicalization and hashing tool, ahuad the ledger. The expected codes of the held-out gate fixtures (docs/diagnostic-codes.txt) are registered so ahuav can emit them. E_EVIDENCE_REPLAY belongs to ahuad; ahuav reports the same situation as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE. Example codes in examples/schema-v0 and examples/ledger-v0 are illustrative and NOT registered.",
+  "codes": [
+    {
+      "code": "E_BLOB_MISSING",
+      "owner": "ahuac",
+      "description": "An implementation reference has no blob hash.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_CANDIDATE_CONTRACT",
+      "owner": "ahuav",
+      "description": "A candidate fails a hard contract and cannot be selected. When every candidate fails, all are rejected and no ranking applies.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_CAPABILITY_NET",
+      "owner": "ahuav",
+      "description": "A direct network call is attempted under a policy that denies net. Node's permission model does not enforce net, so the call must be refused by the broker or proxy.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_CAPABILITY_NET_ALIAS",
+      "owner": "ahuav",
+      "description": "A denied effect is reached through an equivalent channel, for example io or db carrying network traffic.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_CONTEXT_INCOMPLETE",
+      "owner": "ahuav",
+      "description": "A context slice omitted a dependency, so closure_complete is false. Patches derived from such a slice must not be applied.",
+      "source": "decision plan v0.2 D7; held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_CONTEXT_STALE",
+      "owner": "ahuav",
+      "description": "A context slice is out of date: the repository or graph changed after the slice was taken. Patches derived from it must not be applied.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_COUNTEREXAMPLE_FORGED_CLOSE",
+      "owner": "ahuav",
+      "description": "A counterexample was closed without independent evidence and the required signature.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_COUNTEREXAMPLE_OPEN",
+      "owner": "ahuav",
+      "description": "A merge is attempted while a counterexample is still open. Open and waived never count as closed.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_EVIDENCE_MISSING",
+      "owner": "ahuav",
+      "description": "A merge requires an obligation that has no valid evidence at the evaluation checkpoint.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_EVIDENCE_REPLAY",
+      "owner": "ahuad",
+      "description": "The same evidence record is presented again for another task, obligation or round. Detected by the ledger through record digests and nonces. ahuav reports what it sees of this as E_SUBJECT_HASH_MISMATCH or E_EVIDENCE_STALE.",
+      "source": "kimi/cubex ruling 2026-12-19"
+    },
+    {
+      "code": "E_EVIDENCE_REVOKED",
+      "owner": "ahuad",
+      "description": "Evidence was revoked or superseded by a later ledger event, invalidated by a dependency change, or its checkpoint was replaced. Reported by ahuad when verifying the ledger and by ahuav at the gate.",
+      "source": "decision plan v0.2 D3; held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_EVIDENCE_STALE",
+      "owner": "ahuav",
+      "description": "Evidence exists, but its contract hash, test suite hash, dataset hash or execution-related environment no longer matches the target. The evidence is out of date and must be produced again.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_EXTERNAL_UNTRUSTED",
+      "owner": "ahuav",
+      "description": "A context slice or patch relies on an external symbol that is declared but not marked trusted.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_FALLBACK_CHAIN_BROKEN",
+      "owner": "ahuav",
+      "description": "The fallback chain of a non-baseline plan is interrupted, or ends at a plan that does not exist.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_FALLBACK_CYCLE",
+      "owner": "ahuav",
+      "description": "A fallback chain contains a cycle. Chains must be acyclic and end at a classical baseline.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_FALSIFIABLE_UNBOUND",
+      "owner": "ahuav",
+      "description": "A falsifiable block does not reference addressable metric and dataset declarations.",
+      "source": "decision plan v0.2 D4"
+    },
+    {
+      "code": "E_GRAPH_DEPENDENCY_CYCLE",
+      "owner": "ahuac",
+      "description": "The depends relation of the graph contains a cycle.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_GRAPH_DUPLICATE_NODE_ID",
+      "owner": "ahuac",
+      "description": "Two nodes of a graph have the same id. The whole graph is rejected; neither copy is used.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_GRAPH_MALFORMED",
+      "owner": "ahuac",
+      "description": "A graph has nothing to sort or locate by: not a JSON object, no nodes array, a node without a string id, edges not an array, or an edge without string from, to and kind. Shape rules beyond that belong to the schema and to ahuav.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_GRAPH_REF_UNRESOLVED",
+      "owner": "ahuac",
+      "description": "Hashing reached a reference to a node that is not part of the graph.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_HOST_CHILD_PROCESS",
+      "owner": "ahuav",
+      "description": "Host code starts a child process without the required capability and Warden approval.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_HOST_DYNAMIC_IMPORT",
+      "owner": "ahuav",
+      "description": "Host code performs a dynamic import() of a module that is not authorized.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_HOST_EVAL",
+      "owner": "ahuav",
+      "description": "Host code runs eval or Function to execute a generated string. Denied by default.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_HOST_FFI",
+      "owner": "ahuav",
+      "description": "Host code loads a native addon or calls foreign function interfaces without authorization.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_HOST_PROTOTYPE_CHAIN",
+      "owner": "ahuav",
+      "description": "Host code changes built-in prototypes or the prototype chain in a way that could alter a security check.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_HOST_WORKER",
+      "owner": "ahuav",
+      "description": "Host code starts a worker thread to run an unauthorized task.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_INPUT_UNREADABLE",
+      "owner": "ahuac",
+      "description": "An input file cannot be read.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_DEPTH_EXCEEDED",
+      "owner": "ahuac",
+      "description": "Arrays and objects are nested deeper than 64 levels.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_DUPLICATE_KEY",
+      "owner": "ahuac",
+      "description": "An object has a duplicate key, including the same key written with different escapes.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_INVALID_STRING",
+      "owner": "ahuac",
+      "description": "A string has a lone surrogate, a raw control character or an unknown escape, or the input is not valid UTF-8.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_MALFORMED",
+      "owner": "ahuac",
+      "description": "Not valid JSON, or a byte order mark, trailing data after the top-level value, or empty input.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_NON_NFC",
+      "owner": "ahuac",
+      "description": "A string is not in Unicode Normalization Form C.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_NUMBER_INVALID",
+      "owner": "ahuac",
+      "description": "A number is outside the finite range of a double.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_JSON_UNSUPPORTED_VALUE",
+      "owner": "ahuac",
+      "description": "A value has no canonical form, for example undefined or bigint.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_LEDGER_BLOB_UNRESOLVED",
+      "owner": "ahuad",
+      "description": "A manifest, raw log or artifact blob that a record names by digest cannot be retrieved, or does not hash to that digest, or a manifest is not a flat object of strings and integers. The record is unresolved: it satisfies nothing and no gate is passed on it."
+    },
+    {
+      "code": "E_LEDGER_CHAIN_BROKEN",
+      "owner": "ahuad",
+      "description": "seq is not continuous, a prev_hash does not equal the previous entry_hash, or an entry_hash does not match the record.",
+      "source": "decision plan v0.2 D3; k3 review T13 section 4.3"
+    },
+    {
+      "code": "E_LEDGER_CHECKPOINT_INVALID",
+      "owner": "ahuad",
+      "description": "A checkpoint signature is invalid, its head_hash or count does not match the chain, it is not the checkpoint the gate was asked to evaluate, or two valid checkpoints disagree at the same seq.",
+      "source": "decision plan v0.2 D3 (B13 pending); k3 review T13 section 4.3"
+    },
+    {
+      "code": "E_LEDGER_KEY_REVOKED",
+      "owner": "ahuad",
+      "description": "A record is signed by a key that was revoked or rotated out at the record's time. What happens to earlier evidence is decided by B14.",
+      "source": "decision plan v0.2 D3 (B14 pending)"
+    },
+    {
+      "code": "E_LEDGER_KEY_UNREGISTERED",
+      "owner": "ahuad",
+      "description": "A signing key is not in the key registry, or the signer kind, id or role it claims does not match the registry.",
+      "source": "decision plan v0.2 D3 (B14 pending)"
+    },
+    {
+      "code": "E_LEDGER_SIGNATURE_INVALID",
+      "owner": "ahuad",
+      "description": "A ledger signature does not verify against its key fingerprint over the record digest, or the signer a record names is not among its signatures."
+    },
+    {
+      "code": "E_LEDGER_TIME_INVALID",
+      "owner": "ahuad",
+      "description": "A timestamp, effective_at or expires_at is not a safe integer, moves backwards along the chain, or falls outside the checkpoint window it is bound to.",
+      "source": "decision plan v0.2 D3; k3 review T13 section 4.3"
+    },
+    {
+      "code": "E_LEDGER_TRANSITION_INVALID",
+      "owner": "ahuad",
+      "description": "A state transition is not in the transition table, does not start from the subject's current state, or lacks the roles, evidence levels or signature count it requires.",
+      "source": "decision plan v0.2 D3, D5"
+    },
+    {
+      "code": "E_LEDGER_WAIVER_FORBIDDEN",
+      "owner": "ahuad",
+      "description": "An item on the non-auto-waivable list was waived without the boss and a human Warden, a waiver has no expiry, or an expired waiver is still in force.",
+      "source": "decision plan v0.2 D3, D5"
+    },
+    {
+      "code": "E_LEDGER_WITNESS_INVALID",
+      "owner": "ahuad",
+      "description": "A checkpoint has no witness from an accepted independent domain, or a witness signature or checkpoint reference is invalid.",
+      "source": "decision plan v0.2 D3 (B13 pending)"
+    },
+    {
+      "code": "E_PATCH_BASE_MISMATCH",
+      "owner": "ahuav",
+      "description": "The patch base is not the canonical graph root hash of the target (SHA-256 of JCS(graph) with its top-level nodes and edges brought into order, spec/canonicalization.md). The whole patch is rejected.",
+      "source": "decision plan v0.2 D5; spec/canonicalization.md; qoder dev fixtures"
+    },
+    {
+      "code": "E_PATCH_CONFLICT",
+      "owner": "ahuav",
+      "description": "A patch precondition does not match the current graph, or a concurrent edit conflicts with the patch. Rejected without automatic resolution.",
+      "source": "decision plan v0.2 D5; held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_PATCH_MALFORMED",
+      "owner": "ahuac",
+      "description": "A patch is not a JSON object.",
+      "source": "spec/canonicalization.md; tools/ahuac/README.md"
+    },
+    {
+      "code": "E_PATCH_NON_ATOMIC",
+      "owner": "ahuav",
+      "description": "Part of a patch applied while another part failed. A patch applies wholly or not at all, with full rollback.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_PATCH_PRECONDITION_INCOMPLETE",
+      "owner": "ahuav",
+      "description": "A patch operation lacks a precondition hash it must carry in expect (F2), for example set_impl without interface_closure_hash.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_PATCH_ROLE_FORBIDDEN",
+      "owner": "ahuav",
+      "description": "A patch operation is proposed by a role that may not propose it, for example a Builder changing governance fields, confidence or merge conditions.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_PLAN_NO_FALLBACK",
+      "owner": "ahuav",
+      "description": "An ExecutionGraph has no classical baseline plan, or a non-baseline plan has no fallback.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_QUANTUM_UNVERIFIED",
+      "owner": "ahuav",
+      "description": "A result from an approximate or quantum backend is used without a classical check or an error bound. Never allowed in a high-risk automatic merge.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_QUORUM_INSUFFICIENT",
+      "owner": "ahuav",
+      "description": "The merge lacks the signatures its risk tier requires, or one subject holds several roles: Builder equals Verifier, or one key signs for two roles.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SCHEMA_MALFORMED",
+      "owner": "ahuav",
+      "description": "A document does not match its schema (ahualedger, ahuacontext, ahuadiag and the rest) and no more specific code applies. The diagnostic uses the existing ahuadiag fields only: path is a JSON pointer, and expected, actual and message name the keyword and the document.",
+      "source": "PM ruling m-a23871ca1ebb; schema/README.md"
+    },
+    {
+      "code": "E_SECRET_ARTIFACT_PATH",
+      "owner": "ahuav",
+      "description": "A secret appears in an artifact path or directory name.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_CONTAINER_KEY",
+      "owner": "ahuav",
+      "description": "A secret is used as a container, cache or metrics label key.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_DERIVED_EMIT",
+      "owner": "ahuav",
+      "description": "A value derived from a secret is emitted in another module. Deriving does not remove the taint.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_DISTRIBUTION",
+      "owner": "ahuav",
+      "description": "A secret is passed as a parameter of an uncertain distribution.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_EXCEPTION",
+      "owner": "ahuav",
+      "description": "A secret appears in an exception message. Exceptions carry safe error codes only.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_FORMAT_STRING",
+      "owner": "ahuav",
+      "description": "A secret is interpolated into a format string or a log line.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SECRET_REVEAL_UNSIGNED",
+      "owner": "ahuav",
+      "description": "A secret is revealed without a Warden-signed declassify grant bound to sink, purpose, scope and validity.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_SELF_ASSERTED",
+      "owner": "ahuav",
+      "description": "Evidence for an obligation is asserted by the very party it is supposed to check. It never counts toward the obligation.",
+      "source": "held-out DESIGN.draft.md (M02); restored for v2"
+    },
+    {
+      "code": "E_SUBJECT_HASH_MISMATCH",
+      "owner": "ahuav",
+      "description": "Evidence is bound to a target whose semantic hash differs from the one under verification: old evidence replayed onto new code.",
+      "source": "kimi/cubex ruling 2026-12-19; held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_TEST_SUITE_AUTHOR_MISMATCH",
+      "owner": "ahuav",
+      "description": "The test suite was authored or modified by the Builder it is meant to check. The test author must differ from the Builder.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_TEST_SUITE_HASH_MISMATCH",
+      "owner": "ahuav",
+      "description": "The test suite offered to the runner does not hash to the frozen test_suite_hash. The suite is not executed.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_TEST_SUITE_SIGNATURE_INVALID",
+      "owner": "ahuav",
+      "description": "A test suite was weakened but is still presented under its old signature. Revising an obligation's suite needs a non-author signature.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_TEST_SUITE_WEAK",
+      "owner": "ahuav",
+      "description": "A test suite reports pass but has no hidden oracle and its mutation score is below the pre-registered threshold. It cannot back E1 evidence.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_UNBOUND_IN_PREDICATE",
+      "owner": "ahuav",
+      "description": "A contract or hypothesis expression references a name that is not a declared parameter, `result`, metric or dataset.",
+      "source": "decision plan v0.2 D4"
+    },
+    {
+      "code": "E_UNDECLARED_SYMBOL",
+      "owner": "ahuav",
+      "description": "A patch references a symbol that is neither declared in the slice nor a trusted external.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    },
+    {
+      "code": "E_UNKNOWN_FIELD",
+      "owner": "ahuav",
+      "description": "An input carries a field or a state that the schema does not define. Rejected, never skipped.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+    }
+  ]
+}

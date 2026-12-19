@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ahuadiag:v0",
+  "title": "Ahua structured diagnostics, schema v0",
+  "description": "Tool output consumed by LLM agents and humans. Every diagnostic has a registered code (E_*, registry owned by the repository), a stable node id and a JSON pointer path instead of line numbers, and exactly one kind: hint, patch_candidate or privileged_action. A patch_candidate must carry a patch_template that the tool has already verified on the same base, same policy and complete dependency graph (verified_on); otherwise the tool may only emit hint. Missing evidence can only be requested through privileged_action (run_obligation / request_evidence), never fixed by a patch. An empty diagnostics array means no findings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ahua_diag", "tool", "base", "diagnostics"],
+  "properties": {
+    "ahua_diag": { "const": "0.2" },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ident" },
+        "version": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/semver" }
+      }
+    },
+    "base": { "oneOf": [{ "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" }, { "type": "null" }], "description": "Canonical graph root hash the diagnostics were computed on; null only when the input could not be canonicalized." },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+
+  "$defs": {
+    "maybe_text": { "oneOf": [{ "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text" }, { "type": "null" }] },
+    "patch_ref": { "$ref": "urn:ahua:schema:ahuapatch:v0" },
+
+    "privileged_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "target", "requires_roles"],
+      "properties": {
+        "action": { "enum": ["run_obligation", "request_evidence", "request_review", "waive_counterexample", "grant_capability", "approve_blob_over_limit"] },
+        "target": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+        "requires_roles": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/role" },
+          "description": "The action is executed only when these roles sign it in the ledger; a diagnostic never performs it."
+        },
+        "note": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/note" }
+      }
+    },
+
+    "verified_on": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "policy_hash", "closure_complete"],
+      "properties": {
+        "base": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" },
+        "policy_hash": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" },
+        "closure_complete": { "const": true }
+      },
+      "description": "Proof that fix_candidates were validated on the same base, the same policy and the complete dependency graph (D5)."
+    },
+
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "kind", "message", "node", "path", "expected", "actual", "hint", "fixable", "patch_template", "privileged_action", "verified_on"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^E_[A-Z][A-Z0-9_]*$", "maxLength": 64, "description": "Registered diagnostic code. Unregistered codes are a validator defect (M1: every code has a definition)." },
+        "severity": { "enum": ["error", "warning", "info"] },
+        "kind": { "enum": ["hint", "patch_candidate", "privileged_action"] },
+        "message": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text" },
+        "node": { "oneOf": [{ "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" }, { "type": "null" }] },
+        "path": { "oneOf": [{ "type": "string", "pattern": "^(/([^~/]|~[01])*)*$", "maxLength": 1024 }, { "type": "null" }], "description": "JSON pointer into the node or document; never a line number." },
+        "expected": { "$ref": "#/$defs/maybe_text" },
+        "actual": { "$ref": "#/$defs/maybe_text" },
+        "hint": { "$ref": "#/$defs/maybe_text" },
+        "fixable": { "type": "boolean" },
+        "patch_template": { "oneOf": [{ "$ref": "#/$defs/patch_ref" }, { "type": "null" }] },
+        "privileged_action": { "oneOf": [{ "$ref": "#/$defs/privileged_action" }, { "type": "null" }] },
+        "verified_on": { "oneOf": [{ "$ref": "#/$defs/verified_on" }, { "type": "null" }] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "patch_candidate" } } },
+          "then": { "properties": { "patch_template": { "$ref": "#/$defs/patch_ref" }, "verified_on": { "$ref": "#/$defs/verified_on" }, "privileged_action": { "type": "null" }, "fixable": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "privileged_action" } } },
+          "then": { "properties": { "privileged_action": { "$ref": "#/$defs/privileged_action" }, "patch_template": { "type": "null" }, "verified_on": { "type": "null" }, "fixable": { "const": false } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "hint" } } },
+          "then": { "properties": { "patch_template": { "type": "null" }, "privileged_action": { "type": "null" }, "verified_on": { "type": "null" } } }
+        }
+      ]
+    }
+  }
+}

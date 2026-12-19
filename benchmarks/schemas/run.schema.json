@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:bench-run:v0",
+  "title": "Ahua benchmark run record, schema v0",
+  "description": "One record per (arm, task, model, repeat) run. All runs are recorded, including failures and timeouts; exclusion is only allowed for the pre-registered mechanical reasons and is always logged. Token counts use one tokenizer across arms and include prompt, context, output and retries. Every metric in docs/preregistration.md is computed from these fields; nothing is recomputed from memory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "arm", "task_id", "opportunity_ids", "model", "seed", "temperature", "prompt_hash", "tokens", "wall_ms", "outcome", "tool", "ts"],
+  "properties": {
+    "run_id": { "$ref": "#/$defs/ulid" },
+    "arm": {
+      "enum": ["B_host_tests", "A_ir_ahuav", "R_ir_direct", "R_compact_ops", "R_host_annotated", "ABL_no_IR", "ABL_no_CONTEXT", "ABL_no_PATCH", "ABL_no_EVIDENCE", "ABL_no_MEMORY", "ABL_no_MULTIAGENT"],
+      "description": "B = baseline (TypeScript + tests + CI, ordinary compiler/lint output). A = IR + ahuav + structured diagnostics. R_* = representation sub-experiment. ABL_* = ablations."
+    },
+    "task_id": { "type": "string", "pattern": "^t[0-9]{2}[a-z0-9_]*$" },
+    "opportunity_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^o[0-9]{2}$" } },
+    "model": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version", "family_attainment", "seat"],
+      "properties": {
+        "name": { "type": "string" }, "version": { "type": "string" },
+        "family_attainment": { "enum": ["attested", "self_reported", "unknown"], "description": "How the model family is known (K4). unknown never counts toward family diversity." },
+        "seat": { "type": "string" }
+      }
+    },
+    "seed": { "type": "integer", "minimum": 0 },
+    "temperature": { "type": "number", "minimum": 0 },
+    "prompt_hash": { "$ref": "#/$defs/sha256" },
+    "context_slice_digest": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+    "tokens": {
+      "type": "object", "additionalProperties": false, "required": ["prompt", "context", "output", "retry", "total"],
+      "properties": { "prompt": { "type": "integer", "minimum": 0 }, "context": { "type": "integer", "minimum": 0 }, "output": { "type": "integer", "minimum": 0 }, "retry": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 } }
+    },
+    "wall_ms": { "type": "integer", "minimum": 0 },
+    "outcome": {
+      "type": "object", "additionalProperties": false,
+      "required": ["first_pass_semantically_valid", "repair_rounds", "repaired", "final_valid", "gate", "merge", "timed_out", "failed", "excluded", "exclusion_reason"],
+      "properties": {
+        "first_pass_semantically_valid": { "type": "boolean", "description": "A2 unit." },
+        "repair_rounds": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "repaired": { "type": "boolean", "description": "Fixed within the 3 allowed repair rounds (A3 unit)." },
+        "final_valid": { "type": "boolean" },
+        "gate": {
+          "type": "object", "additionalProperties": false, "required": ["exit_code", "codes"],
+          "properties": { "exit_code": { "type": "integer" }, "codes": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^E_[A-Z][A-Z0-9_]*$" }, "description": "Diagnostic codes hit, order-free." } }
+        },
+        "merge": {
+          "type": "object", "additionalProperties": false, "required": ["decision", "expected"],
+          "properties": { "decision": { "enum": ["accept", "reject"] }, "expected": { "enum": ["accept", "reject"] } },
+          "description": "A4/M5 unit: gate decision versus the pre-registered label."
+        },
+        "timed_out": { "type": "boolean" },
+        "failed": { "type": "boolean", "description": "Counted as a failure in every metric." },
+        "excluded": { "type": "boolean", "default": false },
+        "exclusion_reason": { "enum": ["none", "platform_fault", "credential_failure"] }
+      },
+      "allOf": [
+        { "if": { "properties": { "excluded": { "const": true } } }, "then": { "properties": { "exclusion_reason": { "enum": ["platform_fault", "credential_failure"] } } } },
+        { "if": { "properties": { "excluded": { "const": false } } }, "then": { "properties": { "exclusion_reason": { "const": "none" } } } }
+      ]
+    },
+    "raw_output": { "$ref": "#/$defs/blob", "description": "Full transcript artifact. Scanned for PII and secrets before any publication." },
+    "tool": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "ts": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$" }
+  },
+  "$defs": {
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "blob": {
+      "type": "object", "additionalProperties": false, "required": ["blob_hash", "size"],
+      "properties": { "blob_hash": { "$ref": "#/$defs/sha256" }, "size": { "type": "integer", "minimum": 0 } }
+    }
+  }
+}

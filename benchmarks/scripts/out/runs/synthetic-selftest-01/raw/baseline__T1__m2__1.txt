@@ -1,0 +1,1 @@
+[fixture baseline/T1/m2#1] valid_by_round=1 门控 accept 但预注册标签 reject（误合并样例）

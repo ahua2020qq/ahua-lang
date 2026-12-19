@@ -1,0 +1,51 @@
+{
+  "ahua": "0.2",
+  "kind": "Graph",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T200",
+  "policy": "01K8Z3Q9V2J5N7X4M6P8R0T201",
+  "nodes": [
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T201",
+      "kind": "Policy",
+      "name": "policy.default",
+      "license": "Apache-2.0",
+      "license_allowlist": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "data": {
+        "max_classification": "confidential",
+        "pii_allowed": false
+      },
+      "human_review_floor": "warden_on_high_risk"
+    },
+    {
+      "id": "01k8z3q9v2j5n7x4m6p8r0t202",
+      "kind": "Capability",
+      "name": "cap.api",
+      "allow": [
+        {
+          "effect": "io"
+        },
+        {
+          "effect": "db",
+          "scope": [
+            "users"
+          ]
+        }
+      ],
+      "deny": [
+        {
+          "effect": "net"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "to": "01K8Z3Q9V2J5N7X4M6P8R0T205",
+      "kind": "depends"
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "license": "CC0-1.0",
+  "note": "Expected outcomes for ledger view samples (schema/ledger-view.schema.json; docs/ledger-view-spec.md and docs/ledger-view-field-conventions.md are normative and await final confirmation). Samples named run-record.* are lines of the harness execution log, validated against urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record. Schema-valid does not mean trusted: view_digest, attestation, checkpoint chain, inclusion and freshness are validator checks. Signature values and digests are placeholders.",
+  "samples": [
+    {
+      "file": "view.valid-export.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "valid",
+      "note": "attested export: one E1 evidence plus display entries"
+    },
+    {
+      "file": "view.valid-fixture.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "valid",
+      "note": "fixture view declared by the harness: no attestation, binding lives outside"
+    },
+    {
+      "file": "view.invalid-unbound.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "a missing binding field is unbound"
+    },
+    {
+      "file": "view.invalid-zero-subject.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "64 zeros cannot stand for a subject"
+    },
+    {
+      "file": "view.invalid-e1-zero-suite.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "E1 must bind a real test suite"
+    },
+    {
+      "file": "view.invalid-export-no-attestation.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "an export view is attested or it is not an export"
+    },
+    {
+      "file": "view.invalid-attestation-sig-length.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "the signature is 64 bytes, 128 hex digits"
+    },
+    {
+      "file": "view.invalid-generic-target.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "no generic target: the binding is subject_semantic_hash"
+    },
+    {
+      "file": "view.invalid-array-document.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "a view is one JSON object, never a JSONL list"
+    },
+    {
+      "file": "view.invalid-inclusion-bare-string.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "inclusion is an object, not a bare string"
+    },
+    {
+      "file": "view.invalid-e2-no-provenance.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "E2 must name the model that judged"
+    },
+    {
+      "file": "view.invalid-no-signatures.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "evidence carries the identifiers of its signers"
+    },
+    {
+      "file": "view.invalid-candidate-selected.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "a view never says which candidate was selected"
+    },
+    {
+      "file": "view.invalid-view-kind.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "only export and fixture exist"
+    },
+    {
+      "file": "view.valid-fixture-attestation-null.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "valid",
+      "note": "a fixture view may write attestation: null instead of leaving it out"
+    },
+    {
+      "file": "view.invalid-export-attestation-null.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "an export view with attestation null is not attested"
+    },
+    {
+      "file": "view.invalid-attestation-string.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "attestation is an object or null, never a string"
+    },
+    {
+      "file": "view.invalid-manifest-inside-view.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "the manifest hash is never written into a file the manifest covers"
+    },
+    {
+      "file": "run-record.valid.fixture-run.json",
+      "schema": "urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record",
+      "expect": "valid",
+      "note": "one line of the harness execution log, kept outside every file the MANIFEST covers"
+    },
+    {
+      "file": "run-record.invalid-zero-manifest.fixture-run.json",
+      "schema": "urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record",
+      "expect": "invalid",
+      "note": "64 zeros cannot stand for the manifest the view was checked against"
+    },
+    {
+      "file": "run-record.invalid-overwritten.fixture-run.json",
+      "schema": "urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record",
+      "expect": "invalid",
+      "note": "a run record is appended, never rewritten in place"
+    }
+  ]
+}

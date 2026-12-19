@@ -1,0 +1,116 @@
+{
+  "ahua": "0.2",
+  "kind": "Graph",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T200",
+  "policy": "01K8Z3Q9V2J5N7X4M6P8R0T201",
+  "nodes": [
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T201",
+      "kind": "Policy",
+      "name": "policy.default",
+      "license": "Apache-2.0",
+      "license_allowlist": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "data": {
+        "max_classification": "confidential",
+        "pii_allowed": false
+      },
+      "human_review_floor": "warden_on_high_risk"
+    },
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T215",
+      "kind": "BackendProfile",
+      "name": "cpu.default",
+      "class": "cpu",
+      "deterministic": true,
+      "approximate": false
+    },
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T216",
+      "kind": "VerificationPolicy",
+      "tier": "classical_efficient",
+      "method": "bit-exact replay on CPU"
+    },
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T213",
+      "kind": "ExecutionGraph",
+      "name": "g",
+      "objective": [
+        {
+          "metric": "01K8Z3Q9V2J5N7X4M6P8R0T203",
+          "sense": "min"
+        }
+      ],
+      "constraints": [
+        {
+          "cmp": "lt",
+          "args": [
+            {
+              "ref": "false_alarm"
+            },
+            {
+              "lit": 0.02
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": "01K8Z3Q9V2J5N7X4M6P8R0T217",
+          "op": "get_user",
+          "impls": [
+            "01K8Z3Q9V2J5N7X4M6P8R0T206"
+          ],
+          "ports": {
+            "in": [
+              "ctx",
+              "user_id"
+            ],
+            "out": [
+              "result"
+            ]
+          },
+          "effects": [
+            "io",
+            "db"
+          ]
+        }
+      ],
+      "edges": [],
+      "plans": [
+        "01K8Z3Q9V2J5N7X4M6P8R0T214",
+        "01K8Z3Q9V2J5N7X4M6P8R0T218"
+      ],
+      "scheduler": {
+        "strategy": "static",
+        "seed": 20261219
+      }
+    },
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T214",
+      "kind": "Plan",
+      "graph": "01K8Z3Q9V2J5N7X4M6P8R0T213",
+      "backend": "01K8Z3Q9V2J5N7X4M6P8R0T215",
+      "is_classical_baseline": false,
+      "fallback": null,
+      "triggers": [
+        {
+          "on": "exec_failure"
+        }
+      ],
+      "semantic_equivalence": "bounded_error",
+      "error_budget": {
+        "lit": 0.01
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "to": "01K8Z3Q9V2J5N7X4M6P8R0T205",
+      "kind": "depends"
+    }
+  ]
+}

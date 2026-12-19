@@ -1,0 +1,365 @@
+{
+  "vector": "hash-v2",
+  "algorithm": "ahua-sem-v0 / ahua-ifc-v0 / ahua-impl-v0; base = SHA-256(UTF-8(JCS(graph with top-level nodes ordered by id and edges by (from, to, kind))))",
+  "files": {
+    "graph": "graph.v2.json",
+    "graph_sorted": "graph.v2.sorted.json"
+  },
+  "base": "e3bc161d0862f69924baab9c4cc07e93827a8a655d23c189edbc688cda872b0b",
+  "nodes": {
+    "01HF7YAT000000000000000001": {
+      "semantic_hash": "38a9435a64cab4c0f4d2f99fe0bc41aef9a78eace99ea68221b51927fdf641f1",
+      "interface_closure_hash": "a80edad2c93df0ea1918de355452c4da0bee984b62e3fb40204f9b5910ab65e3"
+    },
+    "01HF7YAT000000000000000002": {
+      "semantic_hash": "a589585eac977db6ce2d365a4a6bc38ab03e9131a776c43d3530c3213537eca6",
+      "interface_closure_hash": "043a0fb84b4c4a3bfbba580f14b2788705138c754283d319d15325f2d9c51756"
+    },
+    "01HF7YAT000000000000000003": {
+      "semantic_hash": "162dcb278d865aa3f0b9aa50cdff32a8a60fd522b0c1df89bdb482e29d8eb1c7",
+      "interface_closure_hash": "2658316dccae48d80c1ff2a22dba941df792be3c9823d9c61d1e250ad00422dc"
+    },
+    "01HF7YAT000000000000000004": {
+      "semantic_hash": "164c0f50e09977969d9f0ddc517aa5fe4bb89dcfd769c1697acb1a7e8a7f0167",
+      "interface_closure_hash": "30e422c73f3fbca73067e2c314009c0b3e386ff5a9fbbb2d1f59f2d4daadf688"
+    },
+    "01HF7YAT000000000000000005": {
+      "semantic_hash": "a0ad04198496b4069f96a0256bec18daa50ddf9b5b486a03bba17e0b575420ad",
+      "interface_closure_hash": "934e89a88ef04b7051554062fb9d0c048f09f12b0ba073e2c93b5ca22da21edc"
+    },
+    "01HF7YAT000000000000000006": {
+      "semantic_hash": "5c9d0a12696953a14d04a4eeced76afdccea60247f8538d834e6f7264fba34ff",
+      "interface_closure_hash": "6f378cb253ac93c01e6ae4bea8b2d6900b732cdb1d6afdcdbf057d4bf8be2af0"
+    },
+    "01HF7YAT000000000000000007": {
+      "semantic_hash": "64b4b60db5c11ddbc4c2ea0a32d0306fde429d14c597f814e7db7676f39f77c2",
+      "interface_closure_hash": "aff1910aa1343664fcdedc92957f76b92cf47b3e911fdf28356832d5825c8baf"
+    }
+  },
+  "views": {
+    "01HF7YAT000000000000000004": {
+      "semantic": {
+        "id": "01HF7YAT000000000000000004",
+        "kind": "Transform",
+        "name": "get_user",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db",
+              "io"
+            ]
+          }
+        },
+        "contract": "01HF7YAT000000000000000003",
+        "capability": "01HF7YAT000000000000000002",
+        "impl": {
+          "lang": "typescript",
+          "entry": "getUser",
+          "body": "80e555c01fc6bdbb7cc341c0d08aedc4d03c52ce35c754966dbda35d8cabe8f6"
+        }
+      },
+      "interface": {
+        "id": "01HF7YAT000000000000000004",
+        "kind": "Transform",
+        "name": "get_user",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db",
+              "io"
+            ]
+          }
+        },
+        "contract": [
+          "01HF7YAT000000000000000003",
+          "162dcb278d865aa3f0b9aa50cdff32a8a60fd522b0c1df89bdb482e29d8eb1c7"
+        ],
+        "capability": [
+          "01HF7YAT000000000000000002",
+          "a589585eac977db6ce2d365a4a6bc38ab03e9131a776c43d3530c3213537eca6"
+        ]
+      }
+    },
+    "01HF7YAT000000000000000005": {
+      "semantic": {
+        "id": "01HF7YAT000000000000000005",
+        "kind": "Transform",
+        "name": "list_users",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db"
+            ]
+          }
+        },
+        "contract": "01HF7YAT000000000000000003",
+        "capability": "01HF7YAT000000000000000002",
+        "impl": {
+          "lang": "typescript",
+          "entry": "getUser",
+          "body": "8a6331d3a424159fc635462ab051fbd073c942c72999f405e266d50461a2f7ae"
+        },
+        "depends": [
+          "01HF7YAT000000000000000004"
+        ]
+      },
+      "interface": {
+        "id": "01HF7YAT000000000000000005",
+        "kind": "Transform",
+        "name": "list_users",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db"
+            ]
+          }
+        },
+        "contract": [
+          "01HF7YAT000000000000000003",
+          "162dcb278d865aa3f0b9aa50cdff32a8a60fd522b0c1df89bdb482e29d8eb1c7"
+        ],
+        "capability": [
+          "01HF7YAT000000000000000002",
+          "a589585eac977db6ce2d365a4a6bc38ab03e9131a776c43d3530c3213537eca6"
+        ],
+        "depends": [
+          [
+            "01HF7YAT000000000000000004",
+            "30e422c73f3fbca73067e2c314009c0b3e386ff5a9fbbb2d1f59f2d4daadf688"
+          ]
+        ]
+      }
+    },
+    "01HF7YAT000000000000000007": {
+      "semantic": {
+        "id": "01HF7YAT000000000000000007",
+        "kind": "Transform",
+        "name": "delete_user",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db"
+            ]
+          }
+        },
+        "contract": "01HF7YAT000000000000000006",
+        "capability": "01HF7YAT000000000000000002",
+        "impl": {
+          "lang": "typescript",
+          "entry": "deleteUser",
+          "body": "7543890dbc0025918c7d56678ff233f69fd194f3de78f1a6c337dd1af46ac50d"
+        },
+        "depends": [
+          "01HF7YAT000000000000000004"
+        ]
+      },
+      "interface": {
+        "id": "01HF7YAT000000000000000007",
+        "kind": "Transform",
+        "name": "delete_user",
+        "interface": {
+          "params": [
+            {
+              "name": "ctx",
+              "type": {
+                "ty": "ref",
+                "name": "context"
+              }
+            },
+            {
+              "name": "user_id",
+              "type": {
+                "ty": "ref",
+                "name": "string"
+              }
+            }
+          ],
+          "result": {
+            "ty": "ref",
+            "name": "result",
+            "args": [
+              {
+                "ty": "ref",
+                "name": "user"
+              },
+              {
+                "ty": "ref",
+                "name": "error"
+              }
+            ]
+          },
+          "effects": {
+            "fixed": [
+              "db"
+            ]
+          }
+        },
+        "contract": [
+          "01HF7YAT000000000000000006",
+          "5c9d0a12696953a14d04a4eeced76afdccea60247f8538d834e6f7264fba34ff"
+        ],
+        "capability": [
+          "01HF7YAT000000000000000002",
+          "a589585eac977db6ce2d365a4a6bc38ab03e9131a776c43d3530c3213537eca6"
+        ],
+        "depends": [
+          [
+            "01HF7YAT000000000000000004",
+            "30e422c73f3fbca73067e2c314009c0b3e386ff5a9fbbb2d1f59f2d4daadf688"
+          ]
+        ]
+      }
+    }
+  },
+  "canonical": "{\"ahua\":\"0.2\",\"edges\":[{\"from\":\"01HF7YAT000000000000000005\",\"kind\":\"depends\",\"to\":\"01HF7YAT000000000000000004\"},{\"from\":\"01HF7YAT000000000000000007\",\"kind\":\"depends\",\"to\":\"01HF7YAT000000000000000004\"}],\"id\":\"01HF7YAT000000000000000000\",\"kind\":\"Graph\",\"nodes\":[{\"data\":{\"max_classification\":\"confidential\",\"pii_allowed\":false},\"human_review_floor\":\"warden_on_high_risk\",\"id\":\"01HF7YAT000000000000000001\",\"kind\":\"Policy\",\"license\":\"Apache-2.0\",\"license_allowlist\":[\"Apache-2.0\",\"MIT\"],\"name\":\"policy.default\"},{\"allow\":[{\"effect\":\"io\"},{\"effect\":\"db\",\"scope\":[\"users\"]}],\"deny\":[{\"effect\":\"net\"}],\"id\":\"01HF7YAT000000000000000002\",\"kind\":\"Capability\",\"name\":\"cap.api\"},{\"id\":\"01HF7YAT000000000000000003\",\"interface\":{\"effects\":{\"fixed\":[\"io\",\"db\"]},\"params\":[{\"name\":\"ctx\",\"type\":{\"name\":\"context\",\"ty\":\"ref\"}},{\"name\":\"user_id\",\"type\":{\"name\":\"string\",\"ty\":\"ref\"}}],\"result\":{\"args\":[{\"name\":\"user\",\"ty\":\"ref\"},{\"name\":\"error\",\"ty\":\"ref\"}],\"name\":\"result\",\"ty\":\"ref\"}},\"kind\":\"Contract\",\"name\":\"get_user\",\"note\":\"callers must be authenticated\",\"pre\":[{\"args\":[{\"ref\":\"ctx.principal\"},{\"lit\":\"anonymous\"}],\"cmp\":\"ne\"}]},{\"capability\":\"01HF7YAT000000000000000002\",\"contract\":\"01HF7YAT000000000000000003\",\"id\":\"01HF7YAT000000000000000004\",\"impl\":{\"blob\":{\"blob_hash\":\"789e4140fc759c416d0a37b8c0295e59204d27dacff77103f958aa1f5384931b\",\"size\":40},\"entry\":\"getUser\",\"lang\":\"typescript\"},\"interface\":{\"effects\":{\"fixed\":[\"io\",\"db\"]},\"params\":[{\"name\":\"ctx\",\"type\":{\"name\":\"context\",\"ty\":\"ref\"}},{\"name\":\"user_id\",\"type\":{\"name\":\"string\",\"ty\":\"ref\"}}],\"result\":{\"args\":[{\"name\":\"user\",\"ty\":\"ref\"},{\"name\":\"error\",\"ty\":\"ref\"}],\"name\":\"result\",\"ty\":\"ref\"}},\"kind\":\"Transform\",\"name\":\"get_user\",\"note\":\"v1\"},{\"capability\":\"01HF7YAT000000000000000002\",\"contract\":\"01HF7YAT000000000000000003\",\"depends\":[\"01HF7YAT000000000000000004\"],\"id\":\"01HF7YAT000000000000000005\",\"impl\":{\"blob\":{\"blob_hash\":\"b617a16d55de25d481f6edd1a32be143d8b0106d41388a4f7df007e8e00f8451\",\"size\":42},\"entry\":\"getUser\",\"lang\":\"typescript\"},\"interface\":{\"effects\":{\"fixed\":[\"db\"]},\"params\":[{\"name\":\"ctx\",\"type\":{\"name\":\"context\",\"ty\":\"ref\"}},{\"name\":\"user_id\",\"type\":{\"name\":\"string\",\"ty\":\"ref\"}}],\"result\":{\"args\":[{\"name\":\"user\",\"ty\":\"ref\"},{\"name\":\"error\",\"ty\":\"ref\"}],\"name\":\"result\",\"ty\":\"ref\"}},\"kind\":\"Transform\",\"name\":\"list_users\"},{\"id\":\"01HF7YAT000000000000000006\",\"interface\":{\"effects\":{\"fixed\":[\"db\"]},\"params\":[{\"name\":\"ctx\",\"type\":{\"name\":\"context\",\"ty\":\"ref\"}},{\"name\":\"user_id\",\"type\":{\"name\":\"string\",\"ty\":\"ref\"}}],\"result\":{\"args\":[{\"name\":\"user\",\"ty\":\"ref\"},{\"name\":\"error\",\"ty\":\"ref\"}],\"name\":\"result\",\"ty\":\"ref\"}},\"kind\":\"Contract\",\"name\":\"delete_user\",\"pre\":[{\"args\":[{\"ref\":\"ctx.principal\"},{\"lit\":\"anonymous\"}],\"cmp\":\"ne\"}]},{\"capability\":\"01HF7YAT000000000000000002\",\"contract\":\"01HF7YAT000000000000000006\",\"depends\":[\"01HF7YAT000000000000000004\"],\"id\":\"01HF7YAT000000000000000007\",\"impl\":{\"blob\":{\"blob_hash\":\"d17eb2684d885948d735d41cd28f9719bf28ebe697473e83f7a78ebc070108ba\",\"size\":46},\"entry\":\"deleteUser\",\"lang\":\"typescript\"},\"interface\":{\"effects\":{\"fixed\":[\"db\"]},\"params\":[{\"name\":\"ctx\",\"type\":{\"name\":\"context\",\"ty\":\"ref\"}},{\"name\":\"user_id\",\"type\":{\"name\":\"string\",\"ty\":\"ref\"}}],\"result\":{\"args\":[{\"name\":\"user\",\"ty\":\"ref\"},{\"name\":\"error\",\"ty\":\"ref\"}],\"name\":\"result\",\"ty\":\"ref\"}},\"kind\":\"Transform\",\"name\":\"delete_user\"}],\"policy\":\"01HF7YAT000000000000000001\"}"
+}

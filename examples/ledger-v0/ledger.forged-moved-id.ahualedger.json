@@ -1,0 +1,45 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 2,
+  "prev_hash": "a8e1776584a85cc42b07c3852ba3991dcc68651c69ee859907e12ffe5bf0467a",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T277",
+  "kind": "evidence",
+  "payload": {
+    "level": "E1",
+    "schema_version": "0.2",
+    "subject_semantic_hash": "7b06d85bdcb50eb0e5648678f62ae3c03c3afdb2933a654a7215aa42e03ff76e",
+    "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
+    "contract_hash": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf",
+    "interface_closure_hash": "299282db6414542452e768ab8c21d5bf6317fd023f94702c54a5b59b527fb3d5",
+    "test_suite_hash": "f8ebd43dbef1f029bf4930c65c9b7c5cc76af476927cee861ff18fcc73bfc4ab",
+    "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "environment_components": "87683c6ea47f4d9f28c9ca97d9c7f6a05a35b0263e7d8e87c9993ecc43280680",
+    "tool_versions": "eddce4e5639efb8f88cafa6e123ead4f5fb8844f6ff8b4fa43af22b12fc37bc0",
+    "result": "pass",
+    "raw_log_blob_hash": "1bc18d4a3cf03dceb765cda57edf56066ff80befcd2ffcecaddd0629adcfa0a5",
+    "artifact_blob_hash": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+    "timestamp": 1797672601000,
+    "nonce": "02020202020202020202020202020202",
+    "producer_key_fingerprint": "5d236e5c13bf5530c97900642124c6bfa2287a14fbac46198e53b94a64d1a4b3",
+    "producer_role": "Tester",
+    "producer_seat": "independent-runner",
+    "model": "model-x",
+    "seed": 20261219,
+    "prompt_hash": "38937ef5883753f394beaa685ff59963794c650c2141028ddbb224bd57ed42d0",
+    "context_slice_digest": "03fdb065d956f3fb9ccd85da1b15398f00a9958b715145ebf916dd91fd7b6361",
+    "provenance_attainment": "self_reported"
+  },
+  "payload_digest": "1d0fcf811ea683fecb3237bfc560ed747e5a0d73f2a2571b32537c7a6fa3a60e",
+  "record_digest": "1c881a7e428c00e04ca7ab2936a745a15a02a1d5b60b04dcb76afbdda5e72c94",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "5d236e5c13bf5530c97900642124c6bfa2287a14fbac46198e53b94a64d1a4b3",
+      "signer_kind": "seat",
+      "signer_id": "independent-runner",
+      "role": "Tester",
+      "value": "SgztS90hNGEDZpk+PCCtufuvVeYWG63VWHLRvrF6aFczLjzcNOixO8iNk9Pjmjmr6ck4FfsiFEo3s457oCHoCw=="
+    }
+  ],
+  "entry_hash": "b05cf04eab5d7ac1f005bf739c65207bdb734ccb4ce6ba8f11094ed7c1c48571"
+}

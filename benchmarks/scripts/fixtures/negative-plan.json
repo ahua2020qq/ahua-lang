@@ -1,0 +1,61 @@
+{
+  "schema": "ahua-bench-plan/2",
+  "runId": "synthetic-selftest-negative",
+  "synthetic": true,
+  "phase": "pilot",
+  "note": "反向自测夹具（负例）：故意让两条 attempt 各踩一条失败路径——ahua 的记录缺 tokens.output（应被 canonical 校验拒成 record_rejected），baseline 无记录（驱动回 missing_record → driver_error）。期望：run-measure 退出码 1、canonical 记录 0 条；aggregate 把两条都按 §1 L22 记 0 分并显式报出记录缺口。",
+  "seed": 20261219,
+  "temperature": 0,
+  "n_repeats": 1,
+  "n_models": 1,
+  "max_rounds": 3,
+  "budget": {
+    "max_output_tokens": 2048,
+    "max_context_tokens": 8192,
+    "wall_clock_timeout_s": 60
+  },
+  "tool": {
+    "name": "synthetic-replay-gate",
+    "version": "replay-driver/2"
+  },
+  "arms": [
+    {
+      "id": "ahua",
+      "schema_arm": "A_ir_ahuav",
+      "prompt": "[fixture] Ahua 臂提示骨架（负例）"
+    },
+    {
+      "id": "baseline",
+      "schema_arm": "B_host_tests",
+      "prompt": "[fixture] 基线臂提示骨架（负例）"
+    }
+  ],
+  "models": [
+    {
+      "id": "m1",
+      "name": "m1",
+      "version": "fixture-model-v1",
+      "version_source": "hand-computed table (no endpoint called)",
+      "family_attainment": "unknown",
+      "seat": "qoder-next-coding-coder"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "task_id": "t03_negative_fixture",
+      "opportunity_ids": [
+        "o05",
+        "o06"
+      ],
+      "cluster": "refactor",
+      "oracle": "fixture-oracle-T1-neg",
+      "oracle_sha256": "730ff4dd007b4e136f744e04daffba8ca35a837ac7342ba6b7eea4f6ab087856"
+    }
+  ],
+  "driver": "benchmarks/scripts/drivers/replay-driver.mjs",
+  "driver_args": [
+    "--records",
+    "benchmarks/scripts/fixtures/negative-records.jsonl"
+  ]
+}

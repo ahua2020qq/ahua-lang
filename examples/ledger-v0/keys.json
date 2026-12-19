@@ -1,0 +1,63 @@
+{
+  "license": "CC0-1.0",
+  "note": "Public halves of the development keys that sign the samples in this directory. The private halves are derived from fixed seeds inside the generator and are good for nothing. Never trust these keys outside the samples. key_fingerprint is SHA-256 of the 32 raw bytes of the public key.",
+  "algorithm": "ed25519",
+  "keys": {
+    "4a342ba2f3ba34f4d7ae9a66914cac63702b871601d190f9fcb63d460749b18e": {
+      "signer_kind": "seat",
+      "signer_id": "zcode-next-coding-coder",
+      "role": "Verifier",
+      "public_key": "EHOfUjlc40o5NUeIoZUP0aNs0llafwJSwK+i987VREo="
+    },
+    "5d236e5c13bf5530c97900642124c6bfa2287a14fbac46198e53b94a64d1a4b3": {
+      "signer_kind": "seat",
+      "signer_id": "zcode-next-coding-coder",
+      "role": "Builder",
+      "public_key": "ojobI8GuWsctbEGkqUJbCeDb+daFj5ECIK4HV8VFMZQ="
+    },
+    "c5fb31f07313d2891b20c491e8c4c29bf4fcb03f19aab563e6392235fcd9ea59": {
+      "signer_kind": "seat",
+      "signer_id": "cubex",
+      "role": "Critic",
+      "public_key": "m3teiKzIpuo4E9jm0yv9mD/oamjeh5W7ORoqlsbMFug="
+    },
+    "7e805c8d7e54c655cad6fa88f7783f84ec948fe235699f3c0936b1bf8d00214b": {
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Warden",
+      "public_key": "Mqx0o9QvB05k2bQ8zY23x1qvnBLfxd7KKDcYQq9fxD0="
+    },
+    "5ce4719031672a85000b55b395e12f513d2eab408b5be9190e35a7bcc0e6f9c6": {
+      "signer_kind": "human",
+      "signer_id": "human-warden",
+      "role": "Warden",
+      "public_key": "46NVcEqxec9HEtyzcMnVSMBo+JJ66ish2VjLKcvHcog="
+    },
+    "240e7c80b5bfd52538194fe8d7f32c34307b8faf067612a8d75860433e33d5b7": {
+      "signer_kind": "human",
+      "signer_id": "boss",
+      "public_key": "v+ajfErPHTdd9WSYEpWtBRKeQQu1UCUWuBgFoKowkbo="
+    },
+    "e461fd90d74f8298d32f83854542a55831174c93d1df67fa8a534887047f407d": {
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Verifier",
+      "public_key": "vffhCiVgwk/6qkwFsbS9SGs++wIMHLWx8igOcyRRQcQ="
+    },
+    "455388cdeb86b7a05ed90aebd0a8f92659a2e2aa9514646bfd633091ec7ed618": {
+      "signer_kind": "tool",
+      "signer_id": "ahuad",
+      "public_key": "KngUbsY7Fmhu8/Go7r3s6t9dqZ1F+e57tscBM2HVGWY="
+    },
+    "ef28a13ab22b21f41cbe1653d202ce2f6d2c8af183042f1cd4246eeaad4e5d43": {
+      "signer_kind": "witness",
+      "signer_id": "witness.example-external",
+      "public_key": "9PdWFaX77NMG74lIX670anaJK11tNwEy9MQBtuyb/MM="
+    },
+    "1c970e8c4cd86bb9d5dea63b1296d3675fb254f8edecd36f34f04f3a93858d52": {
+      "signer_kind": "registry",
+      "signer_id": "key-registry",
+      "public_key": "y9EgXgrltXhwKazR0d8YMPihKYqr5+rH6i2qWalQDlw="
+    }
+  }
+}

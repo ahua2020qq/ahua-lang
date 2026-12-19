@@ -1,0 +1,502 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ahuapatch:v0",
+  "title": "Ahua patch, schema v0",
+  "description": "Structural edit against a canonical graph. base is the canonical graph root hash: a mismatch rejects the whole patch (atomic apply). Only structural ops exist here. Governance actions (attach evidence, close or waive a counterexample, change status or confidence, record a merge decision, sign a role) are ledger transactions, never patch ops; a patch carrying them is rejected. Each op declares its preconditions (expect), its effect class (effects) and the roles allowed to propose it (requires_roles). Node ids in ops are existing ULIDs or `$temp` labels minted into real ULIDs when the patch is applied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ahua_patch",
+    "id",
+    "base",
+    "proposer",
+    "context_slice",
+    "ops"
+  ],
+  "properties": {
+    "ahua_patch": {
+      "const": "0.2"
+    },
+    "id": {
+      "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid",
+      "description": "Patch id, minted by the tool."
+    },
+    "base": {
+      "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256",
+      "description": "Canonical graph root hash the patch was computed against."
+    },
+    "proposer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "role"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256",
+          "description": "Public-key fingerprint of the proposing ledger actor. The role is a claim here; the signature is a ledger fact."
+        },
+        "role": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/role"
+        }
+      }
+    },
+    "context_slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slice_digest",
+        "closure_complete"
+      ],
+      "properties": {
+        "slice_digest": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256"
+        },
+        "closure_complete": {
+          "const": true,
+          "description": "A patch derived from an incomplete closure is invalid: closure_complete=false forbids editing (D7)."
+        }
+      }
+    },
+    "ops": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/op"
+      }
+    }
+  },
+  "$defs": {
+    "ulid": {
+      "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid"
+    },
+    "temp": {
+      "type": "string",
+      "pattern": "^\\$[a-z][a-z0-9_]*$",
+      "maxLength": 64,
+      "description": "Temporary label for a node created by this patch."
+    },
+    "node_ref": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ulid"
+        },
+        {
+          "$ref": "#/$defs/temp"
+        }
+      ]
+    },
+    "expect": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "semantic_hash": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256"
+        },
+        "interface_closure_hash": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256"
+        },
+        "root_hash": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256"
+        }
+      },
+      "description": "Preconditions: hashes the target must currently have. Any mismatch rejects the patch; stale evidence can never be paired with new code (D5)."
+    },
+    "op_common": {
+      "type": "object",
+      "required": [
+        "effects",
+        "requires_roles"
+      ],
+      "properties": {
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "structure",
+              "impl",
+              "interface",
+              "note",
+              "dependency"
+            ]
+          },
+          "description": "Effect class of the op. impl and note keep semantic_hash/interface_closure_hash unchanged only when the change is semantics-preserving; interface and structure change them."
+        },
+        "requires_roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:ahua:schema:ahuair:v0#/$defs/role"
+          },
+          "description": "Roles allowed to propose the op. Builders may only touch implementation fields; interface, structure and dependency ops need a Specifier."
+        }
+      },
+      "description": "Structural ops only. op_common evaluates effects and requires_roles; the op-specific schema evaluates the rest; op-level unevaluatedProperties=false rejects anything else."
+    },
+    "set_impl": {
+      "type": "object",
+      "required": [
+        "op",
+        "node",
+        "expect",
+        "impl"
+      ],
+      "properties": {
+        "op": {
+          "const": "set_impl"
+        },
+        "node": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "semantic_hash": true,
+            "interface_closure_hash": true
+          },
+          "additionalProperties": false
+        },
+        "impl": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/impl"
+        }
+      }
+    },
+    "set_note": {
+      "type": "object",
+      "required": [
+        "op",
+        "node",
+        "expect",
+        "note"
+      ],
+      "properties": {
+        "op": {
+          "const": "set_note"
+        },
+        "node": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "semantic_hash": true
+          },
+          "additionalProperties": false
+        },
+        "note": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/note"
+        }
+      }
+    },
+    "set_interface": {
+      "type": "object",
+      "required": [
+        "op",
+        "node",
+        "expect",
+        "interface"
+      ],
+      "properties": {
+        "op": {
+          "const": "set_interface"
+        },
+        "node": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "semantic_hash": true,
+            "interface_closure_hash": true
+          },
+          "additionalProperties": false
+        },
+        "interface": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/fn_interface"
+        }
+      }
+    },
+    "add_dependency": {
+      "type": "object",
+      "required": [
+        "op",
+        "from",
+        "to",
+        "expect"
+      ],
+      "properties": {
+        "op": {
+          "const": "add_dependency"
+        },
+        "from": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "to": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "interface_closure_hash": true
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "remove_dependency": {
+      "type": "object",
+      "required": [
+        "op",
+        "from",
+        "to",
+        "expect"
+      ],
+      "properties": {
+        "op": {
+          "const": "remove_dependency"
+        },
+        "from": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "to": {
+          "$ref": "#/$defs/node_ref"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "interface_closure_hash": true
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "add_node": {
+      "type": "object",
+      "required": [
+        "op",
+        "temp",
+        "node"
+      ],
+      "properties": {
+        "op": {
+          "const": "add_node"
+        },
+        "temp": {
+          "$ref": "#/$defs/temp"
+        },
+        "node": {
+          "description": "Node body; its id is the temporary label, replaced by a tool-minted ULID on apply.",
+          "allOf": [
+            {
+              "$ref": "urn:ahua:schema:ahuair:v0#/$defs/node_core"
+            },
+            {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/temp"
+                }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        }
+      }
+    },
+    "remove_node": {
+      "type": "object",
+      "required": [
+        "op",
+        "node",
+        "reason",
+        "redirect_to"
+      ],
+      "properties": {
+        "op": {
+          "const": "remove_node"
+        },
+        "node": {
+          "$ref": "#/$defs/ulid"
+        },
+        "reason": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text"
+        },
+        "redirect_to": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ulid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tombstone/redirect target; ids are never reused (D2)."
+        }
+      }
+    },
+    "replace_subgraph": {
+      "type": "object",
+      "required": [
+        "op",
+        "remove",
+        "add",
+        "expect"
+      ],
+      "properties": {
+        "op": {
+          "const": "replace_subgraph"
+        },
+        "remove": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ulid"
+          }
+        },
+        "add": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "temp",
+              "node"
+            ],
+            "properties": {
+              "temp": {
+                "$ref": "#/$defs/temp"
+              },
+              "node": {
+                "allOf": [
+                  {
+                    "$ref": "urn:ahua:schema:ahuair:v0#/$defs/node_core"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/temp"
+                      }
+                    }
+                  }
+                ],
+                "unevaluatedProperties": false
+              }
+            }
+          }
+        },
+        "expect": {
+          "$ref": "#/$defs/expect",
+          "properties": {
+            "root_hash": true
+          },
+          "additionalProperties": false
+        }
+      },
+      "description": "Evidence gate: at least two independent Verifiers, same independence criterion as D3 (ledger signatures)."
+    },
+    "op": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/set_impl"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/set_note"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/set_interface"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/add_dependency"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/remove_dependency"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/add_node"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/remove_node"
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/op_common"
+            },
+            {
+              "$ref": "#/$defs/replace_subgraph"
+            }
+          ],
+          "unevaluatedProperties": false
+        }
+      ]
+    }
+  }
+}

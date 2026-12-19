@@ -1,0 +1,32 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 12,
+  "prev_hash": "afea3b48724f6561b66ab11ea8e4cf891ffc15f5b9a1f1137d7d0078527e376a",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T252",
+  "kind": "transition",
+  "payload": {
+    "subject_kind": "change",
+    "subject_id": "01K8Z3Q9V2J5N7X4M6P8R0T220",
+    "from_state": "PROPOSED",
+    "to_state": "REJECTED",
+    "reason": "C1 fails: unbound predicate",
+    "timestamp": 1797672600000,
+    "nonce": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "actor_key_fingerprint": "e461fd90d74f8298d32f83854542a55831174c93d1df67fa8a534887047f407d",
+    "actor_role": "Verifier",
+    "actor_seat": "kimi"
+  },
+  "payload_digest": "a2d25de752f78e587ce02c19f604fd31def9acd362325d9e77bdba767a6cf5fa",
+  "record_digest": "c2fd3ca14034e69355efbb287c2213251c4b9f26e65290a666c0a551cf08bbe1",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "e461fd90d74f8298d32f83854542a55831174c93d1df67fa8a534887047f407d",
+      "signer_kind": "seat",
+      "signer_id": "kimi",
+      "role": "Verifier",
+      "value": "JbBMCjN0FFoyF4xyrOTovdiP9lrYCLtey1nD+xthREZTDAoIa6akJ7QLUw2rxegrEenITWAaqmn37BECUtaLCg=="
+    }
+  ],
+  "entry_hash": "f68db2e95e7af40769f8d512846a6658aeb4e617d70104bbde26277f0a753245"
+}

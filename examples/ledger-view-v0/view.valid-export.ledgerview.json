@@ -1,0 +1,66 @@
+{
+  "view_format_version": "0.1",
+  "view_kind": "export",
+  "checkpoint_hash": "51cdc526dbfbd5b72997b9087c261d73f54755e3a02e9fadeedf2c5aaf3a56b7",
+  "entries": [
+    {
+      "kind": "case-note",
+      "id": "case-note",
+      "case": "V01"
+    },
+    {
+      "kind": "evidence",
+      "id": "EV01",
+      "record_digest": "6281fe8829e03f15becb59e1fb07e8caabb3e9c4a5813c480aeffbd77501f2ca",
+      "obligation_id": "01HF7YAT000000000000000009",
+      "subject_semantic_hash": "7b06d85bdcb50eb0e5648678f62ae3c03c3afdb2933a654a7215aa42e03ff76e",
+      "contract_hash": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf",
+      "interface_closure_hash": "299282db6414542452e768ab8c21d5bf6317fd023f94702c54a5b59b527fb3d5",
+      "test_suite_hash": "f8ebd43dbef1f029bf4930c65c9b7c5cc76af476927cee861ff18fcc73bfc4ab",
+      "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "environment_components": "d0e79e5df8885029c4d04417bfd9a4f9d728a5010d9ad0d67d50819e3df80949",
+      "tool_versions": "6a9074e09a3d6697d890da413e0b0e077f2d5a95305dfaeab8cdda44236461bb",
+      "result": "pass",
+      "raw_log_blob_hash": "836ff184e7b41b1e13cb5fd89fa1de98dbbab99e9d2918913ff43b86a5c7c213",
+      "artifact_blob_hash": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+      "timestamp": 1797672600000,
+      "nonce": "01010101010101010101010101010101",
+      "schema_version": "0.2",
+      "level": "E1",
+      "producer_key_fingerprint": "08f225fe08e94a5b1da2da4079fcd1a7647d375cc95624a6c6d65a6fc84b3243",
+      "producer_role": "Tester",
+      "producer_seat": "independent-runner",
+      "state": "valid",
+      "inclusion": {
+        "checkpoint_hash": "51cdc526dbfbd5b72997b9087c261d73f54755e3a02e9fadeedf2c5aaf3a56b7",
+        "seq": 7
+      },
+      "signatures": [
+        {
+          "key_fingerprint": "08f225fe08e94a5b1da2da4079fcd1a7647d375cc95624a6c6d65a6fc84b3243",
+          "signer_kind": "seat",
+          "signer_id": "independent-runner",
+          "role": "Tester"
+        }
+      ]
+    },
+    {
+      "kind": "candidate",
+      "id": "CAND01",
+      "recall": 0.94,
+      "false_alarm": 0.03
+    },
+    {
+      "kind": "execution",
+      "id": "EV01",
+      "result": "pass",
+      "claimed_independent": true
+    }
+  ],
+  "view_digest": "5e86801d1b6b39f3b9e54a26b321338daca29bf9cac872e9d605d83b00adeb86",
+  "attestation": {
+    "alg": "ed25519",
+    "key_fingerprint": "4896d6e793e5777fb95ca2c6c10f86c30369da3d528f9fdbf03e2ade90a50c26",
+    "sig": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+  }
+}

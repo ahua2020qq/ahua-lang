@@ -1,0 +1,11 @@
+{
+  "name": "ahuac",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Canonical form and the three hashes of an Ahua IR graph. Reference implementation of spec/canonicalization.md.",
+  "license": "Apache-2.0",
+  "bin": {
+    "ahuac": "./cli.ts"
+  }
+}

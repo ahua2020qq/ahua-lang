@@ -1,0 +1,15 @@
+{
+  "view_format_version": "0.1",
+  "view_kind": "fixture",
+  "checkpoint_hash": "51cdc526dbfbd5b72997b9087c261d73f54755e3a02e9fadeedf2c5aaf3a56b7",
+  "entries": [
+    {
+      "kind": "candidate",
+      "id": "CAND01",
+      "recall": 0.94,
+      "false_alarm": 0.03,
+      "selected_by": "Verifier"
+    }
+  ],
+  "view_digest": "029e3ad3cdf229ab1c5d449203e8323f36b8bea0a486f302c86ea3b4e2338ed9"
+}

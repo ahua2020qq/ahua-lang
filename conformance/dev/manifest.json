@@ -1,0 +1,536 @@
+{
+  "caliber": {
+    "判等": "exit code + FAIL 码集 + WARN 码集（各自排序去重，顺序无关），依 docs/tasks.md 交叉测试条",
+    "expect_exit": "0 = 无 FAIL；1 = 有 FAIL；工具自身错误为 2",
+    "expect_codes": "该用例的 FAIL 码集，须与实测 FAIL 集逐项相等（多出现也算失败）",
+    "expect_warns": "该用例的 WARN 码集，须与实测 WARN 集逐项相等；缺省＝不得出现任何 WARN",
+    "forbid_codes": "即使形状正确也不得出现的码（用于「不误抓」一侧的钉子）",
+    "artifact_check": "除 exit/码集外还须落盘的出件（相对仓库根）。执行器跑前先删同名残件，缺件即 FAIL——钉的是「开关代码写了但清单没落盘」这类结果件形状正确、出件却缺失的漏检。",
+    "清残件": "每个用例执行前删除本次将写的 --json 结果件与 artifact_check 件，避免上一轮残件把「工具没出件」伪装成通过。",
+    "通道": "spec-ref-completeness 三条通道：md/txt 符号引用、.pegjs/.peggy 文法（PEG-*）、带 registry 键的 json 诊断码注册表（REF-*REGISTRY*）；hash-ledger-audit 的 --exclude 用于跳过门禁集字节（LED-SKIP-EXCLUDED 钉住）",
+    "纪律": "本目录是 dev 自测夹具，不是门禁集。门禁集在 conformance/held-out/（guardian 主写、kimi/cubex 会签、冻结后实现方不得修改）。实现方（本席）不读 held-out 未冻结草稿：核验台账时对 conformance/held-out 一律 --exclude，被跳过的行记 L_TARGET_EXCLUDED，不算通过。"
+  },
+  "cases": [
+    {
+      "id": "REF-PASS-01",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/pass",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-pass.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "E_REF_UNDEFINED_CODE",
+        "E_REF_UNDEFINED_SYMBOL",
+        "G_UNDECLARED_NONTERMINAL"
+      ]
+    },
+    {
+      "id": "REF-PASS-RANGE",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/range-spec",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-range.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "E_REF_UNDEFINED_SYMBOL"
+      ]
+    },
+    {
+      "id": "REF-PASS-LISTMD",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/pass",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-listmd.json",
+        "--list-md",
+        "tools/checks/out/fx-ref-listmd.md"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "E_REF_UNDEFINED_CODE",
+        "E_REF_UNDEFINED_SYMBOL",
+        "G_UNDECLARED_NONTERMINAL"
+      ],
+      "artifact_check": "tools/checks/out/fx-ref-listmd.md"
+    },
+    {
+      "id": "REF-REJECT-UNDEF-CODE",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/undef-code",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-undefcode.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "E_REF_UNDEFINED_CODE"
+      ],
+      "expect_warns": [],
+      "forbid_codes": []
+    },
+    {
+      "id": "REF-REJECT-UNDEF-SYMBOL",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/undef-symbol",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-undefsym.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "E_REF_UNDEFINED_SYMBOL"
+      ],
+      "expect_warns": [],
+      "forbid_codes": []
+    },
+    {
+      "id": "REF-REJECT-MISSING-PROD",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/missing-production",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-missprod.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNREACHABLE_PRODUCTION"
+      ]
+    },
+    {
+      "id": "REF-PASS-DEFERRED",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/deferred-ok",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-deferred.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL",
+        "G_UNREACHABLE_PRODUCTION"
+      ]
+    },
+    {
+      "id": "REF-WARN-DEFERRED-NOREASON",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/deferred-no-reason",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-deferrednr.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "G_DEFERRED_NO_REASON"
+      ],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ]
+    },
+    {
+      "id": "REF-WARN-UNREACHABLE",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/unreachable",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-unreach.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "G_UNREACHABLE_PRODUCTION"
+      ],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ]
+    },
+    {
+      "id": "REF-REJECT-DUP-PROD",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/dup-production",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-dupprod.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "G_DUPLICATE_PRODUCTION"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL",
+        "G_UNREACHABLE_PRODUCTION"
+      ]
+    },
+    {
+      "id": "REF-PASS-REGISTRY",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/registry-pass",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-regpass.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "E_REF_UNDEFINED_CODE",
+        "R_REGISTRY_UNPARSEABLE",
+        "R_REGISTRY_LINE_MISS"
+      ]
+    },
+    {
+      "id": "REF-REJECT-NOT-IN-REGISTRY",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/registry-reject",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-regreject.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "E_REF_UNDEFINED_CODE"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "R_REGISTRY_UNPARSEABLE"
+      ]
+    },
+    {
+      "id": "REF-REJECT-REGISTRY-BROKEN",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/ref/registry-unparseable",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-ref-regbroken.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "R_REGISTRY_UNPARSEABLE"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "E_REF_UNDEFINED_CODE"
+      ]
+    },
+    {
+      "id": "PEG-PASS",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/pass",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-pass.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL",
+        "G_UNREACHABLE_PRODUCTION",
+        "G_EMPTY_GRAMMAR"
+      ]
+    },
+    {
+      "id": "PEG-REJECT-UNDEF",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/undef",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-undef.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNREACHABLE_PRODUCTION",
+        "G_DUPLICATE_PRODUCTION"
+      ]
+    },
+    {
+      "id": "PEG-REJECT-DUP",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/dup",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-dup.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "G_DUPLICATE_PRODUCTION"
+      ],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ]
+    },
+    {
+      "id": "PEG-WARN-UNREACHABLE",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/unreachable",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-unreach.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "G_UNREACHABLE_PRODUCTION"
+      ],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL"
+      ]
+    },
+    {
+      "id": "PEG-PASS-DEFERRED",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/deferred",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-deferred.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "G_UNDECLARED_NONTERMINAL",
+        "G_DEFERRED_NO_REASON"
+      ]
+    },
+    {
+      "id": "PEG-WARN-DEFERRED-NOREASON",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/deferred-noreason",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-deferrednr.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "G_DEFERRED_NO_REASON"
+      ],
+      "forbid_codes": []
+    },
+    {
+      "id": "PEG-WARN-EMPTY",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "conformance/dev/peg/empty",
+        "--strict",
+        "--json",
+        "tools/checks/out/fx-peg-empty.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "G_EMPTY_GRAMMAR"
+      ],
+      "forbid_codes": []
+    },
+    {
+      "id": "LED-PASS-01",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/pass/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/pass",
+        "--json",
+        "tools/checks/out/fx-led-pass.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [],
+      "forbid_codes": [
+        "L_HASH_MISMATCH",
+        "L_FILE_MISSING"
+      ]
+    },
+    {
+      "id": "LED-REJECT-HASH-DRIFT",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/hash-drift/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/hash-drift",
+        "--json",
+        "tools/checks/out/fx-led-drift.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "L_HASH_MISMATCH"
+      ],
+      "expect_warns": [],
+      "forbid_codes": []
+    },
+    {
+      "id": "LED-REJECT-MISSING-FILE",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/missing-file/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/missing-file",
+        "--json",
+        "tools/checks/out/fx-led-missing.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "L_FILE_MISSING"
+      ],
+      "expect_warns": [],
+      "forbid_codes": []
+    },
+    {
+      "id": "LED-REJECT-WRONG-BYTES",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/wrong-bytes/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/wrong-bytes",
+        "--json",
+        "tools/checks/out/fx-led-bytes.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "L_VALUE_MISMATCH"
+      ],
+      "expect_warns": [],
+      "forbid_codes": []
+    },
+    {
+      "id": "LED-WARN-SELF-REF",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/self-ref/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/self-ref",
+        "--json",
+        "tools/checks/out/fx-led-self.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "L_SELF_HASH_ROW"
+      ],
+      "forbid_codes": [
+        "L_HASH_MISMATCH"
+      ]
+    },
+    {
+      "id": "LED-REJECT-LEGACY-CALIBER",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/legacy-caliber/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/legacy-caliber",
+        "--json",
+        "tools/checks/out/fx-led-legacy.json"
+      ],
+      "expect_exit": 1,
+      "expect_codes": [
+        "L_LINES_MISMATCH"
+      ],
+      "expect_warns": [
+        "L_LINES_CONVENTION_UNDEFINED"
+      ],
+      "forbid_codes": []
+    },
+    {
+      "id": "LED-SKIP-EXCLUDED",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "conformance/dev/ledger/reject/excluded/HASHES.md",
+        "--root",
+        "conformance/dev/ledger/reject/excluded",
+        "--exclude",
+        "files/secret.txt",
+        "--json",
+        "tools/checks/out/fx-led-excluded.json"
+      ],
+      "expect_exit": 0,
+      "expect_codes": [],
+      "expect_warns": [
+        "L_TARGET_EXCLUDED"
+      ],
+      "forbid_codes": [
+        "L_HASH_MISMATCH",
+        "L_FILE_MISSING"
+      ]
+    }
+  ],
+  "report_only": [
+    {
+      "id": "REAL-DOCS-REF",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "docs",
+        "--json",
+        "tools/checks/out/ref-docs.json"
+      ],
+      "note": "对现行 docs/ 的真实扫描：结果如实登记，不作为通过/失败判据"
+    },
+    {
+      "id": "REAL-SPEC-SCHEMA-REF",
+      "tool": "spec-ref-completeness",
+      "argv": [
+        "spec",
+        "schema",
+        "docs",
+        "--strict",
+        "--json",
+        "tools/checks/out/ref-spec-schema-docs.json"
+      ],
+      "note": "M1 文法+引用完整率的真实扫描面（含 spec/grammar/ahua-0.1.pegjs 与 schema/diagnostics.json）"
+    },
+    {
+      "id": "REAL-LEDGER",
+      "tool": "hash-ledger-audit",
+      "argv": [
+        "docs/file-hashes-20261219.md",
+        "--root",
+        ".",
+        "--exclude",
+        "conformance/held-out",
+        "--json",
+        "tools/checks/out/ledger-audit.json"
+      ],
+      "note": "对现行 PM 台账的真实扫描；held-out 行按 --exclude 跳过并记 L_TARGET_EXCLUDED（不可评 ≠ 通过）"
+    }
+  ]
+}

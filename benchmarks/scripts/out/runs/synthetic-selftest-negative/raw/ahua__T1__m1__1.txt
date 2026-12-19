@@ -1,0 +1,1 @@
+[fixture NEG ahua/T1/m1#1] 故意缺 tokens.output：驱动件不猜数，记录应被 canonical 校验拒成 record_rejected

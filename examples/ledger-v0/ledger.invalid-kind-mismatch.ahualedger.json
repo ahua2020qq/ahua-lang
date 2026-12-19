@@ -1,0 +1,39 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 41,
+  "prev_hash": "7400c523accce32896bb7a002f955bb741e94110771aee9751d58f6b707acabe",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T230",
+  "kind": "checkpoint",
+  "payload": {
+    "level": "E0",
+    "schema_version": "0.2",
+    "subject_semantic_hash": "7b06d85bdcb50eb0e5648678f62ae3c03c3afdb2933a654a7215aa42e03ff76e",
+    "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T210",
+    "contract_hash": "cc8321d6375c494d043fdd0260f21bc0ec51dacc9f6abb7f909cdcd3041b78bf",
+    "interface_closure_hash": "299282db6414542452e768ab8c21d5bf6317fd023f94702c54a5b59b527fb3d5",
+    "test_suite_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "dataset_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "environment_components": "87683c6ea47f4d9f28c9ca97d9c7f6a05a35b0263e7d8e87c9993ecc43280680",
+    "tool_versions": "eddce4e5639efb8f88cafa6e123ead4f5fb8844f6ff8b4fa43af22b12fc37bc0",
+    "result": "pass",
+    "raw_log_blob_hash": "1bc18d4a3cf03dceb765cda57edf56066ff80befcd2ffcecaddd0629adcfa0a5",
+    "artifact_blob_hash": "964b874fcfb66b1bbd3bfb68766deeb41548680fb56bae6e2e0019bb0c9fb24d",
+    "timestamp": 1797672600000,
+    "nonce": "01010101010101010101010101010101",
+    "producer_key_fingerprint": "4a342ba2f3ba34f4d7ae9a66914cac63702b871601d190f9fcb63d460749b18e",
+    "producer_role": "Verifier",
+    "producer_seat": "zcode-next-coding-coder"
+  },
+  "payload_digest": "2ac9258ba8326265269e70569e1d2bf49857e95eb722162c2e0bfdc86bbbef29",
+  "record_digest": "4547329d2df63ec44c1032c34b8cfe29173ae139ae7c52b068536f71445fdd34",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "455388cdeb86b7a05ed90aebd0a8f92659a2e2aa9514646bfd633091ec7ed618",
+      "signer_kind": "tool",
+      "signer_id": "ahuad",
+      "value": "xSs93gRV/aktF1NjHp0kiaXKBeXFA2IbZ8lWxAn/U/QWx/RElNnKrPYsfDXGcQIRiN+j/RfGrXy5bWHbm9F5Bg=="
+    }
+  ],
+  "entry_hash": "5c4f3d4407d21ce4b9590d65dd0e44522d1c0a8485585bcf841bccebe80fd7d8"
+}

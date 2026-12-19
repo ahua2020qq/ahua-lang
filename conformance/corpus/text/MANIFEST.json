@@ -1,0 +1,72 @@
+{
+  "license": "CC0-1.0",
+  "grammar": "spec/grammar/ahua-0.1.pegjs (Peggy 5.1.1)",
+  "samples": [
+    {
+      "file": "valid/extension.ahua",
+      "expect": "parses",
+      "sha256": "51e05f90a382d014fd7c125f88e1d6d2de70eb284bd13516882a09f822d4976f",
+      "rule": "extension rest-client version 1.0.0; — an extension id is lowercase letters and digits joined by single hyphens (extension_id)"
+    },
+    {
+      "file": "valid/permission_api.ahua",
+      "expect": "parses",
+      "sha256": "9f40aee86da642cde5ad2e4967e2051687d7f42d6f9a3d7fddf2bdea1e3b69df",
+      "rule": "spec/0.1-core.md §9 example: governance declarations and interfaces only"
+    },
+    {
+      "file": "invalid/bad-version.ahua",
+      "expect": "rejected",
+      "sha256": "fe5efe092196aeb845d1d8f5bf98aa1cad0006e05208e22ec7bcd9f475c27be6",
+      "rule": "version header must be numeric (e.g. 0.1)"
+    },
+    {
+      "file": "invalid/evidence-decl.ahua",
+      "expect": "rejected",
+      "sha256": "9fba7cdd696f5625ee75d6383ea91a55f34b38a9df8c0267a203dcde6406723f",
+      "rule": "top-level `evidence` declaration — evidence lives only in the ledger"
+    },
+    {
+      "file": "invalid/extension-dotted.ahua",
+      "expect": "rejected",
+      "sha256": "769db31e2b95ff042c7e3d1122e51ecedf09ec3c65c745b9ae69e341fe43e4e0",
+      "rule": "extension id with a dot: a name, not an extension_id"
+    },
+    {
+      "file": "invalid/extension-underscore.ahua",
+      "expect": "rejected",
+      "sha256": "0ed01f86ab1aabf3394f8250ee62906b5480971b1d3b234f8449232c7ed14049",
+      "rule": "extension id with an underscore: the grammar used to accept it as a name, the schema never did"
+    },
+    {
+      "file": "invalid/fact-field.ahua",
+      "expect": "rejected",
+      "sha256": "29dcebbf308e2a2dbce7e96be5bfb3de3ccd6aa35d126db729c78cfc2403be95",
+      "rule": "a transform block carries `status` — facts never appear in source"
+    },
+    {
+      "file": "invalid/missing-header.ahua",
+      "expect": "rejected",
+      "sha256": "e6c68ef45744735021672d69ecb4066c58358962293ce4a45b043516868eeabe",
+      "rule": "the file must start with the `ahua` version header"
+    },
+    {
+      "file": "invalid/short-hash.ahua",
+      "expect": "rejected",
+      "sha256": "30c5b15d479748eb192b6fee146ebf50996e744cf37efeddda8d4d91f0a2d9ab",
+      "rule": "a blob reference must be sha256: followed by 64 lowercase hex digits"
+    },
+    {
+      "file": "invalid/statement-body.ahua",
+      "expect": "rejected",
+      "sha256": "eaa5e244281f199b498dbe1fd1e6744b56fb3e38c4b1321ab3170038ca95ba39",
+      "rule": "a transform block carries a statement (`let x = 1;`) — implementation bodies live in host-language blobs"
+    },
+    {
+      "file": "invalid/unknown-item.ahua",
+      "expect": "rejected",
+      "sha256": "f266da793c639be83d90b413b645a0502dfd8e059d69faa8ec57b2d6d1331107",
+      "rule": "unknown top-level declaration (`module`) is rejected; no new bare keywords"
+    }
+  ]
+}

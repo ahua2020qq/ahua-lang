@@ -1,0 +1,29 @@
+{
+  "ahua_ledger": "0.2",
+  "seq": 42,
+  "prev_hash": "51cdc526dbfbd5b72997b9087c261d73f54755e3a02e9fadeedf2c5aaf3a56b7",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0T231",
+  "kind": "witness",
+  "payload": {
+    "checkpoint_id": "01K8Z3Q9V2J5N7X4M6P8R0T230",
+    "checkpoint_seq": 41,
+    "checkpoint_hash": "5c4f3d4407d21ce4b9590d65dd0e44522d1c0a8485585bcf841bccebe80fd7d8",
+    "domain": "witness.example-external",
+    "anchor": "transparency-log:1234:leaf=5678",
+    "timestamp": 1797672604000,
+    "nonce": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+    "witness_key_fingerprint": "ef28a13ab22b21f41cbe1653d202ce2f6d2c8af183042f1cd4246eeaad4e5d43"
+  },
+  "payload_digest": "3214ecd826e2fb57f4b688b5ad9ed31a4a24f98833a54ac7b8a5b55bbd92c648",
+  "record_digest": "1f1b4759f4ef054a750c29274f881173821594833c074495fdf9e2a9513e23a6",
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "key_fingerprint": "ef28a13ab22b21f41cbe1653d202ce2f6d2c8af183042f1cd4246eeaad4e5d43",
+      "signer_kind": "witness",
+      "signer_id": "witness.example-external",
+      "value": "M0iqOqLdC5nisdS9z3Fr+OC3+0rtKs2aJ32sYcITB95YcGLivdRj41cvau9NpdydZjh0+gVEzOc3u2dPJrN+BQ=="
+    }
+  ],
+  "entry_hash": "a5149f5acfd90d750a2eec83387eeb03cc1f8ee92a62d0d1827817af571682fb"
+}

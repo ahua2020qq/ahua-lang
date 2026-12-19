@@ -1,0 +1,84 @@
+{
+  "schema": "ahua-bench-plan/2",
+  "runId": "synthetic-selftest-01",
+  "synthetic": true,
+  "phase": "pilot",
+  "note": "管线自测夹具：数据来自 fixtures/selftest-records.jsonl 的手算表，不代表任何真实模型行为，不得用于指标结论。canonical 字段（arms[].schema_arm / tasks[].task_id+opportunity_ids / models[].name+family_attainment+seat / tool）按 benchmarks/schemas/run.schema.json 必填项配齐，缺失即被 run-measure 拒跑。",
+  "seed": 20261219,
+  "temperature": 0,
+  "n_repeats": 2,
+  "n_models": 2,
+  "max_rounds": 3,
+  "budget": {
+    "max_output_tokens": 2048,
+    "max_context_tokens": 8192,
+    "wall_clock_timeout_s": 60
+  },
+  "tool": {
+    "name": "synthetic-replay-gate",
+    "version": "replay-driver/2"
+  },
+  "arms": [
+    {
+      "id": "ahua",
+      "schema_arm": "A_ir_ahuav",
+      "prompt": "[fixture] Ahua 臂提示骨架：给出 IR + ahuav 结构化诊断"
+    },
+    {
+      "id": "baseline",
+      "schema_arm": "B_host_tests",
+      "prompt": "[fixture] 基线臂提示骨架：宿主语言 + 测试输出"
+    }
+  ],
+  "models": [
+    {
+      "id": "m1",
+      "name": "m1",
+      "version": "fixture-model-v1",
+      "version_source": "hand-computed table (no endpoint called)",
+      "family_attainment": "unknown",
+      "seat": "qoder-next-coding-coder"
+    },
+    {
+      "id": "m2",
+      "name": "m2",
+      "version": "fixture-model-v2",
+      "version_source": "hand-computed table (no endpoint called)",
+      "family_attainment": "unknown",
+      "seat": "qoder-next-coding-coder"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "task_id": "t01_pure_fixture",
+      "opportunity_ids": [
+        "o01",
+        "o02"
+      ],
+      "cluster": "pure",
+      "oracle": "fixture-oracle-T1",
+      "oracle_sha256": "83602f301bd5c9f6fe4a788880b11297e47e3d72831d28277ca5632373adb7ca"
+    },
+    {
+      "id": "T2",
+      "task_id": "t02_io_fixture",
+      "opportunity_ids": [
+        "o03",
+        "o04"
+      ],
+      "cluster": "io",
+      "oracle": "fixture-oracle-T2",
+      "oracle_sha256": "054cd786a5f8cbba2c8e04c03b63b0ee22008af7ed1bb2ea3f7a748c1fd8c154"
+    }
+  ],
+  "driver": "benchmarks/scripts/drivers/replay-driver.mjs",
+  "driver_args": [
+    "--records",
+    "benchmarks/scripts/fixtures/selftest-records.jsonl"
+  ],
+  "prompt_sha256": {
+    "ahua": "0bcc439b834f199b787598280ae569277b61375ebb63399dfbe3016c500d95de",
+    "baseline": "cefea22a33580c575d4f425eae9ea5c2d23bd363bc44810859c266ffa32df0a5"
+  }
+}

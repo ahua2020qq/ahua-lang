@@ -1,0 +1,25 @@
+{
+  "execution_id": "run-20261219-0001",
+  "mode": "fixture",
+  "view_path": "conformance/held-out/V01/ledger-view.json",
+  "view_sha256": "5ce6e53c0b568d76cb5d387afd67341d9aaefadf639830d34aebe01bfd46a5d2",
+  "manifest_path": "conformance/held-out/MANIFEST.sha256",
+  "manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "invocation": {
+    "argv": [
+      "node",
+      "tools/ahuav/cli.ts",
+      "gate",
+      "--fixture-mode",
+      "--fixture-manifest",
+      "conformance/held-out/MANIFEST.sha256",
+      "--fixture-manifest-sha256",
+      "9fb62a26c74750281fc0a7f24bdaaf98c42735194390ea83d77a22765ab6b0c2",
+      "--fixture-run-record",
+      "execution-log.jsonl"
+    ]
+  },
+  "started_at": "2026-12-19T09:30:00Z",
+  "exit_code": 1,
+  "result": "rejected: E_PATCH_CONFLICT"
+}

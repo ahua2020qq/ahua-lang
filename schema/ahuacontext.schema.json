@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ahuacontext:v0",
+  "title": "Ahua context slice, schema v0",
+  "description": "What an LLM is given to edit one focus set: interfaces, contracts, obligations and counterexamples that matter, not the whole graph. The slice is produced by a tool from the host static import graph plus declared dependencies. closure_complete=false forbids editing: the slice may be shown but no patch derived from it may be applied (D7). ledger_view is a read-only projection of the signed ledger at one checkpoint; nothing in it may be copied back into IR or patches.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ahua_context", "slice_digest", "repo_hash", "policy_hash", "base", "generator", "closure_complete", "focus", "nodes", "externals", "ledger_view", "forbidden_effects", "excluded"],
+  "properties": {
+    "ahua_context": { "const": "0.2" },
+    "slice_digest": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256", "description": "Digest of this slice; quoted by any patch derived from it." },
+    "repo_hash": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" },
+    "policy_hash": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" },
+    "base": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256", "description": "Canonical graph root hash the slice was computed from; re-verified before a patch is applied." },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ident" },
+        "version": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/semver" }
+      }
+    },
+    "closure_complete": { "type": "boolean" },
+    "focus": { "type": "array", "minItems": 1, "items": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" }, "description": "Nodes the edit is expected to touch." },
+    "nodes": {
+      "type": "array",
+      "items": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/node" },
+      "description": "Projected nodes of the closure: direct contracts, capability/effect envelope, dependencies' interfaces, obligations and counterexamples targeting the focus."
+    },
+    "externals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["symbol", "source", "trusted"],
+        "properties": {
+          "symbol": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/name" },
+          "source": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text" },
+          "trusted": { "type": "boolean", "description": "false = the symbol is declared but not trusted; referencing it fails closed (C9)." }
+        }
+      }
+    },
+    "ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint", "obligation_states", "counterexample_states", "valid_evidence"],
+      "properties": {
+        "checkpoint": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256", "description": "Ledger checkpoint hash this view was taken at." },
+        "obligation_states": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "state"],
+            "properties": { "id": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" }, "state": { "enum": ["open", "satisfied", "waived"] } }
+          }
+        },
+        "counterexample_states": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "state"],
+            "properties": { "id": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" }, "state": { "enum": ["open", "refuted_by", "waived_by"] } }
+          }
+        },
+        "valid_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "target", "obligation", "level", "subject_semantic_hash"],
+            "properties": {
+              "id": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+              "target": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+              "obligation": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+              "level": { "enum": ["E0", "E1", "E2"] },
+              "subject_semantic_hash": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/sha256" }
+            }
+          },
+          "description": "Evidence that exists, is valid, is not revoked and is bound to the current target and obligation snapshot. Selected by relevance and validity, never by recency."
+        }
+      }
+    },
+    "forbidden_effects": { "type": "array", "uniqueItems": true, "items": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/effect" }, "description": "Effects denied to the focus by the graph policy and capability bindings." },
+    "excluded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "reason"],
+        "properties": {
+          "ref": { "type": "string", "maxLength": 200 },
+          "reason": { "enum": ["out_of_closure", "irrelevant", "superseded", "truncated", "withheld_hidden_test", "withheld_secret"] }
+        }
+      },
+      "description": "What was left out and why. Nothing is omitted silently."
+    },
+    "note": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/note" }
+  }
+}

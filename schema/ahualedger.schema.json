@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ahualedger:v0",
+  "title": "Ahua ledger record, schema v0",
+  "description": "One line of the append-only ledger (ahuad): a JSONL record chained by entry_hash. TARGET DESIGN, NOT YET IN EFFECT. The write model, checkpoints and witnesses (B13) and the key lifecycle (B14) are pending_design, so this file fixes record shapes and claims no guarantee until those are decided and verified. Every leaf value is an integer or a string: no floats, booleans or null, so canonical bytes (JCS, RFC 8785) and SHA-256 digests are unambiguous. Three digests tie a record together. payload_digest covers the payload. record_digest covers the version, the line number, the predecessor, the record id, the kind and the payload digest, and every signature is made over record_digest, so a signature cannot be carried over to another line, predecessor, id, kind or payload. entry_hash covers the whole record including the signatures. The schema checks shape only. Chain continuity, digests, signatures, key status, blob retrievability, checkpoint inclusion, witness coverage and freshness are validator checks (schema/README.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ahua_ledger", "seq", "prev_hash", "id", "kind", "payload", "payload_digest", "record_digest", "signatures", "entry_hash"],
+  "properties": {
+    "ahua_ledger": { "const": "0.2" },
+    "seq": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "Line number, starting at 1 and increasing by 1. A gap or a reuse is a chain break." },
+    "prev_hash": { "$ref": "#/$defs/sha256", "description": "entry_hash of the previous line. 64 zeros on the first line." },
+    "id": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid", "description": "Record id, minted by the ledger tool." },
+    "kind": { "enum": ["evidence", "transition", "checkpoint", "witness", "key_event"] },
+    "payload": { "type": "object", "description": "Signed content. Its shape follows kind (see allOf)." },
+    "payload_digest": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS(payload)). For evidence this is the evidence_digest of D3. Signatures are not made over this value but over record_digest, which includes it." },
+    "record_digest": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS({ahua_ledger, seq, prev_hash, id, kind, payload_digest})), over exactly these six fields. Every signature is made over the 32 raw bytes of this value. A reader recomputes it; a mismatch is a chain break." },
+    "signatures": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/signature" }, "description": "Distinct keys, each over record_digest. How many signatures a record needs is derived from risk and role (validator), never read from the record." },
+    "entry_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS(the whole record without entry_hash)), so it covers record_digest and every signature. It is the prev_hash of the next line and the value a checkpoint or a ledger view quotes." }
+  },
+  "allOf": [
+    {
+      "if": { "type": "object", "properties": { "seq": { "const": 1 } }, "required": ["seq"] },
+      "then": { "type": "object", "properties": { "prev_hash": { "$ref": "#/$defs/zero" } } },
+      "else": { "type": "object", "properties": { "prev_hash": { "$ref": "#/$defs/sha256_nonzero" } } }
+    },
+    {
+      "if": { "type": "object", "properties": { "kind": { "const": "evidence" } }, "required": ["kind"] },
+      "then": { "type": "object", "properties": { "payload": { "$ref": "#/$defs/evidence_payload" } } }
+    },
+    {
+      "if": { "type": "object", "properties": { "kind": { "const": "transition" } }, "required": ["kind"] },
+      "then": { "type": "object", "properties": { "payload": { "$ref": "#/$defs/transition_payload" } } }
+    },
+    {
+      "if": { "type": "object", "properties": { "kind": { "const": "checkpoint" } }, "required": ["kind"] },
+      "then": { "type": "object", "properties": { "payload": { "$ref": "#/$defs/checkpoint_payload" } } }
+    },
+    {
+      "if": { "type": "object", "properties": { "kind": { "const": "witness" } }, "required": ["kind"] },
+      "then": { "type": "object", "properties": { "payload": { "$ref": "#/$defs/witness_payload" } } }
+    },
+    {
+      "if": { "type": "object", "properties": { "kind": { "const": "key_event" } }, "required": ["kind"] },
+      "then": { "type": "object", "properties": { "payload": { "$ref": "#/$defs/key_event_payload" } } }
+    },
+    {
+      "description": "A waiver of an item on the non-auto-waivable list needs the boss and a human Warden: two different keys, both human. The schema asks for two signatures with at least one made by a human key. Which human is the boss and which is the Warden is resolved through the key registry, never from the signer_id text.",
+      "if": {
+        "type": "object",
+        "properties": {
+          "kind": { "const": "transition" },
+          "payload": { "type": "object", "properties": { "waiver": { "type": "object", "properties": { "class": { "const": "exception" } }, "required": ["class"] } }, "required": ["waiver"] }
+        },
+        "required": ["kind", "payload"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "signatures": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "$ref": "#/$defs/signature" },
+            "contains": { "type": "object", "properties": { "signer_kind": { "const": "human" } }, "required": ["signer_kind"] }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "sha256_nonzero": { "type": "string", "pattern": "^(?!0{64}$)[0-9a-f]{64}$", "description": "64 lowercase hex digits, not all zeros." },
+    "zero": { "const": "0000000000000000000000000000000000000000000000000000000000000000", "description": "64 zeros: the digest of nothing." },
+    "safe_int": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "Non-negative integer that is exact as an IEEE-754 double, as JCS requires." },
+    "nonce": { "type": "string", "pattern": "^[0-9a-f]{32}$", "description": "16 random bytes in hex, unique per record." },
+    "ulid": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/ulid" },
+    "role": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/role" },
+    "state_change": { "enum": ["DRAFT", "PROPOSED", "TESTED", "REVIEWED", "VERIFIED", "MERGED", "DEPLOYED", "REJECTED", "ROLLED_BACK"], "description": "The nine change states. The legal edges are the transition table in spec/0.2-draft.md section 8, which this list must match." },
+    "state_obligation": { "enum": ["open", "satisfied", "waived"] },
+    "state_counterexample": { "enum": ["open", "refuted_by", "waived_by"] },
+    "state_evidence": { "enum": ["valid", "revoked", "superseded"] },
+    "flat_manifest": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": ["string", "integer"] },
+      "description": "A manifest as a flat object: a name to a version string or a count. Stored as a blob and referenced by its digest, SHA-256(JCS(manifest))."
+    },
+    "evidence_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What an evidence record binds. The first fourteen fields after level are the evidence_digest fields of D3. The producer and provenance fields are added so that the level, the signer and the origin of the work are inside the signed digest as well; without them a record could be relabelled from E2 to E1 without breaking the signature.",
+      "required": ["level", "schema_version", "subject_semantic_hash", "obligation_id", "contract_hash", "interface_closure_hash", "test_suite_hash", "dataset_hash", "environment_components", "tool_versions", "result", "raw_log_blob_hash", "artifact_blob_hash", "timestamp", "nonce", "producer_key_fingerprint", "producer_role", "producer_seat"],
+      "properties": {
+        "level": { "enum": ["E0", "E1", "E2"], "description": "E0 mechanical, E1 executed by an independent runner, E2 judgment. Which level can satisfy which obligation is a validator rule; E2 never satisfies one." },
+        "schema_version": { "const": "0.2" },
+        "subject_semantic_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "semantic_hash of the target the evidence was produced on." },
+        "obligation_id": { "$ref": "#/$defs/ulid" },
+        "contract_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "interface_closure_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "test_suite_hash": { "$ref": "#/$defs/sha256", "description": "Test suite the runner verified. 64 zeros only for E0 and E2. An E1 record must bind a real suite." },
+        "dataset_hash": { "$ref": "#/$defs/sha256", "description": "Dataset the obligation depends on. 64 zeros only for E0 and E2, or when the obligation references no dataset. A real digest when it does (validator)." },
+        "environment_components": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS(environment manifest)), a flat_manifest of OS, runtime, runner flags and the relevant toolchain. The blob must be retrievable and must hash to this value; otherwise the evidence is unresolved and satisfies nothing (validator)." },
+        "tool_versions": { "$ref": "#/$defs/sha256_nonzero", "description": "SHA-256(JCS(tool manifest)), a flat_manifest of tool name to version string. Retrievable and re-hashed like environment_components." },
+        "result": { "enum": ["pass", "fail", "error"] },
+        "raw_log_blob_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "Raw output of the check or run, stored as a blob." },
+        "artifact_blob_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "Artifact the evidence was produced on: the canonical bytes of the patch or graph under test." },
+        "timestamp": { "$ref": "#/$defs/safe_int", "description": "Unix milliseconds. Orders the record and is checked against the checkpoint window. It is not what freshness is computed from." },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "producer_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "Key that signs this record. One of the signatures must be made with it." },
+        "producer_role": { "$ref": "#/$defs/role", "description": "A claim. It must match what the key registry says about producer_key_fingerprint, and it never replaces the independence check, which is made on keys." },
+        "producer_seat": { "type": "string", "minLength": 1, "maxLength": 128, "description": "A claim, resolved through the key registry." },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Provenance of the work being judged. Present only together with seed, prompt_hash, context_slice_digest and provenance_attainment." },
+        "seed": { "$ref": "#/$defs/safe_int" },
+        "prompt_hash": { "$ref": "#/$defs/sha256_nonzero" },
+        "context_slice_digest": { "$ref": "#/$defs/sha256_nonzero" },
+        "provenance_attainment": { "enum": ["attested", "self_reported"], "description": "attested = injected and signed by the harness that holds the key. self_reported = stated by the model; reference only, never a fact." },
+        "model_family_attainment": { "enum": ["attested", "self_reported", "unknown"], "description": "How the model family is known. unknown never counts toward family diversity (K4)." }
+      },
+      "dependentRequired": {
+        "model": ["seed", "prompt_hash", "context_slice_digest", "provenance_attainment"],
+        "seed": ["model", "prompt_hash", "context_slice_digest", "provenance_attainment"],
+        "prompt_hash": ["model", "seed", "context_slice_digest", "provenance_attainment"],
+        "context_slice_digest": ["model", "seed", "prompt_hash", "provenance_attainment"],
+        "provenance_attainment": ["model", "seed", "prompt_hash", "context_slice_digest"]
+      },
+      "allOf": [
+        {
+          "description": "E0 is a mechanical check: no test suite and no dataset are bound. The producer role is not restricted.",
+          "if": { "type": "object", "properties": { "level": { "const": "E0" } }, "required": ["level"] },
+          "then": { "type": "object", "properties": { "test_suite_hash": { "$ref": "#/$defs/zero" }, "dataset_hash": { "$ref": "#/$defs/zero" } } }
+        },
+        {
+          "description": "E1 is an execution by a party that is not the author: a real test suite and a Tester or Verifier producer. The role is a claim that must match the registry; the keys, not the roles, decide independence (validator).",
+          "if": { "type": "object", "properties": { "level": { "const": "E1" } }, "required": ["level"] },
+          "then": { "type": "object", "properties": { "test_suite_hash": { "$ref": "#/$defs/sha256_nonzero" }, "producer_role": { "enum": ["Tester", "Verifier"] } } }
+        },
+        {
+          "description": "E2 is a judgment: it must say which model judged, and it binds no suite or dataset. Critic, Verifier or Warden may produce it.",
+          "if": { "type": "object", "properties": { "level": { "const": "E2" } }, "required": ["level"] },
+          "then": {
+            "type": "object",
+            "required": ["model", "seed", "prompt_hash", "context_slice_digest", "provenance_attainment", "model_family_attainment"],
+            "properties": { "test_suite_hash": { "$ref": "#/$defs/zero" }, "dataset_hash": { "$ref": "#/$defs/zero" }, "producer_role": { "enum": ["Critic", "Verifier", "Warden"] } }
+          }
+        }
+      ]
+    },
+    "transition_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A state change. Ledger events are the only source of truth for state. Which transitions are legal, and how many signatures each needs, is the transition table (validator); the schema fixes the state names and the waiver rules.",
+      "required": ["subject_kind", "subject_id", "from_state", "to_state", "reason", "timestamp", "nonce", "actor_key_fingerprint", "actor_role", "actor_seat"],
+      "properties": {
+        "subject_kind": { "enum": ["change", "obligation", "counterexample", "evidence"] },
+        "subject_id": { "$ref": "#/$defs/ulid", "description": "For a change, the patch id." },
+        "from_state": { "type": "string", "minLength": 1, "description": "Must belong to the state set of subject_kind." },
+        "to_state": { "type": "string", "minLength": 1, "description": "Must belong to the state set of subject_kind." },
+        "reason": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text" },
+        "timestamp": { "$ref": "#/$defs/safe_int" },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "actor_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "Key that signs this record. One of the signatures must be made with it." },
+        "actor_role": { "$ref": "#/$defs/role", "description": "A claim, checked against the key registry." },
+        "actor_seat": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cites": { "$ref": "#/$defs/ulid", "description": "Record this transition cites: the evidence that satisfies an obligation or refutes a counterexample, or the evidence that supersedes another one." },
+        "waiver": { "$ref": "#/$defs/waiver" }
+      },
+      "allOf": [
+        {
+          "description": "Change states are the nine names of the transition table in spec/0.2-draft.md section 8.",
+          "if": { "type": "object", "properties": { "subject_kind": { "const": "change" } }, "required": ["subject_kind"] },
+          "then": { "type": "object", "properties": { "from_state": { "$ref": "#/$defs/state_change" }, "to_state": { "$ref": "#/$defs/state_change" } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "subject_kind": { "const": "obligation" } }, "required": ["subject_kind"] },
+          "then": { "type": "object", "properties": { "from_state": { "$ref": "#/$defs/state_obligation" }, "to_state": { "$ref": "#/$defs/state_obligation" } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "subject_kind": { "const": "counterexample" } }, "required": ["subject_kind"] },
+          "then": { "type": "object", "properties": { "from_state": { "$ref": "#/$defs/state_counterexample" }, "to_state": { "$ref": "#/$defs/state_counterexample" } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "subject_kind": { "const": "evidence" } }, "required": ["subject_kind"] },
+          "then": { "type": "object", "properties": { "from_state": { "$ref": "#/$defs/state_evidence" }, "to_state": { "$ref": "#/$defs/state_evidence" } } }
+        },
+        {
+          "if": { "type": "object", "properties": { "to_state": { "enum": ["waived", "waived_by"] } }, "required": ["to_state"] },
+          "then": { "type": "object", "required": ["waiver"] }
+        }
+      ]
+    },
+    "waiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "expires_at", "risk_register_digest"],
+      "properties": {
+        "class": { "enum": ["ordinary", "exception"], "description": "exception = the item is on the list that cannot be waived automatically: secret leak, capability violation, missing classical baseline or fallback, safety-critical. It needs the boss and a human Warden: two different keys, both registered as human, one of them the boss (validator, through the key registry)." },
+        "expires_at": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "Unix milliseconds. A waiver without an expiry date is not accepted." },
+        "risk_register_digest": { "$ref": "#/$defs/sha256_nonzero", "description": "Entry in the risk ledger. Waiving is not fixing." }
+      }
+    },
+    "checkpoint_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A signed statement about the chain head. The merge gate is evaluated on a named checkpoint, never on the moving head.",
+      "required": ["head_seq", "head_hash", "count", "timestamp", "nonce", "issuer_key_fingerprint"],
+      "properties": {
+        "head_seq": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "seq of the last entry covered." },
+        "head_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "entry_hash at head_seq." },
+        "count": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "Entries covered. Equals head_seq while the ledger has one writer; differs when writers are merged (B13)." },
+        "timestamp": { "$ref": "#/$defs/safe_int" },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "issuer_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "The ledger tool's own registered key (signer_kind tool). Any other key makes the checkpoint invalid. How often checkpoints are written, and how a fork is resolved, are policy (schema/README.md rule 17)." }
+      }
+    },
+    "witness_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A second trust domain confirming that it saw a checkpoint. A hash chain alone only detects naive tampering. The checkpoint the gate is evaluated on must have a witness; without one the gate fails closed.",
+      "required": ["checkpoint_id", "checkpoint_seq", "checkpoint_hash", "domain", "timestamp", "nonce", "witness_key_fingerprint"],
+      "properties": {
+        "checkpoint_id": { "$ref": "#/$defs/ulid", "description": "id of the checkpoint record." },
+        "checkpoint_seq": { "$ref": "#/$defs/safe_int", "minimum": 1, "description": "seq of the checkpoint record." },
+        "checkpoint_hash": { "$ref": "#/$defs/sha256_nonzero", "description": "entry_hash of the checkpoint record. ledger_view.checkpoint_hash quotes this value." },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Trust domain of the witness. It must be on the accepted-domain list of the policy and different from the ledger writer's domain (validator)." },
+        "anchor": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Optional reference into an external transparency log." },
+        "timestamp": { "$ref": "#/$defs/safe_int" },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "witness_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "A key registered for this witness domain." }
+      }
+    },
+    "key_event_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Registry change. Key ownership must be verifiable: one seat, one key. Registry changes stay on the chain: a rotation names the key it replaces, a revocation gives its reason, and nothing is removed from the history.",
+      "required": ["action", "key_fingerprint", "subject_kind", "subject_id", "effective_at", "timestamp", "nonce", "registrar_key_fingerprint"],
+      "properties": {
+        "action": { "enum": ["register", "revoke", "rotate"] },
+        "key_fingerprint": { "$ref": "#/$defs/sha256_nonzero" },
+        "subject_kind": { "enum": ["seat", "human", "tool", "witness", "registry"] },
+        "subject_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "$ref": "#/$defs/role", "description": "Required for a seat." },
+        "effective_at": { "$ref": "#/$defs/safe_int", "description": "Unix milliseconds from which the action holds." },
+        "replaces": { "$ref": "#/$defs/sha256_nonzero", "description": "Key rotated out. Required for rotate." },
+        "reason": { "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text", "description": "Required for revoke." },
+        "reason_code": { "enum": ["compromise", "rotation", "retirement", "other"], "description": "Required for revoke. compromise: evidence that carries a signature of this key becomes revoked from effective_at on. The other codes leave earlier evidence as it was." },
+        "timestamp": { "$ref": "#/$defs/safe_int" },
+        "nonce": { "$ref": "#/$defs/nonce" },
+        "registrar_key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "A key registered with signer_kind registry. No other key may sign a registry change." }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "subject_kind": { "const": "seat" } }, "required": ["subject_kind"] },
+          "then": { "type": "object", "required": ["role"] } 
+        },
+        {
+          "if": { "type": "object", "properties": { "action": { "const": "rotate" } }, "required": ["action"] },
+          "then": { "type": "object", "required": ["replaces"] }
+        },
+        {
+          "if": { "type": "object", "properties": { "action": { "const": "revoke" } }, "required": ["action"] },
+          "then": { "type": "object", "required": ["reason", "reason_code"] }
+        }
+      ]
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_fingerprint", "signer_kind", "signer_id", "value"],
+      "properties": {
+        "algorithm": { "const": "ed25519", "description": "The only algorithm in v0. Adding one is a schema version change." },
+        "key_fingerprint": { "$ref": "#/$defs/sha256_nonzero", "description": "Identity = SHA-256 of the 32-byte public key. It must be registered and not revoked at the signed time (validator, registry per B14)." },
+        "signer_kind": { "enum": ["seat", "human", "tool", "witness", "registry"], "description": "seat, human (the boss and a human Warden are human), tool, witness, registry. Must match the registry entry of the key." },
+        "signer_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Seat id, human title, tool name, witness domain or registry name. A claim until it is matched against the key registry; it is never what a decision is made on." },
+        "role": { "$ref": "#/$defs/role", "description": "Ledger role of a seat. Required when signer_kind is seat." },
+        "value": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$", "description": "Ed25519 signature over the 32 raw bytes of record_digest, standard base64." }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "signer_kind": { "const": "seat" } }, "required": ["signer_kind"] },
+          "then": { "type": "object", "required": ["role"] }
+        }
+      ]
+    }
+  }
+}

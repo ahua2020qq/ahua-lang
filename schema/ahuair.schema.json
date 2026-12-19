@@ -1,0 +1,1817 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ahua:schema:ahuair:v0",
+  "title": "Ahua IR (graph document), schema v0",
+  "description": "Authoritative serialization of the node graph (decision plan v0.2, D2-D8). Unknown properties are rejected everywhere (fail-closed). Facts (evidence, status, confidence, signatures, selection results, provenance) never appear here: they live only in the signed ledger (ahuad). Source may only declare expectations and references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ahua",
+    "kind",
+    "id",
+    "policy",
+    "nodes"
+  ],
+  "properties": {
+    "ahua": {
+      "const": "0.2"
+    },
+    "kind": {
+      "const": "Graph"
+    },
+    "id": {
+      "$ref": "#/$defs/ulid"
+    },
+    "policy": {
+      "$ref": "#/$defs/ulid",
+      "description": "Graph-scoped Policy node. Unbound effects are denied by default (D4)."
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/ulid"
+          },
+          "to": {
+            "$ref": "#/$defs/ulid"
+          },
+          "kind": {
+            "enum": [
+              "depends",
+              "refines"
+            ]
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "version": {
+            "$ref": "#/$defs/semver"
+          }
+        },
+        "description": "Declaration only. Payload kinds are deferred to the extension registry (D6); an unknown id is a validator error, never silently skipped."
+      }
+    },
+    "note": {
+      "$ref": "#/$defs/note"
+    }
+  },
+  "$defs": {
+    "ulid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "Stable node id: ULID (Crockford base32, uppercase), minted by tools only. Never reused; removal leaves a tombstone/redirect in the ledger (D2)."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
+    "ident": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9_]*(\\.[a-z][A-Za-z0-9_]*)+$",
+      "maxLength": 200
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9_]*(\\.[a-z][A-Za-z0-9_]*)*$",
+      "maxLength": 200
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "int": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "num": {
+      "type": "number",
+      "minimum": -1000000000000000,
+      "maximum": 1000000000000000
+    },
+    "unit_interval": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1
+    },
+    "role": {
+      "enum": [
+        "Specifier",
+        "Builder",
+        "Critic",
+        "Tester",
+        "Verifier",
+        "Integrator",
+        "Warden"
+      ]
+    },
+    "effect": {
+      "enum": [
+        "io",
+        "fs_read",
+        "fs_write",
+        "net",
+        "db",
+        "gpu",
+        "rand",
+        "time",
+        "secret_read",
+        "secret_write",
+        "unsafe",
+        "eval",
+        "dynamic_import",
+        "native",
+        "child_process",
+        "worker",
+        "proto_mutate"
+      ],
+      "description": "Effects and host escape hatches (D4). eval covers Function(); native covers native addon/FFI; proto_mutate covers prototype-chain mutation."
+    },
+    "blob_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blob_hash",
+        "size"
+      ],
+      "properties": {
+        "blob_hash": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the raw artifact bytes. Historical artifact reference only; never used for freshness comparison (v0.2 addendum 1)."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10485760,
+          "description": "Bytes. Default per-blob cap 10 MiB; larger needs Warden approval (v0.2 addendum 9)."
+        },
+        "external_url": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$",
+          "maxLength": 2048,
+          "description": "External CAS (URL + hash). Omitted means local content-addressed store blobs/<sha256>."
+        }
+      }
+    },
+    "spdx": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.+\\-() ]+$",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "SPDX license expression, e.g. Apache-2.0 OR MIT."
+    },
+    "expr": {
+      "description": "Typed predicate/expression AST (D8: strings are notes only). No bare float in signed payloads; IR numbers are canonicalized by JCS (RFC 8785).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lit"
+          ],
+          "properties": {
+            "lit": {
+              "type": [
+                "string",
+                "boolean",
+                "integer",
+                "number"
+              ],
+              "minimum": -1000000000000000,
+              "maximum": 1000000000000000,
+              "maxLength": 2000
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref"
+          ],
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cmp",
+            "args"
+          ],
+          "properties": {
+            "cmp": {
+              "enum": [
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "eq",
+                "ne"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bool",
+            "args"
+          ],
+          "properties": {
+            "bool": {
+              "enum": [
+                "and",
+                "or",
+                "not"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "quant",
+            "var",
+            "in",
+            "expr"
+          ],
+          "properties": {
+            "quant": {
+              "enum": [
+                "all",
+                "exists"
+              ]
+            },
+            "var": {
+              "$ref": "#/$defs/ident"
+            },
+            "in": {
+              "$ref": "#/$defs/name"
+            },
+            "expr": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "description": "Universal/existential quantification over streams and collections (D4)."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "call",
+            "args"
+          ],
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/name"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "type_expr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ty",
+            "name"
+          ],
+          "properties": {
+            "ty": {
+              "const": "ref"
+            },
+            "name": {
+              "$ref": "#/$defs/type_name"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/type_expr"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ty",
+            "params",
+            "result",
+            "effects"
+          ],
+          "properties": {
+            "ty": {
+              "const": "fn"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/type_expr"
+              }
+            },
+            "result": {
+              "$ref": "#/$defs/type_expr"
+            },
+            "effects": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fixed"
+                  ],
+                  "properties": {
+                    "fixed": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "$ref": "#/$defs/effect"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "poly"
+                  ],
+                  "properties": {
+                    "poly": {
+                      "$ref": "#/$defs/ident",
+                      "description": "Effect variable: effect polymorphism for higher-order functions (D4)."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "budget_clause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "limit",
+        "enforced",
+        "scope"
+      ],
+      "properties": {
+        "resource": {
+          "enum": [
+            "cpu_ms",
+            "memory_bytes",
+            "gpu_ms",
+            "net_bytes",
+            "fs_writes",
+            "wall_ms",
+            "cost_micros",
+            "processes"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enforced": {
+          "enum": [
+            "static",
+            "runtime"
+          ],
+          "description": "static = checked at compile time; runtime = enforced by the execution environment (D4)."
+        },
+        "scope": {
+          "enum": [
+            "call",
+            "suite",
+            "day"
+          ]
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "stat_clause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "dataset",
+        "threshold",
+        "confidence_level",
+        "sample_size",
+        "test_method",
+        "multiple_comparison",
+        "applicability",
+        "valid_until"
+      ],
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/ulid",
+          "description": "Metric node."
+        },
+        "dataset": {
+          "$ref": "#/$defs/ulid",
+          "description": "Dataset node (carries the content hash)."
+        },
+        "threshold": {
+          "$ref": "#/$defs/expr"
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/unit_interval"
+        },
+        "sample_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "test_method": {
+          "$ref": "#/$defs/text"
+        },
+        "multiple_comparison": {
+          "enum": [
+            "none_declared",
+            "holm_bonferroni",
+            "benjamini_hochberg"
+          ]
+        },
+        "applicability": {
+          "$ref": "#/$defs/text"
+        },
+        "valid_until": {
+          "$ref": "#/$defs/date"
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "description": "Statistical acceptance (D4). Can only be satisfied by E1 evidence in the ledger."
+    },
+    "effect_grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effect"
+      ],
+      "properties": {
+        "effect": {
+          "$ref": "#/$defs/effect"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 64,
+          "description": "Optional restriction: paths, hosts, sinks. Empty/omitted = unrestricted within the effect."
+        }
+      }
+    },
+    "fn_interface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "params",
+        "result",
+        "effects"
+      ],
+      "properties": {
+        "type_params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ident"
+          },
+          "uniqueItems": true,
+          "maxItems": 16
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/ident"
+              },
+              "type": {
+                "$ref": "#/$defs/type_expr"
+              }
+            }
+          }
+        },
+        "result": {
+          "$ref": "#/$defs/type_expr",
+          "description": "Bound to the name `result` in post-conditions (D4)."
+        },
+        "effects": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fixed"
+              ],
+              "properties": {
+                "fixed": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/effect"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "poly"
+              ],
+              "properties": {
+                "poly": {
+                  "$ref": "#/$defs/ident"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "impl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blob",
+        "lang",
+        "entry"
+      ],
+      "properties": {
+        "blob": {
+          "$ref": "#/$defs/blob_ref",
+          "description": "Implementation body lives in a host-language blob; `.ahua`/IR carry only governance declarations and interfaces (D6)."
+        },
+        "lang": {
+          "enum": [
+            "typescript",
+            "javascript"
+          ]
+        },
+        "entry": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "calibration_req": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site",
+        "dataset",
+        "metric",
+        "max_error",
+        "min_samples",
+        "valid_until"
+      ],
+      "properties": {
+        "site": {
+          "$ref": "#/$defs/name",
+          "description": "Where an uncertain<T> value is produced, e.g. result."
+        },
+        "dataset": {
+          "$ref": "#/$defs/ulid"
+        },
+        "metric": {
+          "$ref": "#/$defs/ulid"
+        },
+        "max_error": {
+          "$ref": "#/$defs/unit_interval",
+          "description": "ECE or interval miscoverage bound."
+        },
+        "min_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "applicability": {
+          "$ref": "#/$defs/text"
+        },
+        "valid_until": {
+          "$ref": "#/$defs/date"
+        }
+      },
+      "description": "Declared calibration requirement. Satisfaction is an E1 fact in the ledger; calibrate() can never set it (D4)."
+    },
+    "test_suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blob",
+        "oracle"
+      ],
+      "properties": {
+        "blob": {
+          "$ref": "#/$defs/blob_ref",
+          "description": "Frozen by the Specifier before the Builder sees the obligation; the runner verifies test_suite_hash and never accepts suite files from the party under test (B15)."
+        },
+        "oracle": {
+          "type": "boolean",
+          "description": "true = hidden/independent oracle tests. If false, a mutation score threshold is required (D3)."
+        },
+        "mutation_score_min": {
+          "$ref": "#/$defs/unit_interval"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "oracle": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mutation_score_min"
+            ]
+          }
+        }
+      ]
+    },
+    "intent": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "goal",
+        "accepts"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Intent"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "goal": {
+          "$ref": "#/$defs/text"
+        },
+        "accepts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "description": "Contract nodes that express acceptance."
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 64
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "interface"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Contract"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "interface": {
+          "$ref": "#/$defs/fn_interface",
+          "description": "Explicit parameter/result binding: the naming environment for pre/post is params plus `result` (post only)."
+        },
+        "pre": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expr"
+          },
+          "maxItems": 64
+        },
+        "post": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expr"
+          },
+          "maxItems": 64
+        },
+        "stat": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stat_clause"
+          },
+          "maxItems": 64
+        },
+        "budget": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/budget_clause"
+          },
+          "maxItems": 64
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "unit",
+        "higher_is_better"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Metric"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "unit": {
+          "$ref": "#/$defs/text"
+        },
+        "higher_is_better": {
+          "type": "boolean"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "content",
+        "license"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Dataset"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "content": {
+          "$ref": "#/$defs/blob_ref"
+        },
+        "license": {
+          "$ref": "#/$defs/spdx"
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "allow"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Capability"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "allow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect_grant"
+          },
+          "maxItems": 64,
+          "description": "Empty = deny everything (default deny, D4)."
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect_grant"
+          },
+          "maxItems": 64,
+          "description": "Always wins over allow; deny net covers equivalent channels."
+        },
+        "budget": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/budget_clause"
+          },
+          "maxItems": 64
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "license",
+        "license_allowlist",
+        "data",
+        "human_review_floor"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Policy"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "license": {
+          "$ref": "#/$defs/spdx"
+        },
+        "license_allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/spdx"
+          },
+          "description": "Licenses permitted for dependencies and blobs (SPDX expressions)."
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_classification",
+            "pii_allowed"
+          ],
+          "properties": {
+            "max_classification": {
+              "enum": [
+                "public",
+                "internal",
+                "confidential",
+                "secret"
+              ]
+            },
+            "pii_allowed": {
+              "type": "boolean"
+            },
+            "regions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              },
+              "maxItems": 32
+            },
+            "retention_days": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "human_review_floor": {
+          "enum": [
+            "mechanical_only",
+            "warden_on_high_risk",
+            "always"
+          ],
+          "description": "Review floor set by the policy owner. It is a floor, never a self-assessed risk: risk is derived mechanically from effects/capabilities and the stricter of the two wins (D4)."
+        },
+        "declassify_grants": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sink",
+              "purpose",
+              "scope",
+              "valid_until"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/ulid"
+              },
+              "sink": {
+                "enum": [
+                  "io",
+                  "net",
+                  "db",
+                  "log",
+                  "artifact",
+                  "response"
+                ]
+              },
+              "purpose": {
+                "$ref": "#/$defs/text"
+              },
+              "scope": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "description": "Data range covered by the grant."
+              },
+              "not_before": {
+                "$ref": "#/$defs/date"
+              },
+              "valid_until": {
+                "$ref": "#/$defs/date"
+              },
+              "note": {
+                "$ref": "#/$defs/note"
+              }
+            }
+          },
+          "description": "Bound declassify authorizations (D4). Each grant is effective only with a Warden signature in the ledger and is bound to this policy's hash."
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "hypothesis": {
+      "type": "object",
+      "required": [
+        "kind",
+        "statement",
+        "falsifiable"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Hypothesis"
+        },
+        "statement": {
+          "$ref": "#/$defs/text"
+        },
+        "falsifiable": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "metric",
+            "dataset",
+            "fail_if",
+            "procedure"
+          ],
+          "properties": {
+            "metric": {
+              "$ref": "#/$defs/ulid"
+            },
+            "dataset": {
+              "$ref": "#/$defs/ulid"
+            },
+            "fail_if": {
+              "$ref": "#/$defs/expr",
+              "description": "Decision rule: the hypothesis is refuted when this evaluates true on the dataset."
+            },
+            "procedure": {
+              "$ref": "#/$defs/blob_ref",
+              "description": "Measurement procedure artifact."
+            }
+          }
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "description": "Obligation nodes that test this hypothesis."
+        },
+        "counterexamples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "description": "Counterexample nodes targeting this hypothesis. Their state is a ledger fact."
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "counterexample": {
+      "type": "object",
+      "required": [
+        "kind",
+        "target",
+        "case"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Counterexample"
+        },
+        "target": {
+          "$ref": "#/$defs/ulid"
+        },
+        "case": {
+          "$ref": "#/$defs/text"
+        },
+        "repro": {
+          "$ref": "#/$defs/blob_ref"
+        },
+        "expected_violation": {
+          "$ref": "#/$defs/text"
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "description": "State (open / refuted_by / waived_by) is never written here; it is derived from the ledger (D5)."
+    },
+    "obligation": {
+      "type": "object",
+      "required": [
+        "kind",
+        "target",
+        "level"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Obligation"
+        },
+        "target": {
+          "$ref": "#/$defs/ulid"
+        },
+        "level": {
+          "enum": [
+            "E0",
+            "E1"
+          ],
+          "description": "Minimum evidence level that can satisfy it. E2 (LLM judgement) can never satisfy an obligation, so no obligation may be declared at E2 (D3)."
+        },
+        "check": {
+          "$ref": "#/$defs/name",
+          "description": "E0 only: registered deterministic tool check."
+        },
+        "test_suite": {
+          "$ref": "#/$defs/test_suite",
+          "description": "E1 only."
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "level": {
+              "const": "E0"
+            }
+          },
+          "required": [
+            "check"
+          ]
+        },
+        {
+          "properties": {
+            "level": {
+              "const": "E1"
+            }
+          },
+          "required": [
+            "test_suite"
+          ]
+        }
+      ]
+    },
+    "transform": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "interface",
+        "contract",
+        "capability",
+        "impl"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Transform"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "interface": {
+          "$ref": "#/$defs/fn_interface"
+        },
+        "contract": {
+          "$ref": "#/$defs/ulid",
+          "description": "Contract node this transform claims to satisfy."
+        },
+        "capability": {
+          "$ref": "#/$defs/ulid",
+          "description": "Capability binding (`with capability CapX`). Unbound = all effects denied (D4)."
+        },
+        "impl": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/impl"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = declared interface only, no candidate yet."
+        },
+        "calibration": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/calibration_req"
+          },
+          "maxItems": 64
+        },
+        "depends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "uniqueItems": true,
+          "description": "Declared dependencies; the closure also uses the host static import graph (D7)."
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "candidate_set": {
+      "type": "object",
+      "required": [
+        "kind",
+        "target",
+        "candidates",
+        "selection_rule"
+      ],
+      "properties": {
+        "kind": {
+          "const": "CandidateSet"
+        },
+        "target": {
+          "$ref": "#/$defs/ulid",
+          "description": "The Transform whose implementation is contested."
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "description": "All candidates are recorded; none is selected here (D7). Selection is a ledger event."
+        },
+        "selection_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule",
+            "confirm_set",
+            "metric_version"
+          ],
+          "properties": {
+            "rule": {
+              "$ref": "#/$defs/text",
+              "description": "Pre-registered deterministic selection rule."
+            },
+            "confirm_set": {
+              "$ref": "#/$defs/blob_ref",
+              "description": "Held-out confirmation set, separate from any development set."
+            },
+            "metric_version": {
+              "$ref": "#/$defs/semver"
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      }
+    },
+    "merge": {
+      "type": "object",
+      "required": [
+        "kind",
+        "targets",
+        "requires",
+        "on_fail"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Merge"
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ulid"
+          }
+        },
+        "requires": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "obligations"
+          ],
+          "properties": {
+            "obligations": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ulid"
+              },
+              "description": "ledger_has(obligation): exists, valid, not revoked, bound to the current target and obligation snapshot (D3). Evidence ids may never be hand-filled here."
+            },
+            "counterexamples_closed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ulid"
+              }
+            }
+          }
+        },
+        "on_fail": {
+          "enum": [
+            "reject",
+            "hold"
+          ]
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "description": "Gate predicates are built in and evaluated on a ledger checkpoint snapshot (D5). Risk tier and required signatures are derived mechanically, never authored."
+    },
+    "backend_profile": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "class",
+        "deterministic",
+        "approximate"
+      ],
+      "properties": {
+        "kind": {
+          "const": "BackendProfile"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "class": {
+          "enum": [
+            "cpu",
+            "gpu",
+            "quantum_sim",
+            "neuromorphic",
+            "other"
+          ]
+        },
+        "deterministic": {
+          "type": "boolean"
+        },
+        "approximate": {
+          "type": "boolean"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 64
+        },
+        "noise_model": {
+          "$ref": "#/$defs/note"
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "x-stage": "0.3-rfc"
+    },
+    "verification_policy": {
+      "type": "object",
+      "required": [
+        "kind",
+        "tier"
+      ],
+      "properties": {
+        "kind": {
+          "const": "VerificationPolicy"
+        },
+        "tier": {
+          "enum": [
+            "classical_efficient",
+            "cross_backend",
+            "statistical_only",
+            "not_independently_verifiable"
+          ],
+          "description": "Four tiers (D8). not_independently_verifiable may never enter a high-risk automatic merge."
+        },
+        "method": {
+          "$ref": "#/$defs/text"
+        },
+        "error_bound": {
+          "$ref": "#/$defs/expr"
+        },
+        "min_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "x-stage": "0.3-rfc"
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "kind",
+        "graph",
+        "backend",
+        "is_classical_baseline",
+        "fallback",
+        "triggers",
+        "semantic_equivalence"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Plan"
+        },
+        "graph": {
+          "$ref": "#/$defs/ulid"
+        },
+        "backend": {
+          "$ref": "#/$defs/ulid",
+          "description": "BackendProfile node."
+        },
+        "is_classical_baseline": {
+          "type": "boolean",
+          "description": "CPU/GPU only, non-approximate, deterministically replayable, satisfies the same semantic contract (D8). Every graph needs at least one."
+        },
+        "fallback": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ulid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Next plan in the fallback chain. Must be null for a baseline; non-baselines need an acyclic, currently feasible chain ending at a baseline (C6, graph-level rule)."
+        },
+        "triggers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "on"
+            ],
+            "properties": {
+              "on": {
+                "enum": [
+                  "exec_failure",
+                  "verification_fail",
+                  "cost_overrun",
+                  "timeout"
+                ]
+              },
+              "budget": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        "semantic_equivalence": {
+          "enum": [
+            "exact",
+            "bounded_error",
+            "statistical"
+          ]
+        },
+        "error_budget": {
+          "$ref": "#/$defs/expr"
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/name",
+          "description": "Side-effect fencing / idempotency for rollback."
+        },
+        "refinement_obligation": {
+          "$ref": "#/$defs/ulid",
+          "description": "Obligation showing this plan refines the node contract with its error model."
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "is_classical_baseline": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "fallback": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "is_classical_baseline": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "fallback": {
+                "$ref": "#/$defs/ulid"
+              }
+            },
+            "required": [
+              "error_budget"
+            ]
+          }
+        }
+      ],
+      "x-stage": "0.3-rfc"
+    },
+    "execution_graph": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "objective",
+        "constraints",
+        "nodes",
+        "edges",
+        "plans",
+        "scheduler"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ExecutionGraph"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "objective": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric",
+              "sense"
+            ],
+            "properties": {
+              "metric": {
+                "$ref": "#/$defs/ulid"
+              },
+              "sense": {
+                "enum": [
+                  "min",
+                  "max"
+                ]
+              },
+              "bound": {
+                "$ref": "#/$defs/expr"
+              },
+              "weight": {
+                "$ref": "#/$defs/num"
+              }
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expr"
+          },
+          "description": "Typed constraints only; no string constraints (D8)."
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "impls",
+              "ports"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/ulid"
+              },
+              "op": {
+                "$ref": "#/$defs/name"
+              },
+              "impls": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/ulid"
+                },
+                "description": "Transform nodes that implement this op interchangeably."
+              },
+              "ports": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "in",
+                  "out"
+                ],
+                "properties": {
+                  "in": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/ident"
+                    }
+                  },
+                  "out": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/ident"
+                    }
+                  }
+                }
+              },
+              "effects": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/effect"
+                }
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "kind"
+            ],
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/port_addr"
+              },
+              "to": {
+                "$ref": "#/$defs/port_addr"
+              },
+              "kind": {
+                "enum": [
+                  "data",
+                  "control",
+                  "evidence",
+                  "resource"
+                ]
+              }
+            }
+          }
+        },
+        "plans": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ulid"
+          },
+          "description": "Plan nodes; at least one must be a classical baseline (checked by the validator, C6)."
+        },
+        "scheduler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "constraint_search",
+                "static"
+              ]
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "policy_version": {
+              "$ref": "#/$defs/semver"
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/note"
+        }
+      },
+      "x-stage": "0.3-rfc"
+    },
+    "port_addr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "port"
+      ],
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/ulid"
+        },
+        "port": {
+          "$ref": "#/$defs/ident"
+        }
+      }
+    },
+    "node_core": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/intent"
+        },
+        {
+          "$ref": "#/$defs/contract"
+        },
+        {
+          "$ref": "#/$defs/metric"
+        },
+        {
+          "$ref": "#/$defs/dataset"
+        },
+        {
+          "$ref": "#/$defs/capability"
+        },
+        {
+          "$ref": "#/$defs/policy"
+        },
+        {
+          "$ref": "#/$defs/hypothesis"
+        },
+        {
+          "$ref": "#/$defs/counterexample"
+        },
+        {
+          "$ref": "#/$defs/obligation"
+        },
+        {
+          "$ref": "#/$defs/transform"
+        },
+        {
+          "$ref": "#/$defs/candidate_set"
+        },
+        {
+          "$ref": "#/$defs/merge"
+        },
+        {
+          "$ref": "#/$defs/execution_graph"
+        },
+        {
+          "$ref": "#/$defs/plan"
+        },
+        {
+          "$ref": "#/$defs/backend_profile"
+        },
+        {
+          "$ref": "#/$defs/verification_policy"
+        }
+      ],
+      "description": "Kind-specific node shape (no id, no property whitelisting here). Unknown top-level node fields are rejected by unevaluatedProperties=false at the node level (IR) or at the add_node level (patch). Nested objects keep their own additionalProperties=false."
+    },
+    "node": {
+      "description": "Node body plus a tool-minted ULID id. Fact fields (status, evidence, confidence, calibrated, signed, selected, author, model, seed) are not properties of any node and are rejected.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/node_core"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/ulid"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "type_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+      "maxLength": 200,
+      "description": "Host-language type name; may start uppercase (TypeScript convention)."
+    }
+  }
+}

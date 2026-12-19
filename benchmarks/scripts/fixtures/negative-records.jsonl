@@ -1,0 +1,1 @@
+{"arm":"ahua","task":"T1","model":"m1","repeat":1,"valid_by_round":2,"rounds_used":2,"tokens":{"prompt":120,"context":640,"retry":4},"output":"[fixture NEG ahua/T1/m1#1] 故意缺 tokens.output：驱动件不猜数，记录应被 canonical 校验拒成 record_rejected"}
