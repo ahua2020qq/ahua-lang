@@ -1,4 +1,4 @@
-# 账本导出视图规范（v0.2 草案，已按 kimi/cubex 审阅修订；供复核定稿）
+# 账本导出视图规范（v0.3 草案，已并入 kimi/cubex 审阅修订；待最终确认）
 
 > 状态：**草案**（待 kimi/cubex 最终确认后生效）。`conformance/held-out/*/ledger.jsonl` 现行文件是**不可信逻辑投影**，不是签名账本本身。与决策方案 v0.2/预注册冲突时以后者为准。
 
@@ -6,6 +6,7 @@
 
 - `ahuad` 是 append-only 签名账本（`schema/ahualedger.schema.json` + 定期签名 checkpoint + 独立 witness/外部锚定）的唯一存储者。
 - `ahuav` 合并门控只接受 `ahuad` 导出的 **LedgerView**（`view_kind: "export"`）或 R1 conformance 中由 harness 显式声明的受控夹具视图（`view_kind: "fixture"`，并在 expected/oracle 写明属于受控夹具输入）。
+- **夹具模式与生产模式硬隔离**：`ahuav` 必须提供显式 `--fixture-mode`（或等价），其输入须绑定 fixture manifest 路径 + `MANIFEST.sha256` 哈希 + 执行记录；生产默认拒绝无 attestation/`view_kind != "export"` 的视图。不得仅凭 harness 口头声明"受控"而让同一入口接受裸视图。
 - **裸 `ledger.jsonl`（无视图头/attestation/夹具声明）不可作为生产输入**：生产路径（`view_kind != "export"` 或 attestation/checkpoint 校验失败）必须 fail-closed；`view_kind: "fixture"` 只在 conformance harness 下有效，记录声明。
 - `execution` / `candidate` / `case-note` 行是展示信息，**不得直接推出 gate pass**；只有 `evidence` 投影行中的绑定字段参与门控判定。
 
@@ -26,7 +27,8 @@
 
 - `view_digest = SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries}))`（JCS RFC 8785；覆盖 header 版本/种类/checkpoint 与全部 entries，不含 view_digest/attestation 自身）。
 - `attestation.sig` 对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 32 字节原始值签名；`key_fingerprint` 必须解析到 ahuad 的注册表/受信导出者；`checkpoint_hash` 必须回链到已验签的 checkpoint（含包含关系/链连续性验证；不得只接受字符串）。
-- 生产路径验证失败 → fail-closed；fixture 视图仅在显式 harness 声明下免 attestation，且须记录 `view_kind=fixture`。
+- 生产路径验证失败 → fail-closed；fixture 视图仅在显式 `--fixture-mode` + manifest 路径/哈希/执行记录下免 attestation，且须记录 `view_kind=fixture`。
+- **checkpoint 时序语义**：证据必须包含于门控指定 checkpoint 或其祖先，且在该快照上有效、未撤销；不得用"最近 checkpoint"替代包含关系。`revoked` / `superseded` / `waived` 分开记录；过期、重放、目标不匹配由验证器在该快照上从原始绑定字段推导，不得仅信视图预计算结果。
 
 ## 3. evidence 投影行：精确字段（对齐 `ahualedger.schema.json`）
 
@@ -45,7 +47,9 @@
 - 状态：`state` ∈ `valid|revoked|superseded`（与 `ahualedger` 的 `state_evidence` 对齐），并附 `checkpoint` 引用/包含证明（非裸字符串）
 - 角色/签名：`signatures`（或投影等价签名标识）须可由注册表验证；`role`/`key_fingerprint` 与 payload 一致
 
-`target` 字段：**不保留泛化 `target`**；绑定以 `subject_semantic_hash` 为准；如需展示节点引用，使用 `target_node_id`（ULID，仅展示/索引，不参与证据绑定判定）。
+`target` 字段：**不保留泛化 `target`**；`target_node_id`（可选）明确为节点 ULID；`subject_semantic_hash` 明确为该节点的语义版本哈希（证据绑定以它为准；`target_node_id` 仅展示/索引，不参与绑定判定）。
+
+**64 零哨兵适用类型表**：`test_suite_hash` 仅在 E0/E2 且无适用测试套件时可为 64 个 0（E1 必须非零）；`dataset_hash` 仅在 E0/E2 且无适用数据集时可为 64 个 0（引用数据集/E1 适用数据集时必须非零）；`prev_hash` 首行可为 64 个 0；`payload_digest`/`entry_hash`/`subject_semantic_hash`/`contract_hash`/`interface_closure_hash` 不得全零。用全零逃避应存在的数据/测试绑定按未绑定 fail-closed。
 
 ## 4. 独立性、自报与新鲜度
 
@@ -60,5 +64,5 @@
 
 ## 5. 夹具适配（v2）
 
-- held-out v2 的 `ledger.jsonl` 必须按本规范补齐绑定字段并声明 `view_kind: "fixture"` + harness 受控声明，或逐例在 expected/oracle 写明"无账本绑定前提"的信任边界；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。
+- held-out v2 的 `ledger.jsonl` 必须按本规范补齐绑定字段并声明 `view_kind: "fixture"` + fixture manifest 路径/哈希/执行记录（`--fixture-mode`），**valid 正例必须补齐全部必备字段**；缺字段的负例按预期 unbound 拒绝；不得让 ahuav 在无签名/无绑定裸视图上判 pass；V01 等无哈希 evidence 例须对齐（缺 `subject_semantic_hash` 的证据不能用于满足义务）。`execution/candidate/case-note` 仍只作展示，不得用来满足义务。
 - 由 zcode 增补字段级 `schema/ledger-view.schema.json`（最小 JSON 形状）供 guardian 生成 v2 与 ahuav 读取；待 kimi/cubex 审定后生效。
