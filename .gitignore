@@ -6,3 +6,6 @@ dist/
 coverage/
 .env
 .env.*
+
+# Held-out fixtures and design are never published; sealed vault stays outside the repo.
+conformance/held-out/
