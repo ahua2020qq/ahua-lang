@@ -37,3 +37,12 @@
 - 处置（待 kimi/cubex/guardian 确认）：
   - v2 冻结中保留 V02/V03 的 ID 与 50 例计数，但明确标 `host_normalization_pending: true`（写入 DESIGN/README/MANIFEST 说明；不把它们计为 v2/harness 实测 accept）；R1 前由 guardian 补真正的宿主变体（不同 impl blob）与证明制品，更新 `expected.json` 后再纳入。
   - 预注册计数不变（valid=10）；不把 V02/V03 改成 reject。
+
+## 5. 新最终集双审结论（2026-12-19 18:14 CST）
+
+- kimi `m-f89da0d55a8e`、cubex `m-c54fe5cb0b36`：接受退役 `E_COUNTEREXAMPLE_FORGED_CLOSE`（P05）、新增独立 `E_EVIDENCE_REVOKED`（R03）；按"有记录的覆盖变化"写入 v2 MANIFEST/交付说明/覆盖矩阵，不写"完全等价"；P05 码保留在 `schema/diagnostics.json` 注册表，`docs/diagnostic-codes.txt` 更新为新 40 码。
+- R12 必须改为 schema-valid patch（不能使用不存在的通用 `set` op），在 Builder 角色下提议需更高角色的合法操作，由角色层以 `E_PATCH_ROLE_FORBIDDEN` 拒绝；oracle 写明 schema-valid、唯一触发=角色禁止。
+- MANIFEST 最小披露：公开 MANIFEST/index 只列最终集 opaque IDs（R01–R12）、count:12、valid:2/invalid:10、sealed vault manifest 的 sha256；不列 behavior/code/oracle/场景/描述/逐文件哈希。完整 per-file 哈希、expected、oracle 与夹具正文仅存 guardian 受控 `final_vault/`（实现方不可读、不进 DESIGN、不进公开 GitHub）；R1 由受控 harness 临时挂载并追加外部执行记录。
+- edges 排序定稿（kimi/cubex 均确认）：`(from,to,kind)` 元组升序，各字段 UTF-16 码元比较；重复元组边保留原序；nodes 按 id；重复节点 ID 由 `E_GRAPH_DUPLICATE_NODE_ID` 拒绝。
+- V02/V03：`host_normalization_pending:true`；index/MANIFEST 明示 `active_valid=8 + pending_valid=2`；不写成实测 accept、不纳入 R1 门禁 pass/fail 计数；R1/M6 前补真正不同 impl blob 的宿主变体与证明制品，按 B16 经 kimi/cubex 双评审重签（或另立 v0.1 规范版本）。
+- R01 祖先 checkpoint 包含的可验证性（fixture 无 checkpoint 链数据）待 kimi/cubex 裁决 A（提供辅助链证明）或 B（调整 R01）。
