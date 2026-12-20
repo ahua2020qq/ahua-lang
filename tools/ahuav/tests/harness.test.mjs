@@ -133,6 +133,93 @@ const manifestSha = sha(path.join(ROOT, VIEW_DIR, "MANIFEST.json"));
   }
 }
 
+// —— 2b. not_measured 数组（PM m-91595039bf91 第 2 条：不改 ahuadiag schema，未判在报告层逐例可见） ——
+{
+  const x = harness(["--case", "nm-base", "--graph", GRAPH]);
+  const nm = (x.rep || {}).not_measured || null;
+  check("基图正例的 not_measured 是数组且非空（这轮本来就带着三支未判声明）", Array.isArray(nm) && nm.length > 0, true);
+  check("每条都是 step/origin/text 三键", nm.every((e) => Object.keys(e).join(",") === "step,origin,text"), true);
+  const cli = nm.filter((e) => e.origin === "cli_stderr");
+  const fixed = nm.filter((e) => e.origin === "fixed");
+  check("cli_stderr 条数＝该步 stderr 里声明行的条数（不重不漏）", cli.length, x.rep.steps[0].not_measured.length);
+  check("cli_stderr 每条原文都在该步 stderr 里（不编造）",
+    cli.every((e) => x.rep.steps[0].stderr.includes(e.text) && !/^ahuav:/.test(e.text)), true);
+  check("cli_stderr 每条都带 step 标签（逐例可见）", cli.every((e) => e.step === "graph"), true);
+  // 固定条目：图上没有 secret 时 CLI 不说那两行，报告仍要常驻声明层边界。
+  check("两支层边界固定条目常驻（S03 宿主路径字面量 / S04 异常消息 + 白名单外命名）",
+    fixed.length === 2 && /E_SECRET_ARTIFACT_PATH/.test(fixed[0].text) && /E_SECRET_EXCEPTION/.test(fixed[1].text) &&
+    /白名单/.test(fixed[1].text) && /result\/Result/.test(fixed[1].text), true);
+  check("固定条目挂在走 C5 的那一步（graph 步存在时）", fixed.every((e) => e.step === "graph"), true);
+  check("--help 里写明 not_measured 与「不改 schema」", (() => { const h = harness(["--help"]); return h.stdout.includes("not_measured") && /不改 schema|m-91595039bf91/.test(h.stdout); })(), true);
+  // 去重钉：图上带 secret 时 CLI 已经把同一支说过一次，数组里不再重复挂固定条目。
+  const y = harness(["--case", "nm-secret", "--graph", DEV + "/secret/graph.secret.exception-result-cap.ahuair.json"]);
+  check("CLI 已声明的两支不再重复挂固定条目", (y.rep.not_measured || []).filter((e) => e.origin === "fixed").length, 0);
+  check("secret 例的 S03/S04 边界仍在数组里（来自 CLI 原文）",
+    y.rep.not_measured.some((e) => /E_SECRET_ARTIFACT_PATH \/ E_SECRET_EXCEPTION/.test(e.text)), true);
+  // 不误抓：归口提示行不是未判声明，别混进数组。
+  const z = harness(["--case", "nm-union", "--graph", DEV + "/graph/graph.dangling-capability.ahuair.json"]);
+  check("报告里确有 registry_owner_union 提示行（去重对象存在）", /^ahuav: registry_owner_union/m.test(z.rep.steps[0].stderr), true);
+  check("registry_owner_union 不进 not_measured", z.rep.not_measured.some((e) => /registry_owner_union/.test(e.text)), false);
+  check("报告口径写明有 not_measured 就不算整轮判完", /not_measured/.test(z.rep.caliber), true);
+  // 反向钉：仓库合法图只说了 C4 一支，S03/S04 的边界照样以固定条目常驻（不因这轮没触发就消失）。
+  const clean = harness(["--case", "nm-clean", "--graph", "examples/schema-v0/graph.valid.ahuair.json"]);
+  const cleanCli = clean.rep.not_measured.filter((e) => e.origin === "cli_stderr");
+  check("仓库合法图的 cli_stderr 只有一支", cleanCli.length, 1);
+  check("那一支就是 C4 反例闭合的未判声明", /C4 反例闭合未判/.test(cleanCli[0].text), true);
+  check("没触发 C5 的输入仍有两支固定条目", clean.rep.not_measured.filter((e) => e.origin === "fixed").length, 2);
+}
+// —— 2c. --context 透传（PM m-d0858ea17065 第 1 条）：R08–R11 的例要能走受控入口，切片的未判声明要进报告 ——
+{
+  const devCases = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, DEV, "MANIFEST.json"), "utf8")).cases);
+  const ctxCases = devCases.filter((c) => c.context);
+  check("dev 台账里有带切片的补丁例（本节有实测对象）", ctxCases.length > 0, true);
+  const okCtx = ctxCases.find((c) => c.expect_exit === 0 && c.expect_codes.length === 0);
+  const badCtx = ctxCases.find((c) => c.expect_codes.includes("E_EXTERNAL_UNTRUSTED"));
+  if (okCtx && badCtx) {
+    const e = path.join(tmp, "expect-context.json");
+    fs.writeFileSync(e, JSON.stringify({ graph: { codes: [], exit: 0 }, patch: { codes: okCtx.expect_codes, exit: okCtx.expect_exit } }), "utf8");
+    const x = harness(["--case", okCtx.id, "--graph", okCtx.graph, "--patch", okCtx.file, "--context", okCtx.context, "--expect", e]);
+    check("带切片的正例 verdict " + okCtx.id, x.exit + "/" + (x.rep && x.rep.verdict), "0/pass");
+    check("补丁步的 argv 带 --context（路径原样透传）", x.rep && x.rep.steps[1].argv.includes("--context") && x.rep.steps[1].argv.includes(okCtx.context), true);
+    check("图检查那一步不带 --context", x.rep && x.rep.steps[0].argv.includes("--context"), false);
+    check("报告 inputs 记下切片路径", x.rep && x.rep.inputs.context, okCtx.context);
+    const nm = x.rep && x.rep.not_measured.filter((t) => t.step === "patch" && t.origin === "cli_stderr");
+    check("切片 repo_hash 的未判声明进报告（一条，挂 patch 步，CLI 原文）",
+      nm && nm.length === 1 && /repo_hash 无从对照/.test(nm[0].text) && /NOT_MEASURED，不算通过/.test(nm[0].text), true);
+    check("那条声明在 patch 步 stderr 里逐字存在", x.rep && x.rep.steps[1].stderr.includes("ahuav: " + nm[0].text), true);
+    // 同一份补丁不带 --context：R08–R11 不判，那条声明也就不出现（未判声明只跟着真的判了的那一轮）
+    const y = harness(["--case", "no-context", "--graph", okCtx.graph, "--patch", okCtx.file, "--expect", e]);
+    // F-5（PM m-b5edab9b6695 第 2 条）：没给 --context 时 CLI 不出声，报告层必须留下「R08–R11 未判」的痕迹；码集与退出码不变。
+    check("不带 --context 时 patch 步的 stderr 没有未判声明（CLI 不出声）", y.rep && y.rep.steps[1].not_measured.length, 0);
+    check("不带 --context 时报告挂一条 R08–R11 未判的固定声明（origin=fixed，挂 patch 步）",
+      JSON.stringify(((y.rep && y.rep.not_measured) || []).filter((q) => q.step === "patch" && q.origin === "fixed").map((q) => q.text)),
+      JSON.stringify(["未给 --context：R08–R11 上下文切片未判（外部符号声明/信任未判）：NOT_MEASURED，不算通过"]));
+    check("步级同步：patch 步 not_measured_fixed 就是那一条", y.rep && y.rep.steps[1].not_measured_fixed.join("|"), "未给 --context：R08–R11 上下文切片未判（外部符号声明/信任未判）：NOT_MEASURED，不算通过");
+    check("不带 --context 不改码集与退出码：verdict 仍是 pass（这一例不带切片也零诊断）",
+      y.exit + "/" + (y.rep && y.rep.verdict) + "/" + (y.rep && y.rep.steps[1].error_codes.join(",")), "0/pass/");
+    check("带 --context 时不挂这条固定声明（CLI 自己的 repo_hash 声明顶上）",
+      ((x.rep && x.rep.not_measured) || []).filter((q) => q.step === "patch" && q.origin === "fixed").length + "/" + (x.rep && x.rep.steps[1].not_measured_fixed.length), "0/0");
+    check("图检查那一步永远不挂这条（只认 patch 步）", x.rep && x.rep.steps[0].not_measured_fixed.length, 0);
+    // 能抓：R11 不可信的例经 harness 如实报码（expected 写空码集 → fail，mismatch 点名实测码）
+    const e0 = path.join(tmp, "expect-context-clean.json");
+    fs.writeFileSync(e0, JSON.stringify({ graph: { codes: [], exit: 0 }, patch: { codes: [], exit: 0 } }), "utf8");
+    const z = harness(["--case", badCtx.id, "--graph", badCtx.graph, "--patch", badCtx.file, "--context", badCtx.context, "--expect", e0]);
+    check("不可信切片的例经 harness 报 fail", z.exit + "/" + (z.rep && z.rep.verdict), "1/fail");
+    check("patch 步实测码就是 " + badCtx.expect_codes.join(","), z.rep && z.rep.steps[1].error_codes.join(","), badCtx.expect_codes.join(","));
+    check("mismatch 点名码集期望与实测", z.rep && z.rep.mismatches.some((m) => m.startsWith("patch：码集期望 （空），实测 E_EXTERNAL_UNTRUSTED")), true);
+    check("带 --context 的失败例同样不挂这条固定声明", ((z.rep && z.rep.not_measured) || []).filter((q) => q.step === "patch" && q.origin === "fixed").length, 0);
+    // 用法错：--context 只配 --patch；切片不在盘上同样是环境错
+    const ctxOnly = harness(["--case", "ctx-only", "--graph", GRAPH, "--context", okCtx.context]);
+    check("--context 不与 --patch 同给 → 2", ctxOnly.exit, 2);
+    check("话术点名 --context 须与 --patch 同给", /--context 必须与 --patch 同给/.test(ctxOnly.stderr), true);
+    const noCtx = harness(["--case", "ctx-missing", "--graph", okCtx.graph, "--patch", okCtx.file, "--context", DEV + "/context/nope.ahuacontext.json"]);
+    check("切片文件不在 → 环境错退出 2", noCtx.exit, 2);
+    check("话术点名是切片那个输入", /context 指向的文件不存在/.test(noCtx.stderr), true);
+    check("--help 里列了 --context 并写明须与 --patch 同给", (() => { const h = harness(["--help"]); return /^ {2}--context <文件>/m.test(h.stdout) && /须与 --patch 同给/.test(h.stdout); })(), true);
+    check("--help 里写明没给 --context 时挂这条固定声明", /没给 --context 时[^\n]*固定声明/.test(harness(["--help"]).stdout), true);
+  }
+}
+
 // —— 3. 夹具三件外部绑定：正例落记录、反例不落伪造绑定 ——
 {
   const rec = path.join(tmp, "run-valid.jsonl");

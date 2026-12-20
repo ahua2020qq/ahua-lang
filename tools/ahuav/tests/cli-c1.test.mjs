@@ -188,12 +188,18 @@ check("--help 退出 0", cli(["--help"]).exit, 0);
   // harness 是受控运行入口，README 里写的用法必须和它自己的 --help 对得上（不能文档一套 CLI 一套）
   const hp = cliHarness(["--help"]);
   check("harness --help 退出 0", hp.exit, 0);
-  for (const flag of ["--case", "--graph", "--patch", "--ledger", "--keys", "--text", "--binding", "--view", "--blob",
+  for (const flag of ["--case", "--graph", "--patch", "--context", "--ledger", "--keys", "--text", "--binding", "--view", "--blob",
     "--fixture-mode", "--fixture-manifest", "--fixture-manifest-sha256", "--fixture-run-record", "--expect", "--out", "--quiet", "--allow-registry-gap"]) {
     check("harness 支持的 " + flag + " 在 README 里有交代", rm.includes(flag), true);
     check("harness --help 里也列了 " + flag, hp.stdout.includes(flag), true);
   }
   check("README 的 harness 复算命令逐字可在盘上跑（--quiet 那条）", rm.includes("node tools/ahuav/harness.mjs --case dev-view"), true);
+  // ahuav 自己的选项与 README 双向钉：--help 里每个选项都要在 README 有交代（新增选项忘了写文档即断）
+  const opts = [...new Set((cli(["--help"]).stdout.match(/^ {2}--[a-z0-9-]+/gm) || []).map((s) => s.trim()))];
+  // 16 → 17：check --doc ahuapatch 的 --context（上下文切片，R08–R11，PM m-a8745e26dc6b 第 2 项）。
+  check("--help 的选项清单可解析且不少于实盘数", opts.length, 17);
+  for (const f of opts) check("CLI 选项 " + f + " 在 README 里有交代", rm.includes(f), true);
+  check("README 写了 --blobs 目录形式与逐条形式的优先次序", /`--blobs <目录>[\s\S]{0,200}以 `--blob` 逐条点名的那份为准/.test(rm), true);
   check("README 声称零依赖：tools/ahuav 下不得有 package.json", fs.existsSync(path.join(ROOT, "tools", "ahuav", "package.json")), false);
   // 6c：README 必须有一节把与对端的接口实测结论落字，且不能还挂在"未做"里
   const sec = rm.split(/^## /m).find((s) => s.startsWith("与 `tools/ahuad` / `tools/runner` 的接口冒烟"));

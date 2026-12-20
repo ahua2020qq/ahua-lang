@@ -4,8 +4,11 @@
 // spec/0.1-core.md:73（secret<T> 是内置类型构造子）、schema/ahuair.schema.json 的 $defs.effect（io/net/db/fs_write…）
 // 与 $defs.policy.declassify_grants（逐字 "effective only with a Warden signature in the ledger"）、
 // schema/ahualedger.schema.json 的 $defs.transition_payload.cites、schema/diagnostics.json 的 7 个 E_SECRET_*。
-// 本层只判 IR 上看得见的 5 类；另 2 类（artifact 路径 / 异常消息带密钥）锚在宿主实现体源码里 → 记 NOT_MEASURED，
-// 不出码也不算通过（见第 3 节）。夹具由 conformance/dev/ahuav/tools/gen-secret.mjs 生成（dev 密钥，种子固定）。
+// 本层按 sink 级代理判据把注册表的 7 类全部落码（PM m-694ff292bb77 第 1 条 / m-bb7ebc500f35 第 2 条）；
+// 仍不可判的两件事一律 stderr 声明 NOT_MEASURED、不算通过：① E_SECRET_ARTIFACT_PATH / E_SECRET_EXCEPTION
+// 在实现体里的「字面量形态」锚在 impl.blob 内（IR 只有内容引用，代理判据覆盖不到）；
+// ② 错误通道包装名落在封闭白名单 {result 第二参, error, Error, exception, Exception} 之外（Either/Outcome/自定义）。
+// 夹具由 conformance/dev/ahuav/tools/gen-secret.mjs 生成（dev 密钥，种子固定）。
 // 退出码约定同其他测试件：0 全对，1 有不一致，2 环境错误。
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -14,7 +17,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Registry, validate } from "../schema.mjs";
-import { SECRET_CODES, SECRET_NOT_MEASURED } from "../secret.mjs";
+import { SECRET_CODES, SECRET_IMPL_BODY_UNJUDGED, EXCEPTION_WRAPPERS, RESULT_WRAPPERS } from "../secret.mjs";
+import { parseSuppress } from "../rules.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
 const CLI = path.join(ROOT, "tools", "ahuav", "ahuav.mjs");
@@ -60,7 +64,7 @@ function runGraph(graphFile, ledgerDir) {
 // —— 0. 夹具台账：CASES.json 与盘上一致；四个具名 blob 按两种口径独立重算 ——
 const onDisk = fs.readdirSync(S).filter((f) => f.startsWith("graph.secret.")).sort();
 check("C5 场景数 = 图文件数", Object.keys(meta.cases).length, onDisk.length);
-check("C5 场景数（本席设计的 16 例）", Object.keys(meta.cases).length, 16);
+check("C5 场景数（28 例 = 原 16 例 + S03/S04 新增 6 例 + Result 大写 1 例 + 六名大小写敏感与成功通道 5 例）", Object.keys(meta.cases).length, 28);
 check("图文件全部在台账里", onDisk.filter((f) => !Object.values(meta.cases).some((c) => c.graph === f)).length, 0);
 const ledDirs = fs.readdirSync(path.join(S, "ledger")).sort();
 check("台账里的账本目录与盘上一致", ledDirs.join(","), Object.values(meta.cases).filter((c) => c.ledger).map((c) => path.basename(c.ledger)).sort().join(","));
@@ -69,14 +73,19 @@ check("清单 blob 按 JCS 口径重算 = 记录点名的摘要",
   sha(Buffer.from(jcs(JSON.parse(fs.readFileSync(path.join(L, "blob.environment.json"), "utf8"))), "utf8")), blobByDigest["blob.environment.json"]);
 check("制品 blob 按原始字节口径重算 = 记录点名的摘要",
   sha(fs.readFileSync(path.join(L, "blob.artifact.bin"))), blobByDigest["blob.artifact.bin"]);
-// 注册表口径：7 类里本层判 5 类、声明 2 类未判，二者并集必须正好等于注册表的 E_SECRET_*（不许悄悄丢一类）
+// 注册表口径：7 类全部按 sink 级代理判据落码（PM m-694ff292bb77 第 1 条），一支都不许悄悄丢
 const reg = JSON.parse(fs.readFileSync(path.join(ROOT, "schema", "diagnostics.json"), "utf8"));
 const regSecret = reg.codes.filter((c) => c.code.startsWith("E_SECRET_")).map((c) => c.code).sort();
 check("注册表里的 E_SECRET_* 共 7 码且归口 ahuav",
   reg.codes.filter((c) => c.code.startsWith("E_SECRET_")).every((c) => c.owner === "ahuav") && regSecret.length, 7);
-check("可判 5 类 ∪ 未判 2 类 = 注册表 7 类",
-  [...SECRET_CODES, ...SECRET_NOT_MEASURED].sort().join(","), regSecret.join(","));
-check("未判清单非空（不假装全判）", SECRET_NOT_MEASURED.length, 2);
+check("本层落码的 E_SECRET_* 集合 = 注册表 7 类（不丢不造）", [...SECRET_CODES].sort().join(","), regSecret.join(","));
+check("实现体字面量形态仍不可判的两支（stderr 声明用）", SECRET_IMPL_BODY_UNJUDGED.sort().join(","),
+  "E_SECRET_ARTIFACT_PATH,E_SECRET_EXCEPTION");
+// S04 的封闭白名单共六个名、大小写精确（PM m-bb7ebc500f35 定稿四个包装名 + PM m-91595039bf91 第 1 条补 result/Result
+// + PM m-37963f9c9f90 第 2 条删小写比对）。这里独立写死，防实现自行扩集或改成不区分大小写。
+check("结果通道集合＝{result, Result}（走第二参专用支）", [...RESULT_WRAPPERS].sort().join(","), "Result,result");
+check("异常通道集合＝{error, Error, exception, Exception}", [...EXCEPTION_WRAPPERS].sort().join(","), "Error,Exception,error,exception");
+check("判定层不做大小写折叠（secret.mjs 里没有 toLowerCase）", /toLowerCase/.test(fs.readFileSync(path.join(ROOT, "tools", "ahuav", "secret.mjs"), "utf8")), false);
 
 // —— 1. 逐例：夹具本身合 schema（只犯 C5 的错），码集/落点/节点/message 必含片段按台账对账 ——
 const emitted = new Set();
@@ -98,7 +107,7 @@ for (const [dir, spec] of Object.entries(meta.cases)) {
     check(`${dir}：${e.code} 的 expected 非空`, hit && String(hit.expected).length > 10, true);
   }
 }
-check("声明可判的 5 类在 16 例里都被实际抓到过（不是只挂在清单上）", [...emitted].sort().join(","), [...SECRET_CODES].sort().join(","));
+check("注册表的 7 类在 28 例里都被实际抓到过（不是只挂在清单上）", [...emitted].sort().join(","), [...SECRET_CODES].sort().join(","));
 
 // —— 2. 独立复核：正例靠得住（签名/摘要自己算一遍），伪造例真被改坏 ——
 function readAuth(dir) {
@@ -128,21 +137,89 @@ function readAuth(dir) {
     crypto.verify(null, Buffer.from(noWarden.record_digest, "hex"), pubOf(keys[builderFp].public_key), Buffer.from(noWarden.signatures[0].value, "base64")), true);
 }
 
-// —— 3. NOT_MEASURED 的两类：一次都不出码，且必须在 stderr 如实声明 ——
-for (const [dir, spec] of Object.entries(meta.cases)) {
-  const x = runGraph(spec.graph, spec.ledger);
-  for (const c of SECRET_NOT_MEASURED) check(`${dir}：未判码 ${c} 不出现`, secretOf(x).some((d) => d.code === c), false);
-}
+// —— 3. S03/S04 的分工与不可判声明：专用码优先、互不顶掉、白名单外只声明不出码 ——
 {
-  const x = runGraph(meta.cases["case-format-string"].graph, null);
-  check("图上带 secret 类型时 stderr 声明 NOT_MEASURED", /NOT_MEASURED，不算通过/.test(x.stderr), true);
-  check("NOT_MEASURED 点名两类未判 sink", SECRET_NOT_MEASURED.every((c) => x.stderr.includes(c)), true);
+  const run = (dir) => runGraph(meta.cases[dir].graph, meta.cases[dir].ledger);
+  const fsOnly = run("case-fs-write-sink");
+  check("S03：fs_write 出口只发专用码", [...new Set(secretOf(fsOnly).map((d) => d.code))].join(","), "E_SECRET_ARTIFACT_PATH");
+  check("S03 优先级：fs_write 不叠发格式串码", secretOf(fsOnly).some((d) => d.code === "E_SECRET_FORMAT_STRING"), false);
+  const both = run("case-artifact-plus-format");
+  check("两条码互不顶掉（io→格式串、fs_write→制品）",
+    [...new Set(secretOf(both).map((d) => d.code))].sort().join(","), "E_SECRET_ARTIFACT_PATH,E_SECRET_FORMAT_STRING");
+  const fmt = secretOf(both).find((d) => d.code === "E_SECRET_FORMAT_STRING");
+  check("格式串那支的 message 只列 io 出口，不含 fs_write", /io/.test(fmt.message) && !/fs_write/.test(fmt.message), true);
+  const art = secretOf(both).find((d) => d.code === "E_SECRET_ARTIFACT_PATH");
+  check("制品码写明是 sink 级代理判据（PM m-bb7ebc500f35 第 2 条）", /sink 级代理判据/.test(art.message + art.hint), true);
+  check("不误抓：fs_write 出口但没有 secret 进通道 → 零码", run("case-artifact-clean").exit, 0);
+  const chan = run("case-exception-channel");
+  check("S04 第一形态：result 第二类型参数（错误通道）含 secret",
+    secretOf(chan).map((d) => d.code + "@" + d.path).join(","), "E_SECRET_EXCEPTION@/nodes/22/interface/result/args/1");
+  const wrap = run("case-exception-wrapper");
+  check("S04 第二形态：白名单内包装名按实参逐处出码", secretOf(wrap).length, 2);
+  check("不误抓：secret 在 result 成功通道 → 零码", run("case-exception-ok").exit, 0);
+  const unk = run("case-exception-unknown");
+  check("白名单外（Either）不出码（不误造码）", secretOf(unk).length, 0);
+  check("白名单外必须在 stderr 声明未判，不算通过",
+    /封闭白名单[\s\S]*NOT_MEASURED，不算通过/.test(unk.stderr) && /图上有 (\d+) 处含 secret 的包装类型/.exec(unk.stderr)[1], "1");
+  check("白名单外的例仍要合 schema（未判的是判定，不是形状）", cli(["c1", "--doc", "ahuair", rel(path.join(S, meta.cases["case-exception-unknown"].graph))]).exit, 0);
+  // PM m-91595039bf91 第 1 条把大写 Result 也接进白名单（六个名、大小写自洽）：这一例钉写法不影响判定。
+  const capCase = run("case-exception-result-cap");
+  const capWant = meta.cases["case-exception-result-cap"].expect[0];
+  check("S04 对大写 Result 的第二类型参数照样落码",
+    secretOf(capCase).map((d) => d.code + "@" + d.path).join(","), capWant.code + "@" + capWant.path);
+  check("Result 例的节点＝夹具声明的那个 Transform", secretOf(capCase)[0].node, capWant.node);
+  check("Result 例的 message 写明是错误通道", new RegExp(capWant.must_contain).test(secretOf(capCase)[0].message), true);
+  check("Result 在名单内，不触发白名单未判声明", /封闭白名单/.test(capCase.stderr), false);
+  // PM m-37963f9c9f90 第 1 条：expected 按 s.code 分三支，E_SECRET_EXCEPTION 不再落到键位那句话上。
+  const exp = (x, code) => { const d = secretOf(x).find((y) => y.code === code); return d && d.expected; };
+  check("E_SECRET_EXCEPTION 的 expected 是错误通道那一支（与注册表释义同向）", /异常只带安全错误码/.test(exp(chan, "E_SECRET_EXCEPTION")), true);
+  check("E_SECRET_EXCEPTION 的 expected 不再是键位那句", /键位/.test(exp(chan, "E_SECRET_EXCEPTION")), false);
+  check("E_SECRET_EXCEPTION 的 expected 点出六个名与「第二类型参数」", /result\/Result 的第二类型参数/.test(exp(chan, "E_SECRET_EXCEPTION")) && /error\/Error\/exception\/Exception/.test(exp(chan, "E_SECRET_EXCEPTION")), true);
+  check("E_SECRET_DISTRIBUTION 的 expected 保留原句", exp(run("case-distribution"), "E_SECRET_DISTRIBUTION"),
+    "uncertain<…> 的类型参数不含 secret（要公布区间就把 secret 先按策略 declassify）");
+  check("E_SECRET_CONTAINER_KEY 的 expected 保留原句", exp(run("case-container-key"), "E_SECRET_CONTAINER_KEY"),
+    "容器/缓存/标签的键位不放 secret（键可被枚举、聚合、进指标）");
+  // PM m-37963f9c9f90 第 2 条：六个名各立一例；大小写变体不进名单，只记 NOT_MEASURED。
+  const rest = run("case-exception-wrapper-rest");
+  check("Error 与 exception 两个名同样按错误通道落码（两条）", secretOf(rest).map((d) => d.code).join(","), "E_SECRET_EXCEPTION,E_SECRET_EXCEPTION");
+  const SIX = ["case-exception-channel", "case-exception-result-cap", "case-exception-wrapper", "case-exception-wrapper-rest"];
+  check("六个名都立了正例，且各例只出 E_SECRET_EXCEPTION", SIX.every((dir) => { const y = run(dir); return secretOf(y).length > 0 && secretOf(y).every((z) => z.code === "E_SECRET_EXCEPTION"); }), true);
+  check("六个名的例都不触发白名单未判声明", SIX.every((dir) => !/封闭白名单/.test(run(dir).stderr)), true);
+  const variant = run("case-exception-case-variant");
+  check("大小写变体（eRRoR / RESULT / resulT）不出码（不猜码）", secretOf(variant).length, 0);
+  check("大小写变体计入未判声明：3 处", /图上有 (\d+) 处含 secret 的包装类型/.exec(variant.stderr)[1], "3");
+  check("大小写变体的声明收尾是不算通过", /封闭白名单[\s\S]*NOT_MEASURED，不算通过/.test(variant.stderr), true);
+  check("大小写变体的声明写明六个名大小写精确", /六个名大小写精确/.test(variant.stderr), true);
+  check("大小写变体的例仍合 schema（未判的是判定，不是形状）", cli(["c1", "--doc", "ahuair", rel(path.join(S, meta.cases["case-exception-case-variant"].graph))]).exit, 0);
+  const oneArg = run("case-exception-result-one-arg");
+  check("result 只有一个类型参数：不出码，记 1 处未判", secretOf(oneArg).length + "/" + /图上有 (\d+) 处含 secret 的包装类型/.exec(oneArg.stderr)[1], "0/1");
+  // PM m-37963f9c9f90 第 3 条：result<secret<T>, E> 的成功通道不是异常泄漏，但 secret 没离开污点格——不被静默放过。
+  const okRun = run("case-exception-ok");
+  check("成功通道 result<secret<string>, string>：零诊断、退出 0、不记未判", okRun.exit + "/" + secretOf(okRun).length + "/" + /封闭白名单/.test(okRun.stderr), "0/0/false");
+  const sink = run("case-exception-success-sink");
+  check("成功通道的 secret 带出口效果时照样按出口规则判（E_SECRET_FORMAT_STRING）", secretOf(sink).map((d) => d.code).join(","), "E_SECRET_FORMAT_STRING");
+  check("成功通道不发 E_SECRET_EXCEPTION", secretOf(sink).some((d) => d.code === "E_SECRET_EXCEPTION"), false);
+  check("成功通道的 secret 例不记白名单未判", /封闭白名单/.test(sink.stderr), false);
+  const reveal = run("case-exception-success-reveal");
+  check("成功通道的 secret 要变成非 secret 仍须 declassify 授权（E_SECRET_REVEAL_UNSIGNED）", secretOf(reveal).map((d) => d.code).join(","), "E_SECRET_REVEAL_UNSIGNED");
+  const x = run("case-format-string");
+  check("图上带 secret 类型时 stderr 声明实现体未判", /NOT_MEASURED，不算通过/.test(x.stderr), true);
+  check("声明点名实现体锚定的两支", SECRET_IMPL_BODY_UNJUDGED.every((c) => x.stderr.includes(c)), true);
   check("NOT_MEASURED 说明锚在实现体", /impl\.blob|实现体/.test(x.stderr), true);
+  // 设计表 v2.3-r1 §3.1 归并表 S03 行与 §4「fs_write 专用码优先于 FORMAT_STRING」：被顶掉的那个码照表写进 suppress。
+  const supOf = (run0, code) => { const d = secretOf(run0).find((y) => y.code === code); return d ? parseSuppress(d) : undefined; };
+  check("S03 行：被 fs_write 专用码顶掉的 E_SECRET_FORMAT_STRING 写进 E_SECRET_ARTIFACT_PATH 的 suppress", JSON.stringify(supOf(fsOnly, "E_SECRET_ARTIFACT_PATH")),
+    JSON.stringify([{ code: "E_SECRET_FORMAT_STRING", field: "fs_write", why: "fs_write 出口由专用码优先，不再走格式串那一支（io/log/net/db 出口的格式串码不受影响）" }]));
+  check("io+fs_write 同开：io 那条格式串仍是 error，制品码上的 suppress 只管 fs_write 那一支",
+    secretOf(both).some((d) => d.code === "E_SECRET_FORMAT_STRING") && supOf(both, "E_SECRET_ARTIFACT_PATH").length === 1, true);
+  check("格式串码自己不带 suppress", supOf(both, "E_SECRET_FORMAT_STRING"), null);
+  check("没有制品码的例不带 suppress", supOf(run("case-artifact-clean"), "E_SECRET_ARTIFACT_PATH"), undefined);
   const plain = runGraph("graph.secret.reveal-no-grant.ahuair.json", null);
   check("声明里的节点计数与图上带 secret 的接口数一致", /图上有 (\d+) 个节点/.exec(plain.stderr)[1], "1");
   const clean = cli(["check", "--doc", "ahuair", rel(path.join(ROOT, "conformance", "dev", "ahuav", "graph", "graph.base.ahuair.json"))]);
   // 基图自带一个 CandidateSet，stderr 里会有 C7 的未判声明；本条只钉 C5 那一支不越界误报。
   check("不含 secret 类型的图不报 C5 的 NOT_MEASURED（不误报边界）", /类型带 secret/.test(clean.stderr), false);
+  check("不含 secret 类型的图不报白名单未判（不误报边界）", /封闭白名单/.test(clean.stderr), false);
   check("不含 secret 类型的图 C5 零诊断", clean.exit, 0);
 }
 

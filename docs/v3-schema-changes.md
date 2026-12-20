@@ -1,0 +1,7 @@
+# v3 schema/工具链变更记录（非 v2 锚定项）
+
+- v3 非锚定 schema 变更（记 v3 变更说明，不写入锚定基准）：`schema/ledger-view.schema.json` `4e7acccf0d583930dc9173e895e0d5a2b35d4dc644ae5a96d5b8a3a00633a8ee`（新增 `suite-freeze`、`state-transition` 条目；`evidence_refs` 单值；状态集按 `subject_kind` 枚举；waiver 不投影）。
+- 其他同步文件：`spec/0.2-draft.md` `2cbd17f1…`、`docs/ledger-view-spec.md` `7ce113ee…`、`examples/ledger-view-v0/` 增 4 样例（各 1 valid + 1 invalid）；`tools/ahuad` 23/23 测试通过。
+- 注册表 `schema/diagnostics.json` 最终冻结至 `0.0.14-seed`（`966eff61…`，91 码；`schema/README.md` `84cb587e…`）：`E_EVIDENCE_MISSING` 释义为**判据重定义**——义务没有任何 evidence 条目点名，或有条目点名但均不计入且没有一条拒绝原因有自己的码（如 `result` 不是 `pass`、证据为 E2、等级与义务不符）时发该码；点名条目因有专码的原因（如 revoked、self-asserted、stale、绑定到别的目标、套件哈希不符）不计入时只发那些具体码，不发本码。这是判据重定义，**不属于码集归并/抑制，不写 `suppress`**；M01（零条 evidence）仍发该码。
+- `tools/ahuav` v3 规则变更说明：P02 多操作补丁任一操作带 op 级诊断时只发 `E_PATCH_NON_ATOMIC`，被压下的 op 级诊断按操作次序写入该诊断 `actual` 末尾的结构化 `suppress=[{"code","severity","kind","path","node"}]`（JSON；`privileged_action` 条目另带 `action`/`target`/`requires_roles`；装不下时末项 `{truncated,omitted,codes}`）；不新增诊断字段、四锚与 `ahuadiag` schema 不动；补丁级码（如 `/base` 的 `E_PATCH_BASE_MISMATCH`）不压，单操作补丁不归并。T01 的 `E_EVIDENCE_STALE`、S03 的 `E_SECRET_FORMAT_STRING` 用同一 `suppress=[…]` 尾段留痕，但条目形状不同：P02 为 `{code,severity,kind,path,node}`（含可选三键），T01/S03 为 `{code,field,why}`；`E_EVIDENCE_MISSING` 为判据重定义，不进 `suppress`。
+- `tools/ahuav` R08–R11（`--context` 上下文切片）仅在显式提供 `--context` 时判定；未给 `--context` 时不判 R08–R11（不可评、不算通过；此为已知缺口，受控运行对接外部符号/上下文切片的补丁必须显式携带 `--context`；后续版本可改为强制项）。

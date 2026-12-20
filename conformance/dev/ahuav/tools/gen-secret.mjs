@@ -89,6 +89,13 @@ function transform(id, name, params, result, fixed, cap, depends) {
 }
 // 无出口效果的能力：让「纯计算」夹具不被 cap.api 的 io/db 牵连出出口判定
 const PURE_CAP = { id: nid(0), kind: "Capability", name: "cap.compute", allow: [{ effect: "gpu" }], deny: [] };
+// 明写放行 net 的出口能力：format-string 例的场景是「net 出口本身合规、错在 secret 进格式串」。
+// 早先 render_line 绑的是 cap.api（deny net），效果层一上线就多出一条 E_CAPABILITY_NET，与本例要钉的 C5 判定混在一起。
+const EGRESS_CAP = { id: nid(18), kind: "Capability", name: "cap.egress", allow: [{ effect: "net" }], deny: [] };
+// S03 用的两块能力：只给 fs_write（制品通道），以及 io+fs_write 同时给（证明两条码各出各的、不互相顶掉）。
+const FS_CAP = { id: nid(19), kind: "Capability", name: "cap.disk", allow: [{ effect: "fs_write" }], deny: [] };
+const FSIO_CAP = { id: nid(20), kind: "Capability", name: "cap.disk.io", allow: [{ effect: "io" }, { effect: "fs_write" }], deny: [] };
+
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -144,14 +151,80 @@ caseOf("case-derived-emit", "fetch_creds 产出 secret，log_event 只 depends �
 });
 // 7) secret 入参 + net 出口（格式串/网络行是最常见外流面）
 caseOf("case-format-string", "secret<string> 入参且被允许 net 出口 → E_SECRET_FORMAT_STRING（结果仍是 secret，不叠加 reveal）", {
-  add: [transform(nid(8), "render_line", [["tok", secret("string")]], secret("string"), ["net"], SINK_CAP)],
+  add: [EGRESS_CAP, transform(nid(8), "render_line", [["tok", secret("string")]], secret("string"), ["net"], nid(18))],
   expect: [["E_SECRET_FORMAT_STRING", "/interface/params", nid(8)]],
 });
-// 8) fs_write 也算出口（映射到 artifact sink）
-caseOf("case-fs-write-sink", "fixed 里只有 fs_write：仍是出口，抓 E_SECRET_FORMAT_STRING", {
-  add: [transform(nid(9), "dump", [["tok", secret("string")]], secret("string"), ["fs_write"], SINK_CAP)],
-  expect: [["E_SECRET_FORMAT_STRING", "/interface/params", nid(9)]],
+// 8) S03 定稿（PM m-694ff292bb77 第 1 条 / m-bb7ebc500f35 第 2 条）：fs_write 走专用码，不再混进格式串
+caseOf("case-fs-write-sink", "fixed 只有 fs_write、能力只授 fs_write：secret 入参 → E_SECRET_ARTIFACT_PATH（专用码优先，不叠格式串）", {
+  add: [FS_CAP, transform(nid(9), "dump", [["tok", secret("string")]], secret("string"), ["fs_write"], nid(19))],
+  expect: [["E_SECRET_ARTIFACT_PATH", "/interface/effects/fixed/0", nid(9), "fs_write"]],
 });
+// 8b) 两个出口面同开：io 那条走格式串、fs_write 那条走制品路径，两条各出一支
+caseOf("case-artifact-plus-format", "fixed=[io,fs_write] 且能力都授：格式串与制品路径两条码互不顶掉", {
+  add: [FSIO_CAP, transform(nid(21), "dump_line", [["tok", secret("string")]], secret("string"), ["io", "fs_write"], nid(20))],
+  expect: [["E_SECRET_FORMAT_STRING", "/interface/params", nid(21), "io"],
+    ["E_SECRET_ARTIFACT_PATH", "/interface/effects/fixed/1", nid(21), "fs_write"]],
+});
+// 8c) 不误抓：fs_write 出口，但入参不带 secret（结果也不带）→ 制品通道本身不是 C5 的错
+caseOf("case-artifact-clean", "fixed=[fs_write]、入参 string、结果 string：没有 secret 进通道 → C5 零诊断", {
+  add: [FS_CAP, transform(nid(22), "write_report", [["doc", ty("string")]], ty("string"), ["fs_write"], nid(19))],
+  expect: [],
+});
+// 8d) S04 第一形态：result<T,E> 的错误通道含 secret
+caseOf("case-exception-channel", "结果 result<string, secret<string>>：第二类型参数是错误通道 → E_SECRET_EXCEPTION", {
+  add: [PURE_CAP, transform(nid(23), "checked_parse", [["s", ty("string")]], ty("result", ty("string"), secret("string")), [], nid(0))],
+  expect: [["E_SECRET_EXCEPTION", "/interface/result/args/1", nid(23), "错误通道"]],
+});
+// 8d-2) PM m-91595039bf91 第 1 条把白名单扩到 6 个名：`Result` 这个名（大小写精确）同样按错误通道判
+caseOf("case-exception-result-cap", "结果 Result<string, secret<string>>：大写写法也在白名单内 → E_SECRET_EXCEPTION", {
+  add: [PURE_CAP, transform(nid(27), "parse_or_fail", [["s", ty("string")]], ty("Result", ty("string"), secret("string")), [], nid(0))],
+  expect: [["E_SECRET_EXCEPTION", "/interface/result/args/1", nid(27), "错误通道"]],
+});
+// 8e) S04 第二形态：封闭白名单里的包装名（大小写两种写法各一处）
+caseOf("case-exception-wrapper", "入参 Exception<secret<string>> 与 error<secret<float>>：白名单内的错误通道 → 两条码", {
+  add: [PURE_CAP, transform(nid(24), "rethrow", [["a", ty("Exception", secret("string"))], ["b", ty("error", secret("float"))]], secret("string"), [], nid(0))],
+  expect: [["E_SECRET_EXCEPTION", "/interface/params/0/type/args/0", nid(24), "白名单"],
+    ["E_SECRET_EXCEPTION", "/interface/params/1/type/args/0", nid(24), "error"]],
+});
+// 8f) 不误抓：secret 在 result 的成功通道而非错误通道 → 不是异常泄漏，也不算白名单外未判
+caseOf("case-exception-ok", "结果 result<secret<string>, string>：secret 在成功位，错误通道干净 → C5 零诊断，也不报白名单未判", {
+  add: [PURE_CAP, transform(nid(25), "wrap", [["s", ty("string")]], ty("result", secret("string"), ty("string")), [], nid(0))],
+  expect: [],
+});
+// 8g) 白名单外的包装名：判不出是不是错误通道 → 不出码、不算通过，只在 stderr 声明
+caseOf("case-exception-unknown", "入参 Either<string, secret<string>>：Either 不在封闭白名单里 → 不猜码，stderr 记 NOT_MEASURED", {
+  add: [PURE_CAP, transform(nid(26), "either", [["e", ty("Either", ty("string"), secret("string"))]], secret("string"), [], nid(0))],
+  expect: [],
+});
+// 8h) PM m-37963f9c9f90 第 2 条：六个名里还没立例的两个（Error、exception）——正例
+caseOf("case-exception-wrapper-rest", "入参 Error<secret<string>> 与 exception<secret<float>>：六个名里另外两个，同样按错误通道 → 两条码", {
+  add: [PURE_CAP, transform(nid(28), "rethrow2", [["a", ty("Error", secret("string"))], ["b", ty("exception", secret("float"))]], secret("string"), [], nid(0))],
+  expect: [["E_SECRET_EXCEPTION", "/interface/params/0/type/args/0", nid(28), "错误通道"],
+    ["E_SECRET_EXCEPTION", "/interface/params/1/type/args/0", nid(28), "错误通道"]],
+});
+// 8i) PM m-37963f9c9f90 第 2 条：大小写变体不算在六个名里——不出码，也不算通过，stderr 记 NOT_MEASURED（3 处）
+caseOf("case-exception-case-variant", "入参 eRRoR<secret<string>>，结果 RESULT<string, secret<string>> 与 resulT<string, secret<string>>：大小写变体不在六个名里 → 不出码，stderr 记 3 处 NOT_MEASURED", {
+  add: [PURE_CAP,
+    transform(nid(29), "variant", [["a", ty("eRRoR", secret("string"))]], ty("RESULT", ty("string"), secret("string")), [], nid(0)),
+    transform(nid(30), "variant2", [["b", ty("string")]], ty("resulT", ty("string"), secret("string")), [], nid(0))],
+  expect: [],
+});
+// 8j) PM m-37963f9c9f90 第 3 条：result<secret<T>, E> 的成功通道是「返回 secret 的 API」的正常形态，不是异常泄漏；
+// 但 secret 没有离开污点格——带出口效果时照样按出口规则判，要变成非 secret 仍须 declassify，不会被静默放过。
+caseOf("case-exception-success-sink", "入参 result<secret<string>, string> 且被允许 io 出口：成功通道不发 E_SECRET_EXCEPTION，但 secret 入参照样触发 E_SECRET_FORMAT_STRING", {
+  add: [transform(nid(31), "log_result", [["r", ty("result", secret("string"), ty("string"))]], secret("string"), ["io"], SINK_CAP)],
+  expect: [["E_SECRET_FORMAT_STRING", "/interface/params", nid(31), "r:result<…>"]],
+});
+caseOf("case-exception-success-reveal", "入参 result<secret<string>, string>、结果 string、无出口：成功通道的 secret 要出来仍得走 declassify——没有授权就报 E_SECRET_REVEAL_UNSIGNED", {
+  add: [PURE_CAP, transform(nid(32), "unwrap", [["r", ty("result", secret("string"), ty("string"))]], ty("string"), [], nid(0))],
+  expect: [["E_SECRET_REVEAL_UNSIGNED", "/interface/result", nid(32), "策略里没有覆盖 sink"]],
+});
+// 8k) result 只有一个类型参数：没有第二参数可判，读不出哪个是错误通道——不出码，也不算通过，记 1 处 NOT_MEASURED
+caseOf("case-exception-result-one-arg", "结果 result<secret<string>> 只有一个类型参数：没有第二参数可判 → 不出码，stderr 记 1 处 NOT_MEASURED", {
+  add: [PURE_CAP, transform(nid(33), "one_arg", [["s", ty("string")]], ty("result", secret("string")), [], nid(0))],
+  expect: [],
+});
+
 // 9) 隐式 reveal，策略里根本没有授权
 caseOf("case-reveal-no-grant", "secret<string> 进、string 出，策略无 declassify_grants → E_SECRET_REVEAL_UNSIGNED", {
   add: [PURE_CAP, transform(nid(10), "to_public", [["tok", secret("string")]], ty("string"), [], nid(0))],
@@ -237,7 +310,10 @@ manifest.caliber = "C5 secret<T> 污点流场景台账。每个 case 一份图�
   "，需要账本的 case 另有 ledger/<case>/（含 ledger 夹具里的 ev_indep+refuted 两条闭合记录，加上本器新签的授权引用记录 auth*.ahualedger.json）。" +
   "跑法：ahuav check --doc ahuair <图> [--ledger <目录>] --keys <keys.json> --blob <摘要>=<文件>…（blob 复用 ledger/ 的四个文件）。" +
   "expect 是本席手写的期望（码、落点、节点 id、message 必含片段），实际输出由 tools/ahuav/tests/c5.test.mjs 逐条对账。" +
-  "边界：E_SECRET_ARTIFACT_PATH / E_SECRET_EXCEPTION 锚在宿主实现体源码里（IR 只有 impl.blob 内容引用），本层不判、只记 NOT_MEASURED；" +
+  "口径：E_SECRET_ARTIFACT_PATH＝secret 入参 + fs_write 出口（sink 级代理判据，PM m-694ff292bb77/m-bb7ebc500f35），E_SECRET_FORMAT_STRING 限 io/log/net/db；" +
+  "E_SECRET_EXCEPTION＝result/Result 的第二类型参数，或封闭白名单 {error, Error, exception, Exception} 内含 secret（共 6 个名、大小写精确，PM m-bb7ebc500f35 第 1 条 + m-91595039bf91 第 1 条 + m-37963f9c9f90 第 2 条）；白名单外与大小写变体一律 NOT_MEASURED（case-exception-unknown 钉白名单外不出码，case-exception-case-variant 钉三个大小写变体各记一处，case-exception-result-one-arg 钉没有第二参数的 result）；" +
+    "成功通道 result<secret<T>, E> 不发本码，但 secret 仍在污点格里，出口与 reveal 规则照判（case-exception-ok / case-exception-success-sink / case-exception-success-reveal，PM m-37963f9c9f90 第 3 条）；" +
+  "两码在实现体里的字面量形态仍不可判，见 secret.mjs 的 SECRET_IMPL_BODY_UNJUDGED。" +
   "declassify_grants 的 scope 为空、valid_until 非法这类形状问题由 schema 层（C1）先拦，规则层这两支不可达，故不在此造例。";
 fs.writeFileSync(path.join(OUT, "CASES.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log("写出 " + Object.keys(CASES).length + " 例 C5 夹具到 conformance/dev/ahuav/secret/");

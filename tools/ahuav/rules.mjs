@@ -49,7 +49,7 @@ const K = {
   Contract: "Contract", Metric: "Metric", Dataset: "Dataset", Capability: "Capability", Policy: "Policy",
   Counterexample: "Counterexample", Obligation: "Obligation", Transform: "Transform", Merge: "Merge",
   Hypothesis: "Hypothesis", CandidateSet: "CandidateSet", ExecutionGraph: "ExecutionGraph", Plan: "Plan",
-  BackendProfile: "BackendProfile",
+  BackendProfile: "BackendProfile", VerificationPolicy: "VerificationPolicy",
 };
 
 function mk(code, path, node, expected, actual, hint, kind, pa) {
@@ -103,7 +103,7 @@ function nodeRefs(n) {
   } else if (n.kind === K.Plan) {
     add("/graph", n.graph, K.ExecutionGraph, "计划属于某个执行图");
     add("/backend", n.backend, K.BackendProfile, "计划绑后端画像");
-    add("/fallback", n.fallback, K.Plan, "回退目标是计划");
+    // /fallback 的种类不在 C2 判：缺失与非 Plan 一律由 C6 单发 E_FALLBACK_CHAIN_BROKEN（PM m-f74639fc57e5 第 6 条，保单码）。
     add("/refinement_obligation", n.refinement_obligation, K.Obligation, "细化义务");
   } else if (n.kind === K.ExecutionGraph) {
     (n.plans || []).forEach((id, i) => add("/plans/" + i, id, K.Plan, "执行图列计划"));
@@ -128,7 +128,21 @@ function checkRefs(out, byId, base, node, refs) {
 }
 
 // C6：每个执行图至少一个 classical baseline；每个非基线计划的回退链同图、无环、终止于基线。
+// 「fallback 指向缺失或非 Plan」这一支从 C2 移到这里单发（PM m-f74639fc57e5 第 6 条：同一缺陷不出两套码）。
+// 预扫全部 Plan 节点而不是只沿链走：没被任何 ExecutionGraph.plans 列出的孤立计划同样要有断点判定，
+// 否则移交后就漏判。基线计划的 fallback 必为 null 由 ahuair schema 的 allOf 在 C1 拦下（形状不过不跑规则层），
+// 所以这里 reachable 的只有非基线计划。
 function checkC6(out, g, byId, indexOf) {
+  for (const n of g.nodes) {
+    if (!n || n.kind !== K.Plan) continue;
+    const fb = n.fallback;
+    if (typeof fb !== "string" || fb === "") continue;
+    const hit = byId.get(fb);
+    if (hit && hit.kind === K.Plan) continue;
+    out.push(mk("E_FALLBACK_CHAIN_BROKEN", "/nodes/" + indexOf.get(n) + "/fallback", n.id,
+      "回退目标存在且是 Plan", hit ? "回退目标 " + fb + " 是 " + String(hit.kind) + " 节点" : "回退目标 " + fb + " 在图里没有对应节点",
+      "C6：链断在非计划的目标上，改指同图内的一个计划"));
+  }
   for (const n of g.nodes) {
     if (!n || n.kind !== K.ExecutionGraph) continue;
     const at = "/nodes/" + indexOf.get(n);
@@ -154,11 +168,7 @@ function checkC6(out, g, byId, indexOf) {
           break;
         }
         const next = byId.get(fb);
-        if (!next || next.kind !== K.Plan) {
-          out.push(mk("E_FALLBACK_CHAIN_BROKEN", "/nodes/" + indexOf.get(cur) + "/fallback", cur.id,
-            "回退目标存在且是 Plan", "回退目标 " + fb + " 解析不到计划", "C6：链断在缺失的目标上"));
-          break;
-        }
+        if (!next || next.kind !== K.Plan) break; // 这一支的断点已由上面的预扫按 /fallback 落码，链上不再重复出第二次
         if (next.graph !== p.graph) {
           out.push(mk("E_FALLBACK_CHAIN_BROKEN", "/nodes/" + indexOf.get(next) + "/graph", next.id,
             "回退链停留在同一个执行图", next.id + " 属于图 " + String(next.graph) + "，链起点是图 " + String(p.graph), "C6：跨图回退不可执行"));
@@ -231,6 +241,165 @@ function checkCandidates(out, g, byId, indexOf) {
   }
 }
 
+// effect → 码（PM `m-364d278a2750` 第 1 条给的映射；这七支在 schema/diagnostics.json 里 owner 就是 ahuav）。
+// 一手依据：schema/ahuair.schema.json#/$defs/effect 的枚举与描述（"eval covers Function(); native covers
+// native addon/FFI; proto_mutate covers prototype-chain mutation"）＋ #/$defs/capability
+//（allow 为空＝deny everything / default deny D4；"Always wins over allow; deny net covers equivalent channels"）。
+const HOST_EFFECT_CODE = {
+  eval: "E_HOST_EVAL",
+  dynamic_import: "E_HOST_DYNAMIC_IMPORT",
+  child_process: "E_HOST_CHILD_PROCESS",
+  native: "E_HOST_FFI",
+  worker: "E_HOST_WORKER",
+  proto_mutate: "E_HOST_PROTOTYPE_CHAIN",
+  net: "E_CAPABILITY_NET",
+};
+export const HOST_EFFECT_CODES = Object.values(HOST_EFFECT_CODE);
+// 本层判不了、也不猜的：`io`/`db`/`fs_write`/`unsafe` 等越权效果在注册表里没有对应码（网络等价通道那一支
+// 自 PM `m-54ed3954cb04` 起按 E_CAPABILITY_NET_ALIAS 落了，见下面的 netAliasHits）。
+// 这类一律 stderr 声明 NOT_MEASURED，不计入通过。
+export const EFFECT_ALIAS_NOTE = "io/db 越权效果本身仍无码（网络等价通道已按 E_CAPABILITY_NET_ALIAS 落判）";
+
+// C01（PM `m-54ed3954cb04` 第 1 条 ＋ zcode `m-313da46f646c` 给的固定形态）：被 deny 的 net 换 io/db 走。
+// 零 ahuair schema 改动——`$defs/effect_grant.scope` 本来就是「任意非空字符串：paths, hosts, sinks」，
+// 所以把网络端点照两种形态写进 io/db 的 scope 即构成等价通道：
+//   URL 形态  ^[A-Za-z][A-Za-z0-9+.-]*://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/.*)?$
+//   主机加端口 ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}$
+// 裸主机名、路径、`users.orders`、`key:value` 都不算（zcode 逐字），也不加第三种形态。
+const NET_FORM = [/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/.*)?$/, /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}$/];
+const ALIAS_EFFECTS = new Set(["io", "db"]);
+export const isNetworkScope = (s) => typeof s === "string" && NET_FORM.some((re) => re.test(s));
+
+export function netAliasHits(g, byId) {
+  const hits = [];
+  for (const n of (g && g.nodes) || []) {
+    if (!n || n.kind !== K.Transform) continue;
+    const fixed = (n.interface && n.interface.effects && Array.isArray(n.interface.effects.fixed)) ? n.interface.effects.fixed : [];
+    if (!fixed.some((e) => ALIAS_EFFECTS.has(e))) continue;
+    const cap = typeof n.capability === "string" ? byId.get(n.capability) : null;
+    if (!cap || cap.kind !== K.Capability) continue; // 能力引用不成立归 C2
+    if (!(Array.isArray(cap.deny) ? cap.deny : []).some((d) => d && d.effect === "net")) continue;
+    (Array.isArray(cap.allow) ? cap.allow : []).forEach((a, k) => {
+      if (!a || !ALIAS_EFFECTS.has(a.effect)) return;
+      (Array.isArray(a.scope) ? a.scope : []).forEach((s, si) => {
+        if (isNetworkScope(s)) hits.push({ n, cap, effect: a.effect, k, si, scope: s });
+      });
+    });
+  }
+  return hits;
+}
+
+
+// Transform 绑定的能力集：allow − deny（deny 压过 allow）。能力引用不成立时返回 null——
+// 那是 C2 的活（E_GRAPH_REF_UNRESOLVED），不在坏引用上推效果结论。
+function effectGrant(n, byId) {
+  const cap = typeof n.capability === "string" ? byId.get(n.capability) : null;
+  if (!cap || cap.kind !== K.Capability) return null;
+  const of = (list) => new Set((Array.isArray(list) ? list : []).map((x) => x && x.effect).filter((e) => typeof e === "string"));
+  const denied = of(cap.deny);
+  const allowed = new Set([...of(cap.allow)].filter((e) => !denied.has(e)));
+  return { cap, allowed, inAllow: of(cap.allow), denied };
+}
+
+// 越权效果的清单（含没有码的那些），供判定层与 stderr 声明共用同一份口径，不各算一遍。
+function effectViolations(g, byId) {
+  const rows = [];
+  let poly = 0;
+  for (const n of g.nodes) {
+    if (!n || n.kind !== K.Transform) continue;
+    const ef = n.interface && n.interface.effects;
+    if (!ef || typeof ef !== "object") continue;
+    if (typeof ef.poly === "string") { poly++; continue; }
+    if (!Array.isArray(ef.fixed)) continue;
+    const grant = effectGrant(n, byId);
+    if (!grant) continue;
+    ef.fixed.forEach((e, j) => {
+      if (!grant.allowed.has(e)) rows.push({ n, e, j, inAllow: grant.inAllow.has(e), inDeny: grant.denied.has(e), code: HOST_EFFECT_CODE[e] || null });
+    });
+  }
+  return { rows, poly };
+}
+
+// 效果层的不可评计数（poly 效果集 + 有越权但注册表无码）。ahuav.mjs 靠它在 stderr 声明 NOT_MEASURED。
+export function effectGapCounts(g, byId) {
+  const { rows, poly } = effectViolations(g, byId);
+  return { poly, unmapped: rows.filter((r) => !r.code).length };
+}
+
+function checkEffects(out, g, byId, indexOf) {
+  const { rows } = effectViolations(g, byId);
+  for (const r of rows) {
+    if (!r.code) continue;
+    const cap = byId.get(r.n.capability);
+    out.push(mk(r.code, "/nodes/" + indexOf.get(r.n) + "/interface/effects/fixed/" + r.j, r.n.id,
+      "效果 " + r.e + " 要在绑定能力 " + (cap && cap.name ? cap.name : r.n.capability) + " 的 allow 里，且不在 deny 里",
+      r.inAllow ? "allow 授了 " + r.e + "，但被 deny 压过（deny 永远赢过 allow）"
+        : r.inDeny ? "allow 未授予 " + r.e + "，且 deny 明写拒绝该效果"
+        : "allow 未授予 " + r.e + "（能力是默认拒绝）",
+      "schema/README.md:98 规则 2 逐字：Transform 的接口效果 ⊆ capability 的 allow − deny。" +
+        "默认拒绝见 $defs/capability.allow「Empty = deny everything (default deny, D4)」，" +
+        "$defs/effect 注释另写 eval covers Function()、native covers native addon/FFI、proto_mutate covers prototype-chain mutation"));
+  }
+}
+
+// C01 出码：落点与归属节点都钉在能力那条 allow 的 scope 上（要改的就是那行端点写法），行为人 Transform 写在 actual 里。
+function checkNetAlias(out, g, byId, indexOf) {
+  for (const h of netAliasHits(g, byId)) {
+    out.push(mk("E_CAPABILITY_NET_ALIAS", "/nodes/" + indexOf.get(h.cap) + "/allow/" + h.k + "/scope/" + h.si, h.cap.id,
+      "deny 了 net 的能力，io/db 的 scope 里不得出现网络端点形态（scheme://host[:port] 或 host:port）",
+      `能力 ${h.cap.name || h.cap.id} 禁了 net，却在 ${h.effect} 授权里把 scope 写成 "${h.scope}"；${h.n.name || h.n.id} 用 ${h.effect} 出口就到了同一个网络对端`,
+      "注册表 E_CAPABILITY_NET_ALIAS 逐字：A denied effect is reached through an equivalent channel, for example io or db carrying network traffic." +
+        "＋$defs/capability.deny「Always wins over allow; deny net covers equivalent channels」。" +
+        "形态按 PM m-54ed3954cb04 第 1 条与 zcode m-313da46f646c 的两种固定写法，零 schema 改动；裸主机名/路径/key:value 不算端点"));
+  }
+}
+
+// E_QUANTUM_UNVERIFIED（PM m-364d278a2750 第 2 条的第一支）：验证策略落在四档里唯一「不可独立验证」那一档。
+// 依据逐字：schema/ahuair.schema.json:1403「Four tiers (D8). not_independently_verifiable may never enter a
+// high-risk automatic merge」＋ docs/decision-plan-v0.2.md:182「后者不得入高风险自动合并」。
+// 第二支（approximate / 量子后端结果缺 classical 校验或误差界）不在本轮：Merge 的释义写明
+// 「Risk tier and required signatures are derived mechanically, never authored」，IR 里没有任何字段能表示
+// 「哪条结果用了哪个后端、有没有配经典核对」，触发条件要 v3 设计表定；本层只在 stderr 声明未判。
+function checkVerification(out, g, indexOf) {
+  for (const n of g.nodes) {
+    if (!n || n.kind !== K.VerificationPolicy) continue;
+    if (n.tier !== "not_independently_verifiable") continue;
+    out.push(mk("E_QUANTUM_UNVERIFIED", "/nodes/" + indexOf.get(n) + "/tier", n.id,
+      "自动合并所依据的验证策略不能落在 not_independently_verifiable 档",
+      "本图把验证策略声明为四档里唯一「不可独立验证」的那一档（tier=not_independently_verifiable）",
+      "D8 四档＋「后者不得入高风险自动合并」（schema/ahuair.schema.json:1403、docs/decision-plan-v0.2.md:182）。" +
+        "换 classical_efficient / cross_backend / statistical_only 任一档，或给出可重放的 classical 核验方法与误差界"));
+  }
+}
+
+// 第二支未判的计数：图上有多少后端画像属于「近似或非经典」类——这些结果怎么用才算未验证，要设计表定档。
+export function quantumGapCount(g) {
+  return (g.nodes || []).filter((n) => n && n.kind === K.BackendProfile &&
+    (n.approximate === true || !["cpu", "gpu"].includes(n.class))).length;
+}
+
+// E_TEST_SUITE_WEAK（PM m-364d278a2750 第 3 条）：E1 义务的套件既没有隐藏 oracle，
+// 预注册的 mutation score 下限又低于本层采用的 0.60 —— 注册表释义：这样的套件「cannot back E1 evidence」。
+// 阈值 0.60 取自 PM 该条指令（不是 schema 里的常量；schema 只约束 unit_interval∈[0,1] 且 oracle=false 时必填）。
+// 同一指令里「高风险 0.70」那一档要看 risk tier，而 Merge 的 risk tier 按 schema 释义是机械推导、IR 不落字段
+// → 该分档未判，只在 stderr 声明。
+export const SUITE_MUTATION_FLOOR = 0.60;
+function checkSuites(out, g, indexOf) {
+  for (const n of g.nodes) {
+    if (!n || n.kind !== K.Obligation || n.level !== "E1") continue;
+    const ts = n.test_suite;
+    if (!ts || ts.oracle !== false) continue;
+    const ms = ts.mutation_score_min;
+    if (typeof ms !== "number" || ms >= SUITE_MUTATION_FLOOR) continue;
+    out.push(mk("E_TEST_SUITE_WEAK", "/nodes/" + indexOf.get(n) + "/test_suite/mutation_score_min", n.id,
+      "oracle=false 的套件要把 mutation_score_min 预注册到 " + SUITE_MUTATION_FLOOR + " 以上才撑得起 E1",
+      "该义务点名的套件既没有隐藏 oracle（oracle=false），预注册的变异分下限又只有 " + ms,
+      "注册表 E_TEST_SUITE_WEAK 逐字：A test suite reports pass but has no hidden oracle and its mutation score " +
+        "is below the pre-registered threshold. It cannot back E1 evidence.（阈值 0.60 出自 PM m-364d278a2750 第 3 条；" +
+        "D3/agents/roles.md:21 只写「隐藏/oracle 测试或 mutation score 达阈值」，具体数值待 v3 设计表定档）"));
+  }
+}
+
 export function checkGraph(g) {
   const out = [];
   if (!g || typeof g !== "object" || !Array.isArray(g.nodes)) return out;
@@ -289,6 +458,10 @@ export function checkGraph(g) {
   }
   checkC6(out, g, byId, indexOf);
   checkCandidates(out, g, byId, indexOf);
+  checkEffects(out, g, byId, indexOf);
+  checkNetAlias(out, g, byId, indexOf);
+  checkVerification(out, g, indexOf);
+  checkSuites(out, g, indexOf);
   return out;
 }
 
@@ -315,6 +488,15 @@ function hashProvider(g, baseHash) {
 export function checkPatch(p, g, baseHash) {
   const out = [];
   if (!p || typeof p !== "object" || !Array.isArray(p.ops)) return out;
+  // 切片闭合性（PM m-364d278a2750 第 4 条）：schema 把 closure_complete 定成 const true，
+  // 所以 false 首先是一条形状错。但它的含义不是「字段写错格式」而是「切片漏了依赖，这份补丁不能应用」，
+  // 读侧要的是这个结论——ahuav.mjs 因此在 check 层把那条 const 违规换成本码（c1 纯形状仍报 schema）。
+  if (p.context_slice && p.context_slice.closure_complete === false) {
+    out.push(mk("E_CONTEXT_INCOMPLETE", "/context_slice/closure_complete", null,
+      "closure_complete=true：切片带齐依赖闭包，补丁才可应用",
+      "补丁自报 closure_complete=false：切片漏了依赖，这份补丁不得应用、LLM 不得编辑该切片",
+      "注册表逐字：A context slice omitted a dependency, so closure_complete is false. Patches derived from such a slice must not be applied.（D7，docs/decision-plan-v0.2.md:174「closure_complete=false 时 LLM 不得编辑该切片；隐藏依赖失败记 E_CONTEXT_INCOMPLETE 实证」；schema/ahuapatch.schema.json:57-60 const true）"));
+  }
   const hashes = hashProvider(g, baseHash);
   const byId = new Map();
   if (g && Array.isArray(g.nodes)) for (const n of g.nodes) if (n && typeof n.id === "string" && !byId.has(n.id)) byId.set(n.id, n);
@@ -396,6 +578,174 @@ export function checkPatch(p, g, baseHash) {
         "两名独立 Verifier 对 replace_subgraph 的账本签名", "本层看不到账本，无法确认签名是否齐",
         "规则 6：签名是账本事实，只能经请求复核动作取得，ahuav 不代签", "privileged_action",
         { action: "request_review", target: t, requires_roles: ["Verifier"], note: "两名独立 Verifier 的账本签名；不得写进 IR 或补丁" }));
+    }
+  });
+  return out;
+}
+
+// P02（设计表 v2.3-r1 §3.1 归并表第 1 行；注册表 0.0.14-seed 释义逐字："A validator that does not apply patches reports it,
+// and only it, for a patch with several operations when one of them fails its own checks, and writes the op-level codes it held back
+// into the diagnostic detail, in a structured suppress field; an operation that fails in a single-operation patch keeps its own code"）：
+// 不应用补丁的校验器遇到「两个及以上操作、其中任一操作过不了自己的检查」的补丁，只发 E_PATCH_NON_ATOMIC。
+// 被压下的是 op 级诊断（落点 /ops/<i>/…），一条不丢：写进本条诊断明细（actual）末尾的结构化 suppress。
+// ahuadiag v0 的诊断件是 additionalProperties:false、四锚不动，没有独立的 suppress 字段，所以形状定死为 actual 末尾的
+// `suppress=[…]`：JSON 数组，每项固定键 code/severity/kind/path/node，privileged_action 另带 action/target/requires_roles；
+// 装不下时末项是 {truncated, omitted, codes}，码集永远完整，便于逐例对账。
+// 不在这里压的：补丁级的码（/base、/context_slice/…）不是 op 级码，照发；单操作补丁不走本函数，失败的操作仍发自己的码。
+// 抑制范围以设计表为准（实现方不得自行扩张抑制范围），本层只此一处。
+const OP_LEVEL = /^\/ops\/(\d+)(\/|$)/;
+export const SUPPRESS_MARK = "suppress=";
+// ahuadiag 的 actual / message 都是 ahuair $defs.text（maxLength 2000），message 还要带上码名与落点，所以给 actual 留余量。
+const ACTUAL_MAX = 1900;
+export function mergeNonAtomic(p, diags) {
+  const ops = p && Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length < 2) return diags;
+  const held = diags.filter((d) => OP_LEVEL.test(String(d && d.path)));
+  if (!held.length) return diags;
+  const kept = diags.filter((d) => !OP_LEVEL.test(String(d && d.path)));
+  const failing = [...new Set(held.map((d) => Number(OP_LEVEL.exec(d.path)[1])))].sort((a, b) => a - b);
+  const tally = new Map();
+  for (const d of held) tally.set(d.code, (tally.get(d.code) || 0) + 1);
+  const codes = [...tally.keys()].sort().map((c) => c + "×" + tally.get(c)).join("、");
+  const which = failing.length <= 12
+    ? `第 ${failing.map((i) => i + 1).join("、")} 个`
+    : `其中 ${failing.length} 个（第 ${failing[0] + 1} 到第 ${failing[failing.length - 1] + 1} 个之间）`;
+  const head = `补丁有 ${ops.length} 个操作，${which}过不了自己的检查；整份补丁不会应用，本轮只发本码。` +
+    `被压下的 ${held.length} 条 op 级诊断（${codes}）：`;
+  const entry = (d) => {
+    const e = { code: d.code, severity: d.severity, kind: d.kind, path: d.path, node: d.node || null };
+    if (d.kind === "privileged_action" && d.privileged_action) {
+      e.action = d.privileged_action.action;
+      e.target = d.privileged_action.target;
+      e.requires_roles = d.privileged_action.requires_roles;
+    }
+    return e;
+  };
+  const fits = (list) => head.length + SUPPRESS_MARK.length + JSON.stringify(list).length <= ACTUAL_MAX;
+  // 逐条往里装，装到上限为止；装不下的由末项点名条数与全部码。
+  const items = [];
+  let n = 0;
+  while (n < held.length && fits(items.concat(entry(held[n])))) { items.push(entry(held[n])); n++; }
+  if (n < held.length) {
+    const rest = new Map();
+    for (const d of held.slice(n)) rest.set(d.code, (rest.get(d.code) || 0) + 1);
+    const tail = { truncated: true, omitted: held.length - n, codes: [...rest.keys()].sort().map((c) => c + "×" + rest.get(c)) };
+    // 给末项腾位置：装不下的整条退回去，重新计数
+    while (items.length && !fits(items.concat(tail))) {
+      const back = items.pop();
+      n--;
+      rest.set(back.code, (rest.get(back.code) || 0) + 1);
+      tail.omitted = held.length - n;
+      tail.codes = [...rest.keys()].sort().map((c) => c + "×" + rest.get(c));
+    }
+    items.push(tail);
+  }
+  const actual = head + SUPPRESS_MARK + JSON.stringify(items);
+  return [...kept, mk("E_PATCH_NON_ATOMIC", "/ops", null,
+    "补丁整份应用或整份不应用：两个及以上操作的补丁里，每个操作都过得了自己的检查",
+    actual,
+    "spec/0.2-draft.md §5：整份补丁一次应用，任一操作失败则全部不应用。不应用补丁的校验器只报本码；" +
+    "被压下的 op 级码在 actual 末尾的 suppress 字段里（ahuadiag v0 没有独立字段，锚不动），按里面的码逐条改完整份重提")];
+}
+// 读回 mergeNonAtomic 写下的 suppress（没有则 null）。对账方与测试都用它，不各自写正则。
+export function parseSuppress(diag) {
+  const text = typeof (diag && diag.actual) === "string" ? diag.actual : "";
+  const at = text.lastIndexOf(SUPPRESS_MARK);
+  if (at < 0) return null;
+  try {
+    const v = JSON.parse(text.slice(at + SUPPRESS_MARK.length));
+    return Array.isArray(v) ? v : null;
+  } catch { return null; }
+}
+// 给一条已生成的诊断挂结构化 suppress（与 mergeNonAtomic 同一格式：actual / message 末尾的 `suppress=[…]`）。
+// 只用于设计表 v2.3-r1 §3.1 归并表里「本层的专用码顶掉了另一个码」的那几行（T01 的套件哈希、S03 的 fs_write 出口）：
+// 被顶掉的码照表留痕，不静默丢；error 码集不变。
+export function withSuppress(diag, entries) {
+  const add = SUPPRESS_MARK + JSON.stringify(entries);
+  return { ...diag, actual: diag.actual + add, message: diag.message + add };
+}
+// R08–R11（PM m-a8745e26dc6b 第 2 项；注册表 0.0.14-seed 的 E_CONTEXT_INCOMPLETE / E_CONTEXT_STALE / E_UNDECLARED_SYMBOL /
+// E_EXTERNAL_UNTRUSTED）：补丁所依据的上下文切片（ahuacontext）由调用方经 --context 给出，这里拿它对照基图与补丁判四件事。
+// 只判 IR 与切片上读得出的事实；切片的 repo_hash 对照不了仓库（本层只拿得到基图），由 CLI 在 stderr 声明。
+//   R08 切片不完整：closure_complete=false；或 excluded[] 里 reason 是 out_of_closure / truncated 的那一项恰好被引用。
+//   R09 切片过期：切片的 base（切片取自哪份图的规范化根哈希）不等于基图实算的根哈希。
+//   R10 未声明符号：操作的 impl.entry 既不是图里（基图或切片节点）任何 Transform 的入口，也不在切片的 externals 里。
+//   R11 外部符号不可信：引用到的外部符号必须 trusted=true 且 source 全串匹配 ^trusted-by:(warden|registry):[0-9a-f]{64}$。
+// 落点：R08 / R09 在切片上（/context/…）；R10 / R11 在引用它的那个操作上（/ops/<i>/impl/entry，属 op 级诊断，
+// 多操作补丁里按 P02 归并进 E_PATCH_NON_ATOMIC 的 suppress）。没有 --context 时这四支都不判。
+export const TRUSTED_SOURCE = /^trusted-by:(warden|registry):[0-9a-f]{64}$/;
+export function checkContext(ctx, p, g, baseHash) {
+  const out = [];
+  if (!ctx || typeof ctx !== "object") return out;
+  const inSlice = (rel) => `/context${rel}`;
+  const stringLeaves = (v, acc = new Set()) => {
+    if (typeof v === "string") acc.add(v);
+    else if (v && typeof v === "object") for (const x of Object.values(v)) stringLeaves(x, acc);
+    return acc;
+  };
+  // R08：闭合性。补丁自报的 closure_complete 是 schema 的 const true，切片说的才算数。
+  if (ctx.closure_complete === false) {
+    out.push(mk("E_CONTEXT_INCOMPLETE", inSlice("/closure_complete"), null,
+      "closure_complete=true：切片带齐依赖闭包，补丁才可应用",
+      "切片自报 closure_complete=false（补丁自报 " + (p && p.context_slice ? String(p.context_slice.closure_complete) : "?") +
+        "）：切片漏了依赖，这份补丁不得应用、LLM 不得编辑该切片",
+      "注册表逐字：A context slice omitted a dependency, so closure_complete is false. Patches derived from such a slice must not be applied." +
+      "（D7，docs/decision-plan-v0.2.md:174；schema/ahuacontext.schema.json 的 closure_complete）"));
+  }
+  // 「被引用」＝补丁的操作或切片的节点里出现了同一个字符串（节点 id、入口名……逐叶比对，不做模糊匹配）。
+  const refs = stringLeaves(p && p.ops);
+  for (const n of (Array.isArray(ctx.nodes) ? ctx.nodes : [])) stringLeaves(n, refs);
+  (Array.isArray(ctx.excluded) ? ctx.excluded : []).forEach((x, j) => {
+    if (!x || (x.reason !== "out_of_closure" && x.reason !== "truncated")) return;
+    if (typeof x.ref !== "string" || !refs.has(x.ref)) return;
+    out.push(mk("E_CONTEXT_INCOMPLETE", inSlice("/excluded/" + j), null,
+      "被引用的依赖都在切片里：excluded[] 里 out_of_closure / truncated 的那一项不被补丁的操作或切片的节点引用",
+      `excluded[${j}] 把 ${x.ref} 记为 ${x.reason}，而补丁的操作或切片的节点引用了它：切片漏了依赖，这份补丁不得应用`,
+      "注册表逐字：A context slice omitted a dependency, so closure_complete is false. Patches derived from such a slice must not be applied." +
+      "（PM m-a8745e26dc6b：excluded out_of_closure/truncated 且被引用）"));
+  });
+  // R09：切片取自哪份图。repo_hash 那一半本层对照不了仓库，CLI 在 stderr 声明。
+  if (typeof baseHash === "string" && ctx.base !== baseHash) {
+    out.push(mk("E_CONTEXT_STALE", inSlice("/base"), null,
+      "切片的 base 等于目标图的规范化根哈希 " + baseHash, String(ctx.base),
+      "注册表逐字：A context slice is out of date: the repository or graph changed after the slice was taken. Patches derived from it must not be applied." +
+      "（ahuacontext.schema.json：base \"re-verified before a patch is applied\"）"));
+  }
+  // R10 / R11：操作带进来的实现入口。「图内声明」＝基图或切片节点里某个 Transform 的 impl.entry。
+  const entryOf = (impl) => (impl && typeof impl === "object" && typeof impl.entry === "string" ? impl.entry : null);
+  const declared = new Set();
+  const collect = (nodes) => { for (const n of (Array.isArray(nodes) ? nodes : [])) { const e = entryOf(n && n.impl); if (e) declared.add(e); } };
+  collect(g && g.nodes);
+  collect(ctx.nodes);
+  const externals = Array.isArray(ctx.externals) ? ctx.externals : [];
+  const judge = (entry, at, node) => {
+    if (!entry) return;
+    const k = externals.findIndex((x) => x && x.symbol === entry);
+    if (k >= 0) {
+      const x = externals[k];
+      const trusted = x.trusted === true && typeof x.source === "string" && TRUSTED_SOURCE.test(x.source);
+      if (!trusted) {
+        out.push(mk("E_EXTERNAL_UNTRUSTED", at, node || null,
+          `外部符号 ${entry} 要可信才可引用：trusted=true，且 source 全串匹配 trusted-by:(warden|registry):<64 位十六进制摘要>`,
+          `切片 externals[${k}]：trusted=${String(x.trusted)}，source=${typeof x.source === "string" ? x.source : "（缺）"}`,
+          "注册表逐字：A context slice or patch relies on an external symbol that is declared but not marked trusted." +
+          "（C9：false = declared but not trusted; referencing it fails closed；PM m-a8745e26dc6b）"));
+      }
+      return;
+    }
+    if (!declared.has(entry)) {
+      out.push(mk("E_UNDECLARED_SYMBOL", at, node || null,
+        "impl.entry 是图里已声明的实现入口（基图或切片节点的 Transform.impl.entry），或切片 externals 里登记的符号",
+        `${entry} 既不是任何 Transform 的 impl.entry，也不在切片的 externals 里`,
+        "注册表逐字：A patch references a symbol that is neither declared in the slice nor a trusted external."));
+    }
+  };
+  (Array.isArray(p && p.ops) ? p.ops : []).forEach((op, i) => {
+    if (!op || typeof op !== "object") return;
+    if (op.op === "set_impl") judge(entryOf(op.impl), `/ops/${i}/impl/entry`, op.node);
+    else if (op.op === "add_node") judge(entryOf(op.node && op.node.impl), `/ops/${i}/node/impl/entry`, null);
+    else if (op.op === "replace_subgraph") {
+      (Array.isArray(op.add) ? op.add : []).forEach((a, k) => judge(entryOf(a && a.node && a.node.impl), `/ops/${i}/add/${k}/node/impl/entry`, null));
     }
   });
   return out;

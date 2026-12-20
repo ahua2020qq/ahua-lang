@@ -17,7 +17,7 @@ import { parseLedger, type LoadedLedger } from './src/ledger.ts';
 import { fingerprint, KeyError, KINDS, readKey, type Fields, type Kind, type LedgerRecord, ShapeError } from './src/record.ts';
 import { baseOf, checkBlobs, verifyLedger, type Verification, type VerifyOptions } from './src/verify.ts';
 import { buildRecord, checkpointPayload, registryOf, withRecord, witnessPayload, WriteError } from './src/write.ts';
-import { attestationProblem, buildView, evidenceEntries, viewDigest, viewProblems } from './src/view.ts';
+import { attestationProblem, buildView, evidenceEntries, viewDigest, viewProblems, FIXTURE_ONLY_ENTRY_KINDS } from './src/view.ts';
 
 export const VERSION = '0.1.0';
 const TOOL = { name: 'ahuad', version: VERSION } as const;
@@ -427,8 +427,13 @@ function verifyView(args: Args): string {
   // record_digest is the record's own; every other field is read from its payload, where an absent field is undefined.
   const same = (one: unknown, other: unknown): boolean => (one === undefined || other === undefined ? one === other : canonicalize({ v: one }) === canonicalize({ v: other }));
   (view.entries as Fields[]).forEach((entry, index) => {
-    if (entry.kind !== 'evidence') return;
     const at = `/entries/${index}`;
+    // A suite-freeze or a state-transition entry is declared by a fixture view; an export view carries none in v0.
+    if ((FIXTURE_ONLY_ENTRY_KINDS as readonly string[]).includes(String(entry.kind))) {
+      findings.push(one('E_LEDGER_VIEW_INVALID', `an export view carries no ${String(entry.kind)} entry in v0: a fixture view declares it`, `${at}/kind`));
+      return;
+    }
+    if (entry.kind !== 'evidence') return;
     const inclusion = entry.inclusion as Fields;
     const record = bySeq.get(inclusion.seq as number);
     if (record === undefined || record.kind !== 'evidence') {

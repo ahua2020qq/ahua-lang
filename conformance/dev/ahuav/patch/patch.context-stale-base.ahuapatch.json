@@ -1,0 +1,37 @@
+{
+  "ahua_patch": "0.2",
+  "id": "01K8Z3Q9V2J5N7X4M6P8R0V020",
+  "base": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "proposer": {
+    "actor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "role": "Builder"
+  },
+  "context_slice": {
+    "slice_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "closure_complete": true
+  },
+  "ops": [
+    {
+      "effects": [
+        "impl"
+      ],
+      "requires_roles": [
+        "Builder"
+      ],
+      "op": "set_impl",
+      "node": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "expect": {
+        "semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
+        "interface_closure_hash": "cd52c9dd4efcf22d901383ec73bb88d53fdd08bceee22c0c6729c15ecd9001ee"
+      },
+      "impl": {
+        "blob": {
+          "blob_hash": "2d31518dc7ec75f3fd6378e0f5fddabd498e95dff323c2cec475dfec661ef679",
+          "size": 123
+        },
+        "lang": "typescript",
+        "entry": "getUser"
+      }
+    }
+  ]
+}

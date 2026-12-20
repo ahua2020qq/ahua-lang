@@ -184,7 +184,7 @@ try {
   chain.ahuavKeys = W("keys.ahuav.json", JSON.stringify({
     license: "Apache-2.0", note: "6c 冒烟：由 ahuad 公钥库 + 链上 key_event 现拼的 ahuav 侧注册表", algorithm: "ed25519", keys: ahuavKeys,
   }, null, 2) + "\n");
-  // 适配 2：账本载体。ahuad 是一条 JSONL，本层读的是「单个 JSON 文档」或一目录 *.ahualedger.json（ahuav.mjs:222-227）
+  // 适配 2：账本载体。ahuad 是一条 JSONL，本层读的是「单个 JSON 文档」或一目录 *.ahualedger.json（ahuav.mjs:246-251）
   chain.records = path.join(tmp, "records"); fs.mkdirSync(chain.records, { recursive: true });
   for (const r of recs) fs.writeFileSync(path.join(chain.records, "rec-" + String(r.seq).padStart(4, "0") + ".ahualedger.json"), JSON.stringify(r, null, 2) + "\n");
   check("ahuav 直接读 ahuad 的 JSONL 账本会被严格 JSON 层拒（载体形状差别的实测）", (() => {
@@ -192,10 +192,14 @@ try {
     return x.exit + "|" + /不合严格 JSON/.test(x.stderr);
   })(), "2|true");
 
-  const blobArgs = [];
-  for (const f of fs.readdirSync(chain.blobs)) blobArgs.push("--blob", f + "=" + path.join(chain.blobs, f));
+  const blobArgs = ["--blobs", chain.blobs];   // 具名 blob 库整目录点名（ahuad 的库形状：文件名＝摘要）
   const V = ["check", "--doc", "ahuair", BASE_GRAPH, "--view", chain.view, "--keys", chain.ahuavKeys, "--ledger", chain.records];
   const clean = ahuav([...V, ...blobArgs]);
+  // 同一份 blob 库换回逐条点名，视图层判定必须一字不差（--blobs 只是省 argv，不改口径）
+  const perFile = [];
+  for (const f of fs.readdirSync(chain.blobs)) perFile.push("--blob", f + "=" + path.join(chain.blobs, f));
+  check("--blobs 目录与 --blob 逐条在本层视图判定上给出同一份诊断件",
+    JSON.stringify(ahuav([...V, ...perFile]).json.diagnostics), JSON.stringify(clean.json.diagnostics));
   check("ahuav 生产模式收下 ahuad 导出的真视图（退出码 0 与否看图层，视图层必须无码）",
     codesOf(clean).filter((c) => /\/entries|\/attestation|\/view_digest/.test(c)).join(","), "");
   check("ahuav 给这份视图判出的图侧码就是 dev 基图对该义务的实测",
@@ -277,7 +281,7 @@ try {
 // —— C. 交换件契约：三份真实诊断件都过同一份 ahuadiag schema ——
 {
   // 负例取自 dev 夹具的图级缺陷件（conformance/dev/ahuav/tools/gen.mjs:72 的 graph.dup-node-id）。
-  // 这里必须用 check 而不是 c1：重复 id 不违 schema，是规则层的图形状判定（ahuav.mjs:190 的 c1 只做 schema 校验）。
+  // 这里必须用 check 而不是 c1：重复 id 不违 schema，是规则层的图形状判定（ahuav.mjs:242 的 c1 只做 schema 校验）。
   const neg = ahuav(["check", "--doc", "ahuair", DEV + "/graph/graph.dup-node-id.ahuair.json"]);
   check("ahuav 的负例诊断件过 ahuadiag:v0", validDiag(neg.json), true);
   check("ahuav 的负例确有 error 码（不是拿空件冒充「过了 schema」）",

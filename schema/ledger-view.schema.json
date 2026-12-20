@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:ahua:schema:ledger-view:v0",
   "title": "Ahua ledger view, schema v0",
-  "description": "A ledger view: what ahuad exports from the signed ledger for ahuav's merge gate, or what the conformance harness declares as a fixture view. One JSON document, never JSONL. docs/ledger-view-spec.md is normative; this file fixes the field shapes; docs/ledger-view-field-conventions.md fixes what travels where. A view is a projection, not the ledger: ahuav trusts an export view only after the attestation verifies and checkpoint_hash chains back to a verified checkpoint, and accepts a fixture view only in explicit fixture mode. A view never carries the path or hash of a manifest that covers it, nor an execution count: that binding lives in the harness run record, outside every file the MANIFEST covers ($defs/fixture_run_record), because a file cannot contain the hash of a manifest that hashes that file. Only evidence entries take part in gating; execution, candidate and case-note entries are display. Schema-valid does not mean bound or fresh: view_digest recomputation, signature and registry checks, inclusion, and comparison with the current target are validator checks.",
+  "description": "A ledger view: what ahuad exports from the signed ledger for ahuav's merge gate, or what the conformance harness declares as a fixture view. One JSON document, never JSONL. docs/ledger-view-spec.md is normative; this file fixes the field shapes; docs/ledger-view-field-conventions.md fixes what travels where. A view is a projection, not the ledger: ahuav trusts an export view only after the attestation verifies and checkpoint_hash chains back to a verified checkpoint, and accepts a fixture view only in explicit fixture mode. A view never carries the path or hash of a manifest that covers it, nor an execution count: that binding lives in the harness run record, outside every file the MANIFEST covers ($defs/fixture_run_record), because a file cannot contain the hash of a manifest that hashes that file. Evidence entries take part in gating, and so do suite-freeze and state-transition entries, which say who froze a test suite and how states moved; execution, candidate and case-note entries are display. Schema-valid does not mean bound or fresh: view_digest recomputation, signature and registry checks, inclusion, and comparison with the current target are validator checks.",
   "type": "object",
   "additionalProperties": false,
   "required": ["view_format_version", "view_kind", "checkpoint_hash", "entries", "view_digest"],
@@ -174,12 +174,256 @@
       },
       "description": "Display only. Carries the case id of a fixture."
     },
+    "state_change": {
+      "enum": [
+        "DRAFT",
+        "PROPOSED",
+        "TESTED",
+        "REVIEWED",
+        "VERIFIED",
+        "MERGED",
+        "DEPLOYED",
+        "REJECTED",
+        "ROLLED_BACK"
+      ],
+      "description": "The nine change states, as ahualedger $defs/state_change lists them: a copy that must stay equal to it. The legal edges are the transition table in spec/0.2-draft.md section 8."
+    },
+    "state_obligation": {
+      "enum": [
+        "open",
+        "satisfied",
+        "waived"
+      ],
+      "description": "The obligation states, as ahualedger $defs/state_obligation lists them: a copy that must stay equal to it."
+    },
+    "state_counterexample": {
+      "enum": [
+        "open",
+        "refuted_by",
+        "waived_by"
+      ],
+      "description": "The counterexample states, as ahualedger $defs/state_counterexample lists them: a copy that must stay equal to it."
+    },
+    "state_evidence": {
+      "enum": [
+        "valid",
+        "revoked",
+        "superseded"
+      ],
+      "description": "The evidence states, as ahualedger $defs/state_evidence lists them: a copy that must stay equal to it."
+    },
+    "suite_freeze_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Projection of the record that froze the test suite of an obligation: which suite, for which obligation, signed by whom. The author of a suite is whoever signed its freeze. A suite may not be authored by the Builder it checks, and a revised suite needs a freeze signed by someone who did not author the one before it (validator rules). A fixture view declares these entries. An export view does not carry them in v0, which carries evidence rows only; whether a later export carries them is an open decision of the ledger view spec.",
+      "required": [
+        "kind",
+        "id",
+        "obligation_id",
+        "test_suite_hash",
+        "signatures",
+        "inclusion"
+      ],
+      "properties": {
+        "kind": {
+          "const": "suite-freeze"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "obligation_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "test_suite_hash": {
+          "$ref": "#/$defs/sha256_nonzero",
+          "description": "The suite this freeze is about: the blob hash of the suite as frozen."
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/signer"
+          }
+        },
+        "inclusion": {
+          "$ref": "#/$defs/inclusion"
+        }
+      }
+    },
+    "state_transition_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Projection of one transition record of the ledger, with what the gate reads: who moved which subject from what state to what state, on what evidence, signed by whom. A view entry kind, not a ledger record kind: the ledger record is called transition, this projection of it state-transition. The state names are the ledger state sets, copied into this schema as state_change, state_obligation, state_counterexample and state_evidence and bound to subject_kind by the allOf below. Transitions are folded in inclusion.seq order. A fixture view declares these entries. An export view does not carry them in v0, which carries evidence rows only; whether a later export carries them is an open decision of the ledger view spec.",
+      "required": [
+        "kind",
+        "id",
+        "subject_kind",
+        "subject_id",
+        "from_state",
+        "to_state",
+        "signatures",
+        "inclusion"
+      ],
+      "properties": {
+        "kind": {
+          "const": "state-transition"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "subject_kind": {
+          "enum": [
+            "change",
+            "obligation",
+            "counterexample",
+            "evidence"
+          ]
+        },
+        "subject_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "from_state": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A state of the set that subject_kind names in the allOf below."
+        },
+        "to_state": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A state of the set that subject_kind names in the allOf below, read case-sensitively: open, Open and OPEN are not one state. Whether a counterexample is closed rests on this literal."
+        },
+        "reason": {
+          "$ref": "urn:ahua:schema:ahuair:v0#/$defs/text",
+          "description": "The actor's words for the move, as the ledger transition record carries them. It explains the entry; it decides nothing."
+        },
+        "evidence_refs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The evidence entry this transition rests on, by its id in this view: the evidence that satisfies an obligation or refutes a counterexample. One id, as the ledger transition cites one record. A reference into this view, not a ledger record id; the reader checks that an evidence entry of this view has it."
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/signer"
+          }
+        },
+        "inclusion": {
+          "$ref": "#/$defs/inclusion"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "subject_kind": {
+                "const": "change"
+              }
+            },
+            "required": [
+              "subject_kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "from_state": {
+                "$ref": "#/$defs/state_change"
+              },
+              "to_state": {
+                "$ref": "#/$defs/state_change"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "subject_kind": {
+                "const": "obligation"
+              }
+            },
+            "required": [
+              "subject_kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "from_state": {
+                "$ref": "#/$defs/state_obligation"
+              },
+              "to_state": {
+                "$ref": "#/$defs/state_obligation"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "subject_kind": {
+                "const": "counterexample"
+              }
+            },
+            "required": [
+              "subject_kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "from_state": {
+                "$ref": "#/$defs/state_counterexample"
+              },
+              "to_state": {
+                "$ref": "#/$defs/state_counterexample"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "subject_kind": {
+                "const": "evidence"
+              }
+            },
+            "required": [
+              "subject_kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "from_state": {
+                "$ref": "#/$defs/state_evidence"
+              },
+              "to_state": {
+                "$ref": "#/$defs/state_evidence"
+              }
+            }
+          }
+        }
+      ]
+    },
     "entry": {
       "oneOf": [
         { "$ref": "#/$defs/evidence_entry" },
         { "$ref": "#/$defs/execution_entry" },
         { "$ref": "#/$defs/candidate_entry" },
-        { "$ref": "#/$defs/case_note_entry" }
+        { "$ref": "#/$defs/case_note_entry" },
+        { "$ref": "#/$defs/suite_freeze_entry" },
+        { "$ref": "#/$defs/state_transition_entry" }
       ]
     },
     "fixture_run_record": {

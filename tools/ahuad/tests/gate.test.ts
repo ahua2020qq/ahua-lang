@@ -14,7 +14,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { canonicalize } from '../../ahuac/src/jcs.ts';
-import { ShapeError, type Fields, type LedgerRecord } from '../src/record.ts';
+import { STATES, ZERO, ShapeError, type Fields, type LedgerRecord } from '../src/record.ts';
 import { parseKeyStore } from '../src/keys.ts';
 import { buildView, evidenceEntries, viewDigest, viewProblems } from '../src/view.ts';
 import { BLOBS, COUNTEREXAMPLE, H, ID, OBLIGATION, OTHER_OBLIGATION, PATCH, T0, World, finding, gated, type Name } from './world.ts';
@@ -381,6 +381,87 @@ test('the export view says of every evidence record what the ledger says at the 
   }
 });
 
+test('the state names of a view transition are the ledger state sets, in the ledger order', () => {
+  // schema/ledger-view.schema.json copies the four sets of schema/ahualedger.schema.json; the copy is read here, so it cannot drift apart unseen.
+  const sets = { change: 'state_change', obligation: 'state_obligation', counterexample: 'state_counterexample', evidence: 'state_evidence' } as const;
+  type WithSets = { $defs: Record<string, { enum?: unknown[] }> };
+  const view = JSON.parse(readFileSync(join(ROOT, 'schema', 'ledger-view.schema.json'), 'utf8')) as WithSets;
+  const ledger = JSON.parse(readFileSync(join(ROOT, 'schema', 'ahualedger.schema.json'), 'utf8')) as WithSets;
+  assert.deepEqual(Object.keys(STATES), Object.keys(sets));
+  for (const [kind, name] of Object.entries(sets)) {
+    const mine = [...STATES[kind as keyof typeof STATES]];
+    assert.deepEqual(view.$defs[name]?.enum, mine, `ledger-view $defs/${name}`);
+    assert.deepEqual(ledger.$defs[name]?.enum, mine, `ahualedger $defs/${name}`);
+  }
+});
+
+test('a fixture view declares suite-freeze and state-transition entries, and the shape written here is the schema\'s', { skip: typeof ajv() === 'string' ? (ajv() as string) : false }, () => {
+  const checkpoint = H('the checkpoint a fixture view is declared at');
+  const evidence = evidenceEntries(withEvidence().records, checkpoint, () => 'valid')[0] as Fields;
+  const signer = (role: string): Fields => ({ key_fingerprint: H(`key of the ${role}`), signer_kind: 'seat', signer_id: `seat-${role.toLowerCase()}`, role });
+  const suite: Fields = { kind: 'suite-freeze', id: 'suite-1', obligation_id: OBLIGATION, test_suite_hash: H('the suite as frozen'), signatures: [signer('Tester')], inclusion: { checkpoint_hash: checkpoint, seq: 9 } };
+  const move: Fields = { kind: 'state-transition', id: 'move-1', subject_kind: 'counterexample', subject_id: COUNTEREXAMPLE, from_state: 'open', to_state: 'refuted_by', reason: 'refuted by the replay', evidence_refs: String(evidence.id), signatures: [signer('Verifier')], inclusion: { checkpoint_hash: checkpoint, seq: 10 } };
+  const withEntries = (...entries: Fields[]): Fields => {
+    const view: Fields = { view_format_version: '0.1', view_kind: 'fixture', checkpoint_hash: checkpoint, entries };
+    view.view_digest = viewDigest(view);
+    return view;
+  };
+  const schema = ajv() as { view: (document: unknown) => boolean; errors: () => string };
+  const agree = (document: unknown, label: string, valid?: boolean): void => {
+    const mine = viewProblems(document).length === 0;
+    const theirs = schema.view(document);
+    assert.equal(mine, theirs, `${label}: hand-written ${mine}, schema ${theirs}${theirs ? '' : ` (${schema.errors()})`}`);
+    if (valid !== undefined) assert.equal(mine, valid, `${label}: expected ${valid}`);
+  };
+  const without = (entry: Fields, ...keys: string[]): Fields => Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key)));
+  const edited = (at: number, entry: Fields): Fields => withEntries(...[evidence, suite, move].map((one, index) => (index === at ? entry : one)));
+  const cases: [string, Fields, boolean][] = [
+    ['the fixture view', withEntries(evidence, suite, move), true],
+    ['a state-transition without reason and evidence_refs', edited(2, without(move, 'reason', 'evidence_refs')), true],
+    ['a state-transition of a change', edited(2, { ...move, subject_kind: 'change', subject_id: PATCH, from_state: 'DRAFT', to_state: 'PROPOSED' }), true],
+    ['a state-transition of an obligation to waived', edited(2, { ...move, subject_kind: 'obligation', subject_id: OBLIGATION, from_state: 'open', to_state: 'waived' }), true],
+    ['a state-transition of a counterexample to waived_by', edited(2, { ...move, to_state: 'waived_by' }), true],
+    ['a state-transition of evidence', edited(2, { ...move, subject_kind: 'evidence', subject_id: String(evidence.id), from_state: 'valid', to_state: 'superseded' }), true],
+    ['a counterexample whose to_state is Open', edited(2, { ...move, to_state: 'Open' }), false],
+    ['a counterexample whose to_state is OPEN', edited(2, { ...move, to_state: 'OPEN' }), false],
+    ['a counterexample whose to_state is a state of another set', edited(2, { ...move, to_state: 'satisfied' }), false],
+    ['a change whose to_state is not one of the nine', edited(2, { ...move, subject_kind: 'change', from_state: 'DRAFT', to_state: 'DRAFTED' }), false],
+    ['a change whose states are lower case', edited(2, { ...move, subject_kind: 'change', from_state: 'draft', to_state: 'proposed' }), false],
+    ['a state-transition under the old kind name', edited(2, { ...move, kind: 'transition' }), false],
+    ['a state-transition with the old field name cites', edited(2, without({ ...move, cites: move.evidence_refs }, 'evidence_refs')), false],
+    ['a state-transition of an unknown subject kind', edited(2, { ...move, subject_kind: 'patch' }), false],
+    ['a state-transition without to_state', edited(2, without(move, 'to_state')), false],
+    ['evidence_refs written as an array', edited(2, { ...move, evidence_refs: [move.evidence_refs] }), false],
+    ['an empty evidence_refs', edited(2, { ...move, evidence_refs: '' }), false],
+    ['a reason that is not text', edited(2, { ...move, reason: 5 }), false],
+    ['a state-transition signed by a seat without a role', edited(2, { ...move, signatures: [{ key_fingerprint: H('key'), signer_kind: 'seat', signer_id: 'seat-verifier' }] }), false],
+    ['a suite-freeze without signatures', edited(1, { ...suite, signatures: [] }), false],
+    ['a suite-freeze with an unknown field', edited(1, { ...suite, frozen_at: 1 }), false],
+    ['a suite-freeze with a zero hash', edited(1, { ...suite, test_suite_hash: ZERO }), false],
+  ];
+  for (const [label, document, valid] of cases) agree(document, label, valid);
+  // The shapes agree on random edits of the fixture view too, with the state names and the kind names among the values.
+  let seed = 20261220;
+  const random = (n: number): number => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  const values: unknown[] = [null, true, false, 0, 1, -1, 0.5, '', 'x', '0'.repeat(64), H('y'), 'open', 'Open', 'OPEN', 'refuted_by', 'waived', 'waived_by', 'satisfied', 'valid', 'revoked', 'superseded', 'DRAFT', 'draft', 'PROPOSED', 'evidence', 'execution', 'case-note', 'suite-freeze', 'suite_freeze', 'state-transition', 'transition', 'cites', 'reason', COUNTEREXAMPLE, 'a'.repeat(64), 'a'.repeat(65), 'a'.repeat(2000), 'a'.repeat(2001), [], {}, { a: 1 }];
+  for (let round = 0; round < 3000; round++) {
+    const copy = structuredClone(withEntries(evidence, suite, move)) as unknown as { [key: string]: unknown };
+    let target: { [key: string]: unknown } = copy;
+    for (let depth = random(3); depth > 0; depth--) {
+      const keys = Object.keys(target);
+      const next = target[keys[random(keys.length)] as string];
+      if (typeof next !== 'object' || next === null) break;
+      target = Array.isArray(next) ? (next[random(next.length)] as { [key: string]: unknown }) : (next as { [key: string]: unknown });
+    }
+    const keys = Object.keys(target);
+    const choice = random(4);
+    if (choice === 0) delete target[keys[random(keys.length)] as string];
+    else if (choice === 1) target[`extra${random(3)}`] = values[random(values.length)];
+    else target[keys[random(keys.length)] as string] = values[random(values.length)];
+    agree(copy, `edit ${round}`);
+  }
+});
+
 // ---- the command line ----
 
 interface Run {
@@ -516,6 +597,17 @@ test('cli: a ledger from nothing to a verified, witnessed checkpoint, its view e
     writeFileSync(fixtureFile, JSON.stringify(fixture));
     const refused = cli('verify-view', '--view', fixtureFile, '--ledger', ledger, ...common);
     assert.match(String(diagnosticsOf(refused)[0]?.message), /the view is of kind "fixture"\. A fixture view is accepted only by ahuav in explicit fixture mode/);
+    // A suite-freeze or a state-transition entry is declared by a fixture view. An export view that carries one is refused at the kind of the entry.
+    for (const declared of [
+      { kind: 'state-transition', id: 'move-1', subject_kind: 'counterexample', subject_id: COUNTEREXAMPLE, from_state: 'open', to_state: 'refuted_by' },
+      { kind: 'suite-freeze', id: 'suite-1', obligation_id: OBLIGATION, test_suite_hash: H('a suite as frozen') },
+    ]) {
+      const entry: Fields = { ...declared, signatures: [{ key_fingerprint: H('a verifier'), signer_kind: 'seat', signer_id: 'seat-verifier', role: 'Verifier' }], inclusion: { checkpoint_hash: nextHash, seq: 8 } };
+      const carrying = buildView(nextHash, [...(document.entries as Fields[]), entry], world.pair.tool.private, world.fp('tool'));
+      const carryingFile = join(dir, `carrying-${String(declared.kind)}.json`);
+      writeFileSync(carryingFile, canonicalize(carrying));
+      assert.deepEqual(diagnosticsOf(cli('verify-view', '--view', carryingFile, '--ledger', ledger, ...common)).map((found) => [found.code, found.path]), [['E_LEDGER_VIEW_INVALID', '/entries/2/kind']]);
+    }
     // Export needs the blob store, a ledger that verifies, and a ledger tool key for its attestation.
     assert.equal(cli('export', '--ledger', ledger, '--checkpoint', nextHash, '--key', key('tool'), '--trust', trust, '--keys', keys).status, 2);
     assert.equal(cli('export', '--ledger', ledger, '--checkpoint', nextHash, '--key', key('builder'), ...common).status, 1);

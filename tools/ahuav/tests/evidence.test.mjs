@@ -8,6 +8,7 @@
 // 退出码约定同其他测试件：0 全对，1 有不一致，2 环境错误。
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -179,6 +180,44 @@ check("examples 的 patch.base 与 ledger 的 filler artifact_blob_hash 同值�
 // blob 映射给错文件时必须报重哈希不符，而不是沉默
 const wrongBlob = one("ledger.valid-e1.ahualedger.json", { environment_components: "manifest.tools.sample.json" });
 check("blob 重哈希不符被抓", codes(wrongBlob.r.env, "E_LEDGER_").includes("E_LEDGER_BLOB_UNRESOLVED"), true);
+
+// —— --blobs <目录>（PM m-b1f2ac895820 的 blob 点名裁决：具名 blob 库按 <hash> 文件名解析，与 --blob 并存时逐条优先）——
+{
+  const store = fs.mkdtempSync(path.join(os.tmpdir(), "ahuav-blobs-"));
+  const jcsBytes = (rel) => Buffer.from(jcs(JSON.parse(fs.readFileSync(path.join(ROOT, DIR, rel), "utf8"))), "utf8");
+  const envDigest = e1.payload.environment_components, toolDigest = e1.payload.tool_versions;
+  fs.writeFileSync(path.join(store, envDigest), jcsBytes(MANIFEST_BLOBS.environment_components));
+  fs.writeFileSync(path.join(store, toolDigest), jcsBytes(MANIFEST_BLOBS.tool_versions));
+  const recFile = path.join(DIR, "ledger.valid-e1.ahualedger.json");
+  const led = ["check", "--doc", "ahualedger", "--keys", path.join(DIR, "keys.json")];
+  const withDir = cli([...led, "--blobs", store, recFile]);
+  const withEach = cli([...led, ...blobArgs(e1, {}), recFile]);
+  check("--blobs 目录与 --blob 逐条判出的码集与退出码一致（两种点名口径相同）",
+    codes(withDir.env, "E_LEDGER_").join("+") + "/" + withDir.exit,
+    codes(withEach.env, "E_LEDGER_").join("+") + "/" + withEach.exit);
+  // 不误抓：目录收下后，两个清单 blob 不再进 unresolved 的落点，只剩取不回的两个制品
+  const dirPaths = (withDir.env.diagnostics || []).filter((d) => d.code === "E_LEDGER_BLOB_UNRESOLVED").map((d) => d.path).sort().join(",");
+  check("--blobs 目录命中后 unresolved 只剩 raw_log 与 artifact 两个落点", dirPaths,
+    "/payload/artifact_blob_hash,/payload/raw_log_blob_hash");
+  fs.writeFileSync(path.join(store, "README.txt"), "blob 库里混放的非摘要文件");
+  const junk = cli([...led, "--blobs", store, recFile]);
+  check("目录里非摘要文件名被跳过并在 stderr 报数（不当成映射，也不当环境错）",
+    /blob 库里有 1 个文件名不是 64 位十六进制摘要/.test(junk.stderr), true);
+  // 优先级：目录里那份是对的，逐条点名指到错字节——必须按逐条那份判（不被目录静默救回）
+  const decoy = path.join(store, "decoy-tools.json");
+  fs.writeFileSync(decoy, "tampered tools manifest");
+  const pri = cli([...led, "--blobs", store, "--blob", `${toolDigest}=${decoy}`, recFile]);
+  check("同一摘要 --blob 逐条覆盖 --blobs 目录（错字节那份被采信即报 unresolved）",
+    (pri.env.diagnostics || []).filter((d) => d.code === "E_LEDGER_BLOB_UNRESOLVED").map((d) => d.path).sort().join(","),
+    "/payload/artifact_blob_hash,/payload/raw_log_blob_hash,/payload/tool_versions");
+  check("逐条优先时环境清单那一支仍由目录命中（不误抓成整库失效）",
+    (pri.env.diagnostics || []).some((d) => d.code === "E_LEDGER_BLOB_UNRESOLVED" && d.path === "/payload/environment_components"), false);
+  fs.rmSync(path.join(store, "README.txt"));
+  check("blob 库读不到是环境错（exit 2，不给通过也不给判定）",
+    cli([...led, "--blobs", path.join(store, "no-such-dir"), recFile]).exit, 2);
+  check("--blobs 少目录参数是 exit 2", cli([...led, "--blobs"]).exit, 2);
+  fs.rmSync(store, { recursive: true, force: true });
+}
 
 // —— 环境错误：缺 --keys、keys 读不到、--blob 写法错 ——
 check("check --doc ahualedger 缺 --keys 是 exit 2", cli(["check", "--doc", "ahualedger", path.join(DIR, "ledger.valid-e0.ahualedger.json")]).exit, 2);

@@ -13,6 +13,9 @@
 > v0.0.9 草案（2026-12-19 22:08）：`diagnostics.json` 升到 `0.0.9-seed`（84 个码），登记 ahuad 的 `E_LEDGER_MALFORMED`、`E_LEDGER_VIEW_INVALID`、`E_LEDGER_KEY_EVENT_INVALID`，并把 ahuad 其余十二个码的描述改准为 `tools/ahuad` 0.1.0 实际发出的情形。各 schema 的 JSON 未动。
 > v0.0.10 草案（2026-12-19 22:47）：`diagnostics.json` 升到 `0.0.10-seed`（91 个码），登记独立 runner 的七个 `E_RUNNER_*` 码，`owner` 多了一类 `runner`。各 schema 的 JSON 未动。
 > v0.0.11 草案（2026-12-20 00:52，PM m-58adb1549dc1）：`diagnostics.json` 升到 `0.0.11-seed`（仍是 91 个码）：`E_GRAPH_REF_UNRESOLVED` 的描述扩展到规则层；`note` 记下 `E_TEST_SUITE_HASH_MISMATCH` 由 ahuav 与 runner 共用。没有新增码，`owner` 都没有变。各 schema 的 JSON 未动。
+> v0.0.12 草案（2026-12-20 14:42，PM m-1cc5f7b15ca8、m-acfcb375c760）：`ledger-view.schema.json` 新增两种条目（`suite-freeze`、`state-transition`）与账本四个状态集的副本；`diagnostics.json` 升到 `0.0.12-seed`（仍是 91 个码）：三条释义扩写（`E_PATCH_NON_ATOMIC`、`E_SECRET_ARTIFACT_PATH`、`E_SECRET_EXCEPTION`）。四份已锚定 schema 的 JSON 未动。
+> v0.0.13 草案（2026-12-20 15:02，PM m-f06811f2c09d）：`diagnostics.json` 升到 `0.0.13-seed`（仍是 91 个码）：`E_EVIDENCE_MISSING` 的释义改为只在该义务没有任何证据条目时发。各 schema 的 JSON 未动。
+> v0.0.14 草案（2026-12-20 15:21，PM m-58592cf18cc4）：`diagnostics.json` 升到 `0.0.14-seed`（仍是 91 个码）：`E_EVIDENCE_MISSING` 的释义补上三类没有具体码的不计入原因（`result` 不是 `pass`、E2、等级与义务不符）。这是 v3 的最终冻结版。各 schema 的 JSON 未动。
 
 ## 文件与 `$id`
 
@@ -78,6 +81,22 @@
 - `E_GRAPH_REF_UNRESOLVED`（归 ahuac）的描述由"哈希走到一个不在图里的节点"扩展为"引用不可用：不在图内，或种类不是引用位置所允许的"，并写明哈希层与规则层都报它：ahuav 的规则层复用同一个码（已批）。码名、归属与 `source` 没有变。
 - `note` 多一句：`E_TEST_SUITE_HASH_MISMATCH` 归 ahuav，`tools/runner` 也发它，归口待改。`tools/runner` 按同一条裁定改为：库里的套件哈希不出冻结的 `test_suite_hash` 时发这个共用的码；实现与依赖的 blob 对不上，仍发 runner 自己的 `E_RUNNER_BLOB_MISMATCH`。
 
+**版本注记（v0.0.12 草案，2026-12-20 14:42，PM m-1cc5f7b15ca8、m-acfcb375c760）**：
+- `diagnostics.json` 升到 `0.0.12-seed`，仍是 91 个码，现行哈希 `5973ca61c09fb6b9a9c267b605973e2fc200860f9f68868942a781bb4984b116` · (32213, 32198, 32198, 556)。没有新增码，每条的 `owner` 都没有变，改了三条的 `description`，它们的 `source` 后面接上了出处。把这三条与版本号还原后重算，得到的正是 v0.0.11 的 `5fd32b3c…`，所以其余每个字节都没动。上面 v0.0.11 注记里的 `5fd32b3c…` 已作废。
+- `E_PATCH_NON_ATOMIC`（归 ahuav）：补丁要么整份应用，要么全不应用、全量回滚。不应用补丁的校验器遇到多操作的补丁里有一个操作过不了自己的检查时，只发这一个码，被压下的 op 级码写进诊断明细的结构化 suppress 字段；单操作补丁里失败的操作仍发自己的码。出处是 `spec/0.2-draft.md` §5 的原子性与 PM 裁决 m-03f4fc2178ab。
+- `E_SECRET_ARTIFACT_PATH` 与 `E_SECRET_EXCEPTION`（归 ahuav）：写明 IR 层的判据。前者是 sink 级代理：Transform 带 `secret<T>` 参数且有 `fs_write` 效果；它不说路径字符串里有密钥字面量，只有实现体里才看得到的形态记 NOT_MEASURED。后者是六个名的封闭白名单：`result`、`Result` 的第二类型参数，或包在 `error`、`Error`、`exception`、`Exception` 里的类型含 `secret<T>`；白名单外的命名（Either、Outcome、自定义）记 NOT_MEASURED，不出码，也不算通过。出处是 PM 裁决 m-694ff292bb77、m-330ae93072c0、m-bb7ebc500f35、m-91595039bf91。
+- `ledger-view.schema.json`：现行哈希 `4e7acccf0d583930dc9173e895e0d5a2b35d4dc644ae5a96d5b8a3a00633a8ee` · (22310, 22310, 22310, 453)。新增 `suite-freeze`、`state-transition` 两种条目和四个状态集副本，见下"账本导出视图 schema"。它不在 v2 的四个锚里：新哈希记在这里与 `spec/0.2-draft.md` §13，不进 `docs/schema-freeze.md`。
+- `secret<T>` 的登记（PM m-f74639fc57e5）：见上"不由 schema 表达"一节末尾，不扩 schema。
+- ahuair、ahuapatch、ahuadiag、ahuacontext 四份已锚定 schema 没有动。
+
+**版本注记（v0.0.13 草案，2026-12-20 15:02，PM m-f06811f2c09d）**：
+- `diagnostics.json` 升到 `0.0.13-seed`，仍是 91 个码，现行哈希 `e63b9c27f51ff9e8107bb4ddeeb0c86dacaa82f2fb0508e1cc8fe2970018b9d3` · (32342, 32327, 32327, 556)。没有新增码，`owner` 都没有变，只改了一条：`E_EVIDENCE_MISSING`（归 ahuav）的释义由"合并要求的义务在检查点处没有有效证据"改为"视图里没有任何证据条目点名它"。义务有证据条目但一条都不算的，只报各自的那个码（过期、绑到别的目标、已撤销、自报、套件不符），不再叠这一条。出处是 PM 裁决 m-f9d899b75cfb。把这一条与版本号还原后重算，得到的正是 v0.0.12 的 `5973ca61…`，所以其余每个字节都没动。上面 v0.0.12 注记里的 `5973ca61…` 已作废。各 schema 的 JSON 未动。
+
+**版本注记（v0.0.14 草案，2026-12-20 15:21，PM m-58592cf18cc4）**：
+- `diagnostics.json` 升到 `0.0.14-seed`，仍是 91 个码，现行哈希 `966eff6133df7c1bca1127c46688ee7b21659da985cd4646d73e312465a818a4` · (32730, 32711, 32711, 556)。没有新增码，`owner` 与 `source` 都没有变，只改了 `E_EVIDENCE_MISSING`（归 ahuav）一条释义。v3 从这一版起冻结。
+- v0.0.13 把这个码收窄成"视图里没有任何证据条目点名该义务"，漏了三类没有任何具体码的不计入原因：`result` 不是 `pass`、证据是 E2、等级与义务不符。按那一版，一个 Merge 要求的义务只有一条测试失败的证据时会零码通过。v0.0.14 补上：没有任何点名条目，或有点名条目但都不计入、且没有一条的不计入原因有自己的码，发这一条；不计入的原因有自己的码（已撤销、自证、过期、绑到别的目标、套件不符），只报那个码，不叠这一条。漏口是对着 `tools/ahuav/view.mjs` 的逐条证据判定逐个返回点核出来的（m-eaed4dc4d912），释义文本是 PM 逐字给的（m-58592cf18cc4）。
+- 把这一条与版本号还原后重算，得到的正是 v0.0.13 的 `e63b9c27…`，所以其余每个字节都没动。上面 v0.0.13 注记里的 `e63b9c27…` 已作废。各 schema 的 JSON 未动。
+
 ## 已由 schema 强制的不变量
 
 - 所有对象 `additionalProperties: false`（节点层为 `unevaluatedProperties: false`），未知字段一律拒绝。
@@ -106,6 +125,8 @@ schema 通过不等于门禁通过。以下属于跨字段、跨节点或语义�
 10. JSON 解析层：重复 key、非规范 Unicode、NaN/±Inf/超范围数值、深递归一律 fail-closed（JCS，RFC 8785；规范字节为 UTF-8）。日期须做日历合法性检查。
 11. **F1 补丁自报字段不可信**（cubex 必补，与规则 6 合并写死）：补丁里的 `effects`、`requires_roles`、`proposer.role` 都由作者填写。验证器必须按 `op` 独立推导权威效果类别：`set_impl→impl`、`set_note→note`、`set_interface→interface`、`add_dependency`/`remove_dependency→dependency`、`add_node`/`remove_node`/`replace_subgraph→structure`。要求：`effects` 必须包含推导类别且不得漏报；`requires_roles` 只能表达所需授权或会签，不能放宽提议者权限；`proposer.role` 必须落在注册表给出的该操作允许集合内。
 12. **F2 前置哈希契约**（cubex 必补）：`set_impl` 与 `set_interface` 的 `expect` 必须同时含 `semantic_hash` 与 `interface_closure_hash`；`set_note` 至少含 `semantic_hash`；依赖操作至少含 `interface_closure_hash`；`replace_subgraph` 必须含 `root_hash`。
+
+`secret<T>` 的登记（PM m-f74639fc57e5）：`spec/0.1-core.md` §6 把它列为类型构造子。IR 里写成 `type_expr` 的 `{ "ty": "ref", "name": "secret", "args": [T] }`；schema 不另设类型名（`type_name` 是自由模式串），所以它在 schema 层合法。taint 由 ahuav 判（`tools/ahuav/secret.mjs` 按 `name` 为 `secret` 起算）。S03、S04 的判据与白名单写在注册表里对应码的描述中。
 
 ## 账本记录 schema（`ahualedger.schema.json`，v0 草案，目标设计）
 
@@ -159,7 +180,10 @@ schema 通过不等于门禁通过。以下属于跨字段、跨节点或语义�
 - 一份视图是一个 JSON 对象，不是 JSONL。头部五个字段：`view_format_version`（恒为 `0.1`）、`view_kind`（`export` 或 `fixture`）、`checkpoint_hash`、`entries`、`view_digest`。`export` 必须带 `attestation`；`fixture` 可以省略它，也可以写成 `null`。
 - 视图里不写清单的路径与哈希，也不写 `execution_count`。这三样在 harness 的执行记录里，每行一份，形状见 `$defs/fixture_run_record` 与 `docs/ledger-view-field-conventions.md`。执行记录不放进任何被 MANIFEST 覆盖的文件，每次执行追加一行，不覆盖。
 - `view_digest = SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries}))`。`attestation.sig` 是对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 Ed25519 签名，写成 128 位小写十六进制。
-- `entries` 四种：`evidence` 参与门控；`execution`、`candidate`、`case-note` 只作展示。
+- `entries` 六种（v0.0.12 前是四种）：`evidence` 参与门控；`suite-freeze` 与 `state-transition` 也参与门控，由夹具视图声明，v0 的导出视图不带；`execution`、`candidate`、`case-note` 只作展示。
+- `suite-freeze`：哪个义务的哪份套件被谁冻结：`obligation_id`、`test_suite_hash`（非零）、`signatures`、`inclusion`。
+- `state-transition`：账本 `transition` 记录的投影。`subject_kind` 是 `change`、`obligation`、`counterexample`、`evidence` 之一；`from_state`、`to_state` 按 `subject_kind` 绑到那一组状态名，大小写敏感（`open`、`Open`、`OPEN` 不是同一个状态）；`evidence_refs` 可选，单值字符串，写同一视图里证据条目的 `id`；`reason` 可选；`signatures`、`inclusion` 同证据行。账本记录里的 `timestamp`、`nonce`、`actor_*`、`waiver` 不进视图。四个状态集 `$defs/state_change`、`state_obligation`、`state_counterexample`、`state_evidence` 是 `ahualedger.schema.json` 的副本，不跨 schema 引用；`tools/ahuad` 的测试断言两份逐字相等。
+- 视图的条目种类与账本的记录种类是两回事：账本的记录种类是 `evidence`、`transition`、`checkpoint`、`witness`、`key_event`；视图里叫 `state-transition`，就是为了不与账本的 `transition` 同名不同义。
 - 证据行的绑定字段全部必填：`obligation_id`、`subject_semantic_hash`、`contract_hash`、`interface_closure_hash`、`test_suite_hash`、`dataset_hash`、`environment_components`、`tool_versions`、`result`、`raw_log_blob_hash`、`artifact_blob_hash`、`timestamp`、`nonce`、`schema_version`、`level`、`producer_key_fingerprint`、`producer_role`、`producer_seat`、`state`、`inclusion`、`signatures`。缺一个就是未绑定。没有泛化的 `target`；`target_node_id` 可选，只作展示与索引。
 - 按等级的约束与账本记录相同：E0 的 `test_suite_hash` 与 `dataset_hash` 是 64 个 0；E1 的 `test_suite_hash` 必须非零，签发角色是 Tester 或 Verifier；E2 必须带来源字段与模型族取得方式。
 - `inclusion` 是对象（`checkpoint_hash` 加 `seq`），不是裸字符串。`claimed_independent` 是自报，可缺省。
@@ -171,12 +195,13 @@ schema 通过不等于门禁通过。以下属于跨字段、跨节点或语义�
 24. `fixture` 视图：只在显式的夹具模式下接受。清单路径、清单哈希与执行记录由调用参数从外部给出，核对办法是三步：清单文件实算的 sha256 等于执行记录里的 `manifest_sha256`；清单里确有这份视图文件的哈希；视图的 `view_kind` 是 `fixture`，且 `view_digest` 自洽。视图自己不带清单哈希，否则会自引用。
 25. 证据行：`inclusion.seq` 不晚于检查点的 `head_seq`；`state` 为 `revoked` 或 `superseded` 的不计入；`signatures` 里必须有 `producer_key_fingerprint`，身份以密钥注册表为准；`subject_semantic_hash`、`interface_closure_hash`、`contract_hash`、`test_suite_hash`、`dataset_hash`、`environment_components` 与当前目标逐一比较。独立性从密钥、席位与 runner 信任域推导，不看 `claimed_independent`。
 26. 展示行永远不能满足义务，也不表达"选中"。
+27. `suite-freeze` 与 `state-transition` 条目：`signatures` 按密钥注册表核对；`evidence_refs` 必须指到同一视图里的一条证据条目，由读夹具视图的一方核对。按 `inclusion.seq` 折叠出每个主体的最新状态；视图里没有任何 `state-transition` 条目时不可评（NOT_MEASURED），不当作闭合。`export` 视图里出现这两种条目，`ahuad verify-view` 以 `E_LEDGER_VIEW_INVALID` 拒绝。`waiver` 不投影：v3 的转移只用 `open` 与 `refuted_by`，`waived`、`waived_by` 的投影是后续扩展示项。
 
 ## 诊断码注册表（裁决 5）
 
 - 路径：`schema/diagnostics.json`；单一权威注册表。每条码四个字段：`code`、`owner`（发出它的工具：`ahuav`、`ahuac`、`ahuad` 或 `runner`）、`description`、`source`；命名 `^E_[A-Z][A-Z0-9_]*$`。
 - 维护者：PM / 规范 owner。新增或修改走评审；CI 以该注册表对账（每条码有定义，M1），验证器拒绝未登记的码。
-- 当前 `0.0.11-seed`，共 91 个码。ahuav 44 个：held-out 期望的 40 个（`docs/diagnostic-codes.txt`），加 `E_UNBOUND_IN_PREDICATE`、`E_FALSIFIABLE_UNBOUND`、`E_PATCH_BASE_MISMATCH`、`E_SELF_ASSERTED`、`E_SCHEMA_MALFORMED`。ahuac 25 个。ahuad 15 个：`tools/ahuad` 发出的账本、证据与视图码，各自在什么情形下发出见 `tools/ahuad/README.md`。runner 7 个：`tools/runner` 发出的输入、blob、上限与沙箱码，见 `tools/runner/README.md`。
+- 当前 `0.0.14-seed`，共 91 个码。ahuav 44 个：held-out 期望的 40 个（`docs/diagnostic-codes.txt`），加 `E_UNBOUND_IN_PREDICATE`、`E_FALSIFIABLE_UNBOUND`、`E_PATCH_BASE_MISMATCH`、`E_SELF_ASSERTED`、`E_SCHEMA_MALFORMED`。ahuac 25 个。ahuad 15 个：`tools/ahuad` 发出的账本、证据与视图码，各自在什么情形下发出见 `tools/ahuad/README.md`。runner 7 个：`tools/runner` 发出的输入、blob、上限与沙箱码，见 `tools/runner/README.md`。
 - `E_GRAPH_DUPLICATE_NODE_ID` 与 `E_GRAPH_MALFORMED` 归 ahuac（`spec/canonicalization.md` §3 第 7、8 条）：前者是图里两个节点同一个 `id`，后者是图没有可供排序或定位的字段。更细的形状规则仍归 schema 与 ahuav。
 - 十一个 `E_TEXT_*` 归 ahuac，是 `tools/ahuac/text/` 读、写 0.1 文本时的拒绝，含义见 `tools/ahuac/README.md`。文法只管识别；版本不是 0.1、policy 数量、重复条目、同种同名、边 `to` 端多候选、变换缺 `capability`，这些由参考解析器在解析层 fail-closed。文本读得进来只说明它是 0.1 文本；schema 与语义规则（引用种类、日历日期、谓词绑定）仍由 schema 与 ahuav 检查。
 - 归口（kimi、cubex 裁决）：`E_EVIDENCE_REPLAY` 归 ahuad，指同一份证据记录跨任务、义务或轮次复用。`E_SUBJECT_HASH_MISMATCH` 与 `E_EVIDENCE_STALE` 归 ahuav。三者可以并集检测，输出诊断码集合，不只报一个。
@@ -196,7 +221,7 @@ node examples/schema-v0/tools/gen-and-validate.mjs   # 需要 ajv 8
 
 账本记录的样例在 `examples/ledger-v0/`（39 个：19 个形状合法、20 个形状非法），带 `MANIFEST.json`、`keys.json` 与 `SHA256SUMS`，用 `node examples/ledger-v0/tools/validate.mjs` 校验。样例里的签名是真的 Ed25519 签名，摘要按 JCS 实算；私钥由固定种子在生成脚本里推导，`keys.json` 只放公钥。校验脚本除了查形状，还核对绑定：重算三个摘要，用 `keys.json` 逐条验签，重算记录点名的清单 blob。形状合法的 19 个里有 7 个是伪造的记录（挪行号、挪前驱、挪 id、换负载、改签名、沿用旧摘要），它们只能被绑定核对拒绝，这正是 P0 要堵的缺口。脚本要用 Node 24（它直接运行 `tools/ahuac` 的 JCS）。2026-12-19 18:55 实测：39/39 符合预期，退出码 0。
 
-账本导出视图的样例在 `examples/ledger-view-v0/`（21 个：4 个合法、17 个非法，其中 3 个是 harness 执行记录），用 `node examples/ledger-view-v0/tools/validate.mjs` 校验。2026-12-19 18:28 实测：21/21 符合预期，退出码 0。
+账本导出视图的样例在 `examples/ledger-view-v0/`（25 个：6 个合法、19 个非法，其中 3 个是 harness 执行记录；v0.0.12 为 `suite-freeze`、`state-transition` 各加 1 个合法、1 个非法），用 `node examples/ledger-view-v0/tools/validate.mjs` 校验。2026-12-20 14:42 实测：25/25 符合预期，退出码 0。
 
 ## 已裁决事项与非阻塞建议
 

@@ -1,0 +1,184 @@
+{
+  "ahua_context": "0.2",
+  "slice_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+  "repo_hash": "5555555555555555555555555555555555555555555555555555555555555555",
+  "policy_hash": "63727ed6573b7a34849214a6116d84d504be6a3cf1ba66492032769b97da3e5d",
+  "base": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
+  "generator": {
+    "name": "dev_gen",
+    "version": "0.0.1"
+  },
+  "closure_complete": true,
+  "focus": [
+    "01K8Z3Q9V2J5N7X4M6P8R0T206"
+  ],
+  "nodes": [
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T206",
+      "kind": "Transform",
+      "name": "get_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "contract": "01K8Z3Q9V2J5N7X4M6P8R0T205",
+      "capability": "01K8Z3Q9V2J5N7X4M6P8R0T202",
+      "impl": {
+        "blob": {
+          "blob_hash": "2d31518dc7ec75f3fd6378e0f5fddabd498e95dff323c2cec475dfec661ef679",
+          "size": 123
+        },
+        "lang": "typescript",
+        "entry": "getUser"
+      },
+      "depends": [],
+      "calibration": []
+    },
+    {
+      "id": "01K8Z3Q9V2J5N7X4M6P8R0T205",
+      "kind": "Contract",
+      "name": "get_user",
+      "interface": {
+        "params": [
+          {
+            "name": "ctx",
+            "type": {
+              "ty": "ref",
+              "name": "context"
+            }
+          },
+          {
+            "name": "user_id",
+            "type": {
+              "ty": "ref",
+              "name": "string"
+            }
+          }
+        ],
+        "result": {
+          "ty": "ref",
+          "name": "result",
+          "args": [
+            {
+              "ty": "ref",
+              "name": "user"
+            },
+            {
+              "ty": "ref",
+              "name": "error"
+            }
+          ]
+        },
+        "effects": {
+          "fixed": [
+            "io",
+            "db"
+          ]
+        }
+      },
+      "pre": [
+        {
+          "cmp": "ne",
+          "args": [
+            {
+              "ref": "ctx.principal"
+            },
+            {
+              "lit": "anonymous"
+            }
+          ]
+        }
+      ],
+      "post": [
+        {
+          "quant": "all",
+          "var": "r",
+          "in": "result",
+          "expr": {
+            "cmp": "eq",
+            "args": [
+              {
+                "ref": "r.id"
+              },
+              {
+                "ref": "user_id"
+              }
+            ]
+          }
+        }
+      ],
+      "stat": [
+        {
+          "metric": "01K8Z3Q9V2J5N7X4M6P8R0T203",
+          "dataset": "01K8Z3Q9V2J5N7X4M6P8R0T204",
+          "threshold": {
+            "lit": 500
+          },
+          "confidence_level": 0.95,
+          "sample_size": 1000,
+          "test_method": "task bootstrap quantile",
+          "multiple_comparison": "none_declared",
+          "applicability": "per request, production-like load",
+          "valid_until": "2027-06-30"
+        }
+      ],
+      "budget": [
+        {
+          "resource": "cpu_ms",
+          "limit": 50,
+          "enforced": "runtime",
+          "scope": "call"
+        }
+      ]
+    }
+  ],
+  "externals": [
+    {
+      "symbol": "external_helper",
+      "source": "trusted-by:warden:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "trusted": false
+    }
+  ],
+  "ledger_view": {
+    "checkpoint": "0000000000000000000000000000000000000000000000000000000000000000",
+    "obligation_states": [],
+    "counterexample_states": [],
+    "valid_evidence": []
+  },
+  "forbidden_effects": [],
+  "excluded": []
+}

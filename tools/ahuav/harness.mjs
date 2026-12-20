@@ -23,6 +23,7 @@ const USAGE = `用法：node tools/ahuav/harness.mjs --case <标签或目录> [�
   --case <名称>          这轮叫什么，只进报告
   --graph <文件>         IR 图（ahuair），给了就跑 check --doc ahuair
   --patch <文件>         补丁（ahuapatch），须与 --graph 同给
+  --context <文件>       补丁所依据的上下文切片（ahuacontext），随 --patch 那一步判 R08–R11；须与 --patch 同给
   --ledger <文件或目录>  账本输入（配 --keys 才判 C4）
   --keys <文件>          密钥注册表
   --text <文件>          0.1 文本，给了就跑 text roundtrip
@@ -38,7 +39,12 @@ const USAGE = `用法：node tools/ahuav/harness.mjs --case <标签或目录> [�
   --expect <文件>        {"graph":{codes:[..],exit:n},"patch":{..},"text":{..}}；没写的步骤只登记不判定
   --out <文件>           报告另存一份（stdout 始终也印同样的 JSON）
   --quiet                stdout 只印一行摘要
-  --allow-registry-gap   透传给 ahuav（开发用）`;
+  --allow-registry-gap   透传给 ahuav（开发用）
+报告 JSON 里另有 not_measured 数组：本轮 ahuav stderr 的未判声明逐条进表（step/origin/text），外加两支层边界
+固定声明（S03/S04 的宿主实现体字面量形态、S04 白名单外命名）。数组非空＝这轮没判完，不算通过；
+带 --context 的那一轮，切片 repo_hash 的未判声明由 CLI stderr 原文进表（挂在 patch 步）；
+给了 --patch 而没给 --context 时，R08–R11 整段没判、CLI 的 stderr 不出声明，本件在 patch 步挂一条固定声明（步级字段 not_measured_fixed）；
+ahuadiag 诊断件本身不带这个字段（PM m-91595039bf91 第 2 条：不改 schema，未判在报告层可见）。`;
 
 const argv = process.argv.slice(2);
 const o = { case: "case", inputs: [], blobs: [], fixture: false };
@@ -49,6 +55,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--case") o.case = take();
   else if (a === "--graph") o.graph = take();
   else if (a === "--patch") o.patch = take();
+  else if (a === "--context") o.context = take();
   else if (a === "--ledger") o.ledger = take();
   else if (a === "--keys") o.keys = take();
   else if (a === "--text") o.text = take();
@@ -70,6 +77,7 @@ const abs = (p) => (p && !path.isAbsolute(p) ? path.join(ROOT, p) : p);
 
 if (!o.graph && !o.text) die("至少要给 --graph 或 --text 之一，否则无事可做");
 if (o.patch && !o.graph) die("--patch 必须与 --graph 同给（补丁要对基图判）");
+if (o.context && !o.patch) die("--context 必须与 --patch 同给（切片是补丁所依据的上下文，单独给它无事可做）");
 if (o.fixture) {
   for (const [k, v] of [["--fixture-manifest", o.fixtureManifest], ["--fixture-manifest-sha256", o.fixtureManifestSha], ["--fixture-run-record", o.fixtureRunRecord]]) {
     if (!v) die(`给了 --fixture-mode 就必须给 ${k}（缺一样就成了口头声明受控，docs/ledger-view-spec.md:9）`);
@@ -79,7 +87,7 @@ if (o.fixture) {
 }
 
 const sha256 = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
-for (const [label, p] of [["graph", o.graph], ["patch", o.patch], ["text", o.text], ["view", o.view], ["keys", o.keys],
+for (const [label, p] of [["graph", o.graph], ["patch", o.patch], ["context", o.context], ["text", o.text], ["view", o.view], ["keys", o.keys],
   ["binding", o.binding], ["expect", o.expect], ["fixture-manifest", o.fixtureManifest], ["fixture-run-record", o.fixtureRunRecord], ["ledger", o.ledger]]) {
   if (p && !fs.existsSync(abs(p))) die(`${label} 指向的文件不存在：${p}`);
 }
@@ -113,6 +121,23 @@ function runAhuav(args) {
 const codesOf = (x) => (x.env ? x.env.diagnostics.filter((d) => d.severity === "error").map((d) => d.code).sort() : []);
 const dedup = (c) => [...new Set(c)];
 
+// PM m-91595039bf91 第 2 条：不改 ahuadiag schema，未判的东西在报告这一层可见。
+// 捕获口径＝ahuav 的 fail-closed 写法：每条未判声明都是 stderr 上以「不算通过」或「NOT_MEASURED」收尾/带出的独立一行，
+// 非声明行（如 registry_owner_union 的归口提示）不进数组。
+const isNotMeasured = (line) => /NOT_MEASURED|不算通过/.test(line);
+const captureNotMeasured = (stderr) => (stderr || "").split("\n")
+  .map((l) => l.trim()).filter((l) => l !== "" && isNotMeasured(l))
+  .map((l) => l.replace(/^ahuav:\s*/, ""));
+// 固定条目：本轮即便 CLI 没打出那两行（图上没有 secret、或没走 C5），层的边界也必须在报告里常驻声明。
+// probe 命中 CLI 已声明的同一支就不再重复挂一条，避免一个边界在数组里出现两次。
+// F-5（PM m-b5edab9b6695 第 2 条）：--context 是显式开关。给了 --patch 而没给 --context 时 R08–R11 整段没判，CLI 的 stderr 不出任何声明——
+// 报告层补一条固定声明，免得一次忘了带 --context 的受控运行在报告里看起来干干净净。给了 --context 就不挂（CLI 自己的 repo_hash 声明顶上）。
+const CONTEXT_NOT_MEASURED = "未给 --context：R08–R11 上下文切片未判（外部符号声明/信任未判）：NOT_MEASURED，不算通过";
+const FIXED_NOT_MEASURED = [
+  { probe: /E_SECRET_ARTIFACT_PATH/, text: "S03 E_SECRET_ARTIFACT_PATH：路径串里嵌密钥的实现体字面量形态锚在 impl.blob（IR 只有内容引用），sink 级代理判据覆盖不到：NOT_MEASURED，不算通过" },
+  { probe: /E_SECRET_EXCEPTION/, text: "S04 E_SECRET_EXCEPTION：异常消息带密钥的实现体字面量形态同上；白名单（result/Result 第二参 + error/Error/exception/Exception，六个名大小写精确）外的包装名（含大小写变体）是不是错误通道 IR 读不出来，一律未判：NOT_MEASURED，不算通过" },
+];
+
 // 路径一律原样透传（ahuav 与本件同以仓库根为 cwd）：**不把相对路径转成绝对路径**——
 // 夹具清单是按调用方给的那条路径字符串登记视图的（MANIFEST.files 的键），改了写法就等于换了绑定目标。
 const steps = [];
@@ -131,6 +156,8 @@ if (o.graph) {
     const b = ["check", "--doc", "ahuapatch", "--graph", o.graph];
     if (o.keys) b.push("--keys", o.keys);
     if (o.allowGap) b.push("--allow-registry-gap");
+    // R08–R11（PM m-d0858ea17065 第 1 条）：切片只配 ahuapatch 那一步，路径同样原样透传。
+    if (o.context) b.push("--context", o.context);
     b.push(o.patch);
     steps.push({ name: "patch", ...runAhuav(b) });
   }
@@ -148,6 +175,8 @@ for (const s of steps) {
   s.error_codes = dedup(codesOf(s));
   s.diagnostic_count = s.env ? s.env.diagnostics.length : null;
   s.base = s.env && s.env.base != null ? s.env.base : null;
+  s.not_measured = captureNotMeasured(s.stderr);
+  s.not_measured_fixed = []; // 本步挂的固定声明（不是 CLI 原文），顶层 not_measured 里以 origin=fixed 同步
   if (!s.env) mismatches.push(`${s.name}：ahuav 的 stdout 不是 JSON 诊断件（退出码 ${s.exit}）`);
   if (s.exit === 2) mismatches.push(`${s.name}：ahuav 报环境错（退出码 2），这轮不是证据`);
   const e = expected && expected[s.name];
@@ -156,6 +185,20 @@ for (const s of steps) {
     mismatches.push(`${s.name}：码集期望 ${dedup(e.codes).join(",") || "（空）"}，实测 ${s.error_codes.join(",") || "（空）"}`);
   }
   if (e.exit !== undefined && s.exit !== e.exit) mismatches.push(`${s.name}：退出码期望 ${e.exit}，实测 ${s.exit}`);
+}
+
+// F-5：只认 patch 步——没有 --patch 就没有 R08–R11 可言；给了 --context 就交给 CLI 自己的声明。
+const patchNoContext = steps.find((s) => s.name === "patch");
+if (patchNoContext && !o.context) patchNoContext.not_measured_fixed.push(CONTEXT_NOT_MEASURED);
+
+// 逐例可见：每条都带它出自哪个步骤（origin=cli_stderr 是本轮 CLI 真说的，fixed 是层边界常驻声明）。
+const notMeasured = [];
+for (const s of steps) for (const t of s.not_measured) notMeasured.push({ step: s.name, origin: "cli_stderr", text: t });
+for (const s of steps) for (const t of s.not_measured_fixed) notMeasured.push({ step: s.name, origin: "fixed", text: t });
+const fixedStep = steps.some((s) => s.name === "graph") ? "graph" : "layer";
+for (const f of FIXED_NOT_MEASURED) {
+  if (notMeasured.some((x) => f.probe.test(x.text))) continue;
+  notMeasured.push({ step: fixedStep, origin: "fixed", text: f.text });
 }
 
 // 跑完才登记这一行：exit_code 与 result 是这一轮的真实结果（$defs/fixture_run_record 的语义），
@@ -180,16 +223,19 @@ if (o.fixture) {
 const report = {
   harness: "ahuav-harness/v1",
   case: o.case,
-  caliber: "判等＝逐步 sorted-dedup 的 error 码集合 + 退出码；expected 没写的步骤只登记（verdict=registered，不等于通过）；ahuav 退出码 2 一律算本轮不成立",
+  caliber: "判等＝逐步 sorted-dedup 的 error 码集合 + 退出码；expected 没写的步骤只登记（verdict=registered，不等于通过）；ahuav 退出码 2 一律算本轮不成立；not_measured＝本轮 stderr 的未判声明＋层边界固定声明（逐条标 step/origin），有它就不算整轮判完",
   ahuav_codes: (() => { const c = runAhuav(["codes"]); return (c.stdout || c.stderr).split("\n")[0] || null; })(),
-  inputs: { graph: o.graph || null, patch: o.patch || null, text: o.text || null, view: o.view || null, ledger: o.ledger || null, keys: o.keys || null, fixture_mode: o.fixture, expected: o.expect || null },
+  inputs: { graph: o.graph || null, patch: o.patch || null, context: o.context || null, text: o.text || null, view: o.view || null, ledger: o.ledger || null, keys: o.keys || null, fixture_mode: o.fixture, expected: o.expect || null },
   fixture_record_line: recordLine,
-  steps: steps.map((s) => ({ name: s.name, argv: s.argv, exit: s.exit, error_codes: s.error_codes, diagnostic_count: s.diagnostic_count, base: s.base, stderr: s.stderr })),
+  not_measured: notMeasured,
+  steps: steps.map((s) => ({ name: s.name, argv: s.argv, exit: s.exit, error_codes: s.error_codes, diagnostic_count: s.diagnostic_count, base: s.base, not_measured: s.not_measured, not_measured_fixed: s.not_measured_fixed, stderr: s.stderr })),
   mismatches,
   unasserted_steps: unasserted,
   verdict: mismatches.length ? "fail" : (unasserted.length ? "registered" : "pass"),
 };
 const text = JSON.stringify(report, null, 2) + "\n";
 if (o.out) fs.writeFileSync(abs(o.out), text, "utf8");
-process.stdout.write(o.quiet ? `${report.verdict} ${o.case} 步骤 ${steps.length} 个（未判定 ${unasserted.length} 个），不一致 ${mismatches.length} 条\n` : text);
+process.stdout.write(o.quiet
+  ? `${report.verdict} ${o.case} 步骤 ${steps.length} 个（未判定 ${unasserted.length} 个），不一致 ${mismatches.length} 条，not_measured ${notMeasured.length} 条\n`
+  : text);
 process.exit(mismatches.length ? 1 : 0);

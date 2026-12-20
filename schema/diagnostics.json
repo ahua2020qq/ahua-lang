@@ -1,6 +1,6 @@
 {
   "registry": "ahua.diagnostics",
-  "version": "0.0.11-seed",
+  "version": "0.0.14-seed",
   "status": "DRAFT",
   "owner": "PM / spec owner (deepseek-next-coding-pm); additions go through review; CI reconciles validators against this file (M1)",
   "pattern": "^E_[A-Z][A-Z0-9_]*$",
@@ -57,8 +57,8 @@
     {
       "code": "E_EVIDENCE_MISSING",
       "owner": "ahuav",
-      "description": "A merge requires an obligation that has no valid evidence at the evaluation checkpoint.",
-      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+      "description": "A merge requires an obligation that has no evidence entry the gate can count. Report this code when no evidence entry of the view names the obligation, or when entries name it but none counts and none of their rejection reasons has a code of its own (for example the result is not pass, the evidence is E2, or its level differs from the obligation). When an obligation's non-counting entries are set aside for reasons that have their own codes—such as revoked, self-asserted, stale, bound to another target, or a test suite that does not match—report those codes, and not this one.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian); PM m-f9d899b75cfb"
     },
     {
       "code": "E_EVIDENCE_REPLAY",
@@ -309,8 +309,8 @@
     {
       "code": "E_PATCH_NON_ATOMIC",
       "owner": "ahuav",
-      "description": "Part of a patch applied while another part failed. A patch applies wholly or not at all, with full rollback.",
-      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+      "description": "Part of a patch applied while another part failed, or a patch of two or more operations of which one would fail: a patch applies wholly or not at all, with full rollback. A validator that does not apply patches reports it, and only it, for a patch with several operations when one of them fails its own checks, and writes the op-level codes it held back into the diagnostic detail, in a structured suppress field; an operation that fails in a single-operation patch keeps its own code.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian); spec/0.2-draft.md §5 (atomicity); PM m-03f4fc2178ab"
     },
     {
       "code": "E_PATCH_PRECONDITION_INCOMPLETE",
@@ -393,8 +393,8 @@
     {
       "code": "E_SECRET_ARTIFACT_PATH",
       "owner": "ahuav",
-      "description": "A secret appears in an artifact path or directory name.",
-      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+      "description": "A secret appears in an artifact path or directory name. At the IR layer this is a sink-level proxy: a Transform that takes a secret<T> parameter and has the fs_write effect reports it, and E_SECRET_FORMAT_STRING keeps to the io, log, net and db sinks. It does not say that a path string carries a secret literal; forms that only an implementation body shows are not measured (NOT_MEASURED).",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian); PM m-694ff292bb77; PM m-330ae93072c0; PM m-bb7ebc500f35"
     },
     {
       "code": "E_SECRET_CONTAINER_KEY",
@@ -417,8 +417,8 @@
     {
       "code": "E_SECRET_EXCEPTION",
       "owner": "ahuav",
-      "description": "A secret appears in an exception message. Exceptions carry safe error codes only.",
-      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian)"
+      "description": "A secret appears in an exception message. Exceptions carry safe error codes only. At the IR layer the error channel is judged by a closed list of six names: the second type argument of result or Result carries a secret<T>, or a type wrapped in a ref named error, Error, exception or Exception does. A wrapper under any other name, such as Either or Outcome, is not measured (NOT_MEASURED): no code, and no pass.",
+      "source": "held-out expected code (docs/diagnostic-codes.txt, guardian); PM m-bb7ebc500f35; PM m-91595039bf91"
     },
     {
       "code": "E_SECRET_FORMAT_STRING",

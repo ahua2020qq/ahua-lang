@@ -20,6 +20,7 @@ import crypto from "node:crypto";
 import cp from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Registry, validate } from "../schema.mjs";
+import { parseSuppress } from "../rules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
@@ -30,7 +31,8 @@ const BASE_GRAPH = "conformance/dev/ahuav/graph/graph.base.ahuair.json";
 
 // 视图层的码（与 view.mjs 的 VIEW_CODES 同集合；这里独立写死，防止实现与测试同源）
 const VIEW_CODES = ["E_LEDGER_VIEW_INVALID", "E_LEDGER_CHECKPOINT_INVALID", "E_EVIDENCE_REVOKED",
-  "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID"];
+  "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_TEST_SUITE_HASH_MISMATCH", "E_SELF_ASSERTED", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID",
+  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID"];
 
 const results = [];
 const check = (name, got, want) => results.push({ name, ok: got === want, got: String(got).slice(0, 190), want: String(want).slice(0, 190) });
@@ -191,6 +193,10 @@ const repairs = [
   ["contract-stale", (v) => { v.entries[0].contract_hash = cleanView().entries[0].contract_hash; }],
   ["interface-stale", (v) => { v.entries[0].interface_closure_hash = cleanView().entries[0].interface_closure_hash; }],
   ["suite-stale", (v) => { v.entries[0].test_suite_hash = cleanView().entries[0].test_suite_hash; }],
+  ["suite-plus-contract-stale", (v) => {
+    v.entries[0].test_suite_hash = cleanView().entries[0].test_suite_hash;
+    v.entries[0].contract_hash = cleanView().entries[0].contract_hash;
+  }],
   ["ancestor-checkpoint", (v) => { v.entries[0].inclusion.checkpoint_hash = v.checkpoint_hash; }],
   ["digest-tampered", (v) => { v.entries[0].result = "pass"; }, { expectDigest: true }],
   ["signer-mismatch", (v) => { v.entries[0].signatures = cleanView().entries[0].signatures; }],
@@ -253,6 +259,84 @@ for (const [name, mutate, opt = {}] of repairs) {
   check("展示行不声明选中（candidate 条目没有 selected 字段）", v.entries.some((e) => e.kind === "candidate" && ("selected" in e || "winner" in e)), false);
 }
 
+// —— 6b. M02（PM m-54ed3954cb04 第 2 条）：自证证据永不计入，判据是密钥与角色不是 claimed_independent ——
+{
+  const a = runs.get("self-asserted-key");
+  check("M02 第 ① 支落生产密钥那一行", sig(viewOf(a).filter((d) => d.code === "E_SELF_ASSERTED")), sig([{ code: "E_SELF_ASSERTED", path: "/entries/0/producer_key_fingerprint" }]));
+  check("M02 第 ① 支不再叠 E_EVIDENCE_MISSING（被拒的原因有自己的码，注册表 0.0.14）", viewOf(a).some((d) => d.code === "E_EVIDENCE_MISSING"), false);
+  const b = runs.get("self-asserted-e0-role");
+  check("M02 第 ② 支落 E0 行的 producer_role", sig(viewOf(b).filter((d) => d.code === "E_SELF_ASSERTED")), sig([{ code: "E_SELF_ASSERTED", path: "/entries/1/producer_role" }]));
+  const c = runs.get("self-asserted-not-producer");
+  check("反向钉：Builder 只是联名签名者 → 不发 E_SELF_ASSERTED", viewOf(c).filter((d) => d.code === "E_SELF_ASSERTED").length, 0);
+  check("反向钉：联名那例视图门控照过", sig(viewOf(c)) + "/" + c.exit, "/0");
+  // 该例条目里 claimed_independent 仍是 true（夹具视图都带它）——照样被抓，证明判据不在这个字段上。
+  const e0 = JSON.parse(fs.readFileSync(path.join(V, "case-self-asserted-key", "ledger-view.json"), "utf8")).entries[0];
+  check("M02 与 claimed_independent 无关：该字段为 true 仍判自证", e0.claimed_independent, true);
+  const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
+  check("view.mjs 里没有以 claimed_independent 为条件的判定分支", /if\s*\([^)]*claimed_independent|claimed_independent\s*(===|!==|==)/.test(src), false);
+}
+
+
+// —— 6c. E_EVIDENCE_MISSING 的 0.0.14 判据（A1-r3-r1 §A.1）：按义务四支，逐例钉 ——
+{
+  const missing = (x) => viewOf(x).filter((d) => d.code === "E_EVIDENCE_MISSING");
+  const want = [{ code: "E_EVIDENCE_MISSING", path: meta.merge_node_at + "/requires/obligations/0" }];
+  // 回归护栏：三支没有自己码的原因仍由 E_EVIDENCE_MISSING 兜底，不得零码通过。
+  for (const name of ["result-fail", "e2-entry", "level-mismatch"]) {
+    check(name + " 只发 E_EVIDENCE_MISSING", sig(viewOf(runs.get(name))), sig(want));
+    check(name + " 的诊断写明不计入的原因没有自己的码", /不计入的原因都没有自己的码/.test(missing(runs.get(name))[0].actual), true);
+  }
+  check("display-only 零条点名 → 缺证据", missing(runs.get("display-only")).length, 2);
+  // 行为改变：被拒的原因有自己的码时只发那些码。
+  for (const name of ["revoked", "superseded-second", "subject-mismatch", "contract-stale", "interface-stale", "suite-stale",
+    "self-asserted-key", "self-asserted-e0-role", "signer-mismatch", "ancestor-checkpoint"]) {
+    check(name + " 只发自己的码，不叠 E_EVIDENCE_MISSING", missing(runs.get(name)).length, 0);
+  }
+  for (const name of ["export-orphan-entry", "export-entry-drift", "export-seq-beyond-head"]) {
+    check(name + " 只发自己的码，不叠 E_EVIDENCE_MISSING", missing(runs.get(name)).length, 0);
+  }
+  check("套件与契约同时不符：两条专码、零 E_EVIDENCE_MISSING", sig(viewOf(runs.get("suite-plus-contract-stale"))),
+    sig([{ code: "E_EVIDENCE_STALE", path: "/entries/0/contract_hash" }, { code: "E_TEST_SUITE_HASH_MISMATCH", path: "/entries/0/test_suite_hash" }]));
+  check("T01：套件哈希单独不符时不发 E_EVIDENCE_STALE（§3.1 的 T01 行没有被抑制的码）",
+    viewOf(runs.get("suite-stale")).some((d) => d.code === "E_EVIDENCE_STALE"), false);
+  // 结构判定：五个无码分支各有标签，checkMergeObligations 只看标签，不读图层诊断。
+  const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
+  for (const b of ["view_code", "c2_covered", "missing_fallback", "ignored"]) check("分支标签 " + b + " 写在 view.mjs 里", src.includes('"' + b + '"'), true);
+  check("checkMergeObligations 按桶内标签判", /bucket\.some\(\(s\) => s\.branch === "view_code" \|\| s\.branch === "c2_covered"\)/.test(src), true);
+  check("十四处拒绝返回都带标签", (src.match(/return reject\("/g) || []).length, 14);
+}
+
+// —— 6d. suite-freeze（T02 / T04）与 C4 的夹具模式（M03，设计表 v2.3-r1 §3.2）——
+{
+  const suite = (x) => viewOf(x).filter((d) => /E_TEST_SUITE_(AUTHOR_MISMATCH|SIGNATURE_INVALID)/.test(d.code));
+  const clean = runs.get("suite-clean");
+  check("suite-clean 不出码、退出码 0", sig(viewOf(clean)) + "/" + clean.exit, "/0");
+  check("T02 Builder 签了套件冻结 → E_TEST_SUITE_AUTHOR_MISMATCH", sig(suite(runs.get("suite-builder"))),
+    sig([{ code: "E_TEST_SUITE_AUTHOR_MISMATCH", path: "/entries/5/signatures/1/role" }]));
+  check("T04 冻结的套件哈希与义务当前的不同 → E_TEST_SUITE_SIGNATURE_INVALID", sig(suite(runs.get("suite-revised"))),
+    sig([{ code: "E_TEST_SUITE_SIGNATURE_INVALID", path: "/entries/5/test_suite_hash" }]));
+  check("suite-freeze 条目不在门控检查点上 → E_LEDGER_CHECKPOINT_INVALID", sig(viewOf(runs.get("suite-other-checkpoint"))),
+    sig([{ code: "E_LEDGER_CHECKPOINT_INVALID", path: "/entries/5/inclusion/checkpoint_hash" }]));
+  const declared = (x) => /suite-freeze 条目；NOT_MEASURED 不算通过：修订套件是否由非前作作者签署未判/.test(x.stderr);
+  check("有 suite-freeze 条目时声明第三条判据未判（PM m-4ae13582bd83）", declared(clean), true);
+  check("没有 suite-freeze 条目时不打印这条声明", declared(runs.get("valid")) || declared(runs.get("result-fail")), false);
+  check("export 视图带 suite-freeze → E_LEDGER_VIEW_INVALID", sig(viewOf(runs.get("export-carries-suite-freeze"))),
+    sig([{ code: "E_LEDGER_VIEW_INVALID", path: "/entries/5/kind" }]));
+  const other = (x) => otherOf(x).map((d) => d.code + "@" + d.path).sort().join(",");
+  const graph = JSON.parse(fs.readFileSync(path.join(ROOT, BASE_GRAPH), "utf8"));
+  const ceAt = "/nodes/" + graph.nodes.findIndex((n) => n.kind === "Counterexample");
+  check("M03 open→open → E_COUNTEREXAMPLE_OPEN 落在反例节点", other(runs.get("transition-open")), "E_COUNTEREXAMPLE_OPEN@" + ceAt);
+  check("waived_by 在夹具模式按未闭合处理", other(runs.get("transition-waived")), "E_COUNTEREXAMPLE_OPEN@" + ceAt);
+  check("先闭合后重开取 seq 最大的条目 → open", other(runs.get("transition-reopened")), "E_COUNTEREXAMPLE_OPEN@" + ceAt);
+  const closed = runs.get("transition-refuted");
+  check("refuted_by → 闭合：零码、退出码 0", sig(viewOf(closed)) + "/" + otherOf(closed).length + "/" + closed.exit, "/0/0");
+  check("条目点名的反例不在图上 → E_GRAPH_REF_UNRESOLVED", other(runs.get("transition-unknown-subject")), "E_GRAPH_REF_UNRESOLVED@/entries/5/subject_id");
+  check("C4 按视图判过时 stderr 声明反证绑定不判", /C4 按视图的 state-transition 条目判了 1 个反例的状态；.*NOT_MEASURED，不算通过/.test(closed.stderr), true);
+  check("没有条目时仍是 C4 未判（不可评，不算通过）",
+    /state-transition 条目只覆盖 0 个，其余 1 个没有条目：C4 反例闭合未判（不可评，不算通过）/.test(runs.get("valid").stderr), true);
+  check("没有条目时不出 E_COUNTEREXAMPLE_OPEN（数据缺失不判成 reject）", errs(runs.get("valid")).some((d) => d.code === "E_COUNTEREXAMPLE_OPEN"), false);
+}
+
 // —— 7. 自引用禁止：视图不带清单哈希，清单不覆盖执行记录 ——
 {
   const bad = [];
@@ -273,14 +357,22 @@ for (const [name, mutate, opt = {}] of repairs) {
   check("执行记录里的视图哈希就是磁盘那份", line.view_sha256, meta.cases.find((c) => c.name === "valid").view_sha256);
 }
 
-// —— 8. 码表与归口：七个视图码都登记，ahuav 复用 ahuad 归口的两支走白名单 ——
+// —— 8. 码表与归口：十一支视图码都登记（含 M02 的 E_SELF_ASSERTED），ahuav 复用 ahuad 归口的两支走白名单 ——
 {
   const x = cli(["codes"]);
   check("ahuav codes 门控退出码", x.exit, 0);
   check("codes 无缺口", /缺口 0 个/.test(x.stdout), true);
   check("codes 无归口不符", /归口不符 0 个/.test(x.stdout), true);
-  // 41 → 52：C8 的文本层新增 11 支 E_TEXT_*（注册表 0.0.10-seed 已登记，归口 ahuac，走共用白名单）
-  check("ahuav 本层用码 52 个", /本层用码 52 个/.test(x.stdout), true);
+  // 41 → 52：C8 的文本层新增 11 支 E_TEXT_*（注册表 0.0.10-seed 已登记，归口 ahuac，走共用白名单）。
+  // 52 → 63：v3 规则四组（PM m-364d278a2750）新增 7 支效果码 + E_QUANTUM_UNVERIFIED + E_CONTEXT_INCOMPLETE
+  //          + 视图侧的 E_TEST_SUITE_HASH_MISMATCH + 图侧的 E_TEST_SUITE_WEAK。
+  // 63 → 66（PM m-694ff292bb77 第 1 条、m-54ed3954cb04 第 1 条）：C5 的 E_SECRET_ARTIFACT_PATH、E_SECRET_EXCEPTION
+  //          ＋ C01 的 E_CAPABILITY_NET_ALIAS。E_SELF_ASSERTED（M02）本就在 C4 一支里计过，不重复增长。
+  // 66 → 68（PM m-a8745e26dc6b，设计表 v2.3-r1 §2 的 T02/T04）：视图侧的 E_TEST_SUITE_AUTHOR_MISMATCH 与 E_TEST_SUITE_SIGNATURE_INVALID。
+  // 68 → 69（PM m-a8745e26dc6b，设计表 v2.3-r1 §3.1 归并表第 1 行）：补丁侧的 E_PATCH_NON_ATOMIC。
+  // 69 → 72（PM m-a8745e26dc6b 第 2 项）：上下文切片的 E_CONTEXT_STALE、E_UNDECLARED_SYMBOL、E_EXTERNAL_UNTRUSTED
+  //          （R08 复用已计过的 E_CONTEXT_INCOMPLETE）。这三支从 rules.mjs 的 checkContext 发，不进上面的视图层码表。
+  check("ahuav 本层用码 72 个", /本层用码 72 个/.test(x.stdout), true);
   for (const code of VIEW_CODES) {
     check(code + " 已登记（注册表 " + registry.version + "）", regOwner.has(code), true);
     check(code + " 的归口是 " + (["ahuav"].includes(regOwner.get(code)) ? "ahuav" : "ahuad，走共用白名单"), regOwner.get(code) === "ahuav" || regOwner.get(code) === "ahuad", true);
@@ -312,6 +404,27 @@ for (const [name, mutate, opt = {}] of repairs) {
   const badLedger = cli(["check", "--doc", "ahualedger", "--view", path.join(V, "case-valid", "ledger-view.json").replace(/\\/g, "/"), "--keys", path.join(V, "keys.json")]);
   check("--view 用在别的 --doc 上 → exit 2", badLedger.exit, 2);
   check("stderr 指明 --view 只配 check --doc ahuair", /只配 check --doc ahuair/.test(badLedger.stderr), true);
+}
+
+// —— 11. T01 行的抑制留痕（设计表 v2.3-r1 §3.1 归并表；PM m-7afdfed32d24、m-a8745e26dc6b） ——
+{
+  const sup = (x, code) => { const d = viewOf(x).find((y) => y.code === code); return d ? parseSuppress(d) : undefined; };
+  const suiteOnly = runs.get("suite-stale");
+  check("suite-stale（差异仅由 test_suite_hash 引起）：error 码只有 E_TEST_SUITE_HASH_MISMATCH", sig(viewOf(suiteOnly)), "E_TEST_SUITE_HASH_MISMATCH@/entries/0/test_suite_hash");
+  check("suite-stale 不发 E_EVIDENCE_STALE（套件那一支由专用码单发）", viewOf(suiteOnly).some((d) => d.code === "E_EVIDENCE_STALE"), false);
+  check("被顶掉的 E_EVIDENCE_STALE 按 T01 行写进 E_TEST_SUITE_HASH_MISMATCH 的 suppress", JSON.stringify(sup(suiteOnly, "E_TEST_SUITE_HASH_MISMATCH")),
+    JSON.stringify([{ code: "E_EVIDENCE_STALE", field: "test_suite_hash", why: "套件那一支原先报 E_EVIDENCE_STALE，自 PM m-364d278a2750 第 3 条起由本码单发（同一字段绝不双发）" }]));
+  const both = runs.get("suite-plus-contract-stale");
+  check("套件与契约同时不符：两码各发各的（契约那一支的 stale 没有被压）", sig(viewOf(both)), "E_EVIDENCE_STALE@/entries/0/contract_hash,E_TEST_SUITE_HASH_MISMATCH@/entries/0/test_suite_hash");
+  check("同时不符时 stale 那条不带 suppress（它是 error，不是被压的码）", sup(both, "E_EVIDENCE_STALE"), null);
+  check("M05 行（contract-stale：只剩契约 / 环境 stale）：本层没有压下任何码", sup(runs.get("contract-stale"), "E_EVIDENCE_STALE"), null);
+  check("contract-stale 不发 E_TEST_SUITE_HASH_MISMATCH", viewOf(runs.get("contract-stale")).some((d) => d.code === "E_TEST_SUITE_HASH_MISMATCH"), false);
+  const carried = viewOf(suiteOnly).find((y) => y.code === "E_TEST_SUITE_HASH_MISMATCH");
+  check("suppress 字段在 actual 末尾，message 同步带着", carried && carried.message.endsWith(carried.actual.slice(carried.actual.lastIndexOf("suppress="))), true);
+  check("A1（b850f448…）：全部视图例的 suppress 里没有 E_EVIDENCE_MISSING（判据重定义，不是被抑制码）",
+    [...runs.values()].filter((x) => x.env && x.env.diagnostics.some((d) => (parseSuppress(d) || []).some((s) => s.code === "E_EVIDENCE_MISSING"))).length, 0);
+  check("写进 suppress 的码都没有同时作为同一落点的 error 再发一遍（只发主码）",
+    [...runs.values()].filter((x) => x.env && x.env.diagnostics.some((d) => (parseSuppress(d) || []).some((s) => errs(x).some((e) => e.code === s.code && e.path === d.path)))).length, 0);
 }
 
 fs.rmSync(tmpRoot, { recursive: true, force: true });

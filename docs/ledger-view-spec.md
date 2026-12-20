@@ -9,7 +9,15 @@
 - **夹具模式与生产模式硬隔离**：`ahuav` 必须提供显式 `--fixture-mode`（或等价），其输入须绑定 fixture manifest 路径 + `MANIFEST.sha256` 哈希 + 执行记录；生产默认拒绝无 attestation/`view_kind != "export"` 的视图。不得仅凭 harness 口头声明"受控"而让同一入口接受裸视图。
 - **fixture manifest 外部绑定（避免自引用哈希不动点）**：`ledger-view.json` 内**只写** `view_kind:"fixture"` 与视图自身字段（header/entries/view_digest 等），**不写入**当前 `MANIFEST.sha256` 哈希（MANIFEST 覆盖 ledger-view 文件，写入会形成自引用）。fixture manifest 路径 + 其 sha256 + execution_count/fixture-mode 声明放在**不被 MANIFEST 覆盖的外部 harness 执行记录/调用参数**中（如 `--fixture-mode --fixture-manifest <path> --fixture-manifest-sha256 <hex> --fixture-run-record <path>`）；ahuav 校验 ledger-view 文件哈希出现在该 MANIFEST 中，并核对传入的 manifest sha256 与外部记录一致。
 - **裸 `ledger.jsonl`（无视图头/attestation/夹具声明）不可作为生产输入**：生产路径（`view_kind != "export"` 或 attestation/checkpoint 校验失败）必须 fail-closed；`view_kind: "fixture"` 只在 conformance harness 下有效，记录声明。
-- `execution` / `candidate` / `case-note` 行是展示信息，**不得直接推出 gate pass**；只有 `evidence` 投影行中的绑定字段参与门控判定。
+- `execution` / `candidate` / `case-note` 行是展示信息，**不得直接推出 gate pass**；只有 `evidence` 投影行中的绑定字段参与门控判定。2026-12-20 增补（schema v0.0.12，PM m-03c3973eaaf3、m-1cc5f7b15ca8、m-18c5f250b4a5）：`suite-freeze` 与 `state-transition` 条目也参与门控，见下条。
+- **视图的条目种类（view entry kind）与账本的记录种类（ledger record kind）不是一回事。** 账本 `schema/ahualedger.schema.json` 的记录种类是 `evidence`、`transition`、`checkpoint`、`witness`、`key_event`；视图 `schema/ledger-view.schema.json` 的条目种类是 `evidence`、`execution`、`candidate`、`case-note`，加上新增的两种：
+  - `suite-freeze`：哪个义务的哪份套件被谁冻结——`obligation_id`、`test_suite_hash`、`signatures`、`inclusion`。
+  - `state-transition`：账本 `transition` 记录的投影——`subject_kind`（`change`、`obligation`、`counterexample`、`evidence`）、`subject_id`、`from_state`、`to_state`、可选 `reason`、可选 `evidence_refs`、`signatures`、`inclusion`。账本记录里的 `timestamp`、`nonce`、`actor_*`、`waiver` 不进视图，谁做的由 `signatures` 说。视图里叫 `state-transition`，就是为了不与账本的 `transition` 同名不同义。
+  - **两层的证据引用**：账本 `transition_payload.cites` 是一个 ULID，指一条账本记录；视图的 `evidence_refs` 是一个 1..64 的字符串，指**同一视图内**证据条目的 `id`。单值，不是数组，也不是账本记录 id；读视图的一方核对它指得到。
+  - **状态值**：`from_state`、`to_state` 按 `subject_kind` 绑到账本的状态集（`schema/ledger-view.schema.json` 的 `$defs/state_change`、`state_obligation`、`state_counterexample`、`state_evidence`，是 `ahualedger.schema.json` 的副本），大小写敏感：`open`、`Open`、`OPEN` 不是同一个状态。这条边在转移表里合不合法，由 ahuad 在写入时判，视图不判。
+  - **门控怎么读**：按 `inclusion.seq` 折叠出每个主体的最新状态。反例最新为 `open` 或 `waived_by` 时发 `E_COUNTEREXAMPLE_OPEN`；视图里**没有任何** `state-transition` 条目时不可评（NOT_MEASURED），不当作闭合，也不判拒绝。
+  - **`waiver` 不投影**：v3 的转移只用 `open` 与 `refuted_by`。`waived`、`waived_by` 的投影，以及"合法豁免在视图层核不了 waiver"，是后续扩展示项。
+  - **哪种视图可以带**：夹具视图声明这两种条目。v0 的导出视图只带证据行与展示行，`ahuad` 的 `export` 不产生它们，`verify-view` 遇到它们以 `E_LEDGER_VIEW_INVALID` 拒绝；导出视图以后是否携带，是本规范的未决事项。
 
 ## 2. 视图头与 attestation（格式写死）
 

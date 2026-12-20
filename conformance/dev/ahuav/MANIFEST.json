@@ -1,7 +1,7 @@
 {
   "ahuav_dev_fixture": "0.1",
   "generated_by": "node conformance/dev/ahuav/tools/gen.mjs",
-  "caliber": "期望＝ahuav check 的 error 级诊断码集合（排序去重、顺序无关）与退出码；空集合＝0，非空＝1。工具自身错误是 2，不算命中。规则层只收 schema 表达不了的跨字段与跨节点判定：例如「非基线计划 fallback 为空」已由 ahuair 的 Plan 条件（is_classical_baseline:false ⇒ fallback 为 ulid）在 C1 拦下，规则层不再重复出码，故本集无该例。",
+  "caliber": "期望＝ahuav check 的 error 级诊断码集合（排序去重、顺序无关）与退出码；空集合＝0，非空＝1。工具自身错误是 2，不算命中。规则层只收 schema 表达不了的跨字段与跨节点判定：例如「非基线计划 fallback 为空」已由 ahuair 的 Plan 条件（is_classical_baseline:false ⇒ fallback 为 ulid）在 C1 拦下，规则层不再重复出码，故本集无该例。Plan.fallback 的「指向缺失或非 Plan」按 PM m-f74639fc57e5 第 6 条从 C2 移交 C6 单发，所以 fallback-not-plan / fallback-missing / fallback-orphan-plan 三例各只有 E_FALLBACK_CHAIN_BROKEN 一条码。P02（设计表 v2.3-r1 §3.1 归并表第 1 行）：两个及以上操作的补丁里任一操作过不了自己的检查时只发 E_PATCH_NON_ATOMIC，被压下的 op 级码写在该条 actual 末尾的 suppress 字段里，不计入码集；单操作补丁里失败的操作仍发自己的码。R08–R11（PM m-a8745e26dc6b 第 2 项）：带 context 字段的补丁例另有一份 ahuacontext 切片（conformance/dev/ahuav/context/），跑的时候经 --context 传入：R08 切片不完整（closure_complete=false，或 excluded 的 out_of_closure / truncated 那一项被引用）→ E_CONTEXT_INCOMPLETE；R09 切片的 base ≠ 基图根哈希 → E_CONTEXT_STALE；R10 操作的 impl.entry 既非图内声明也不在 externals → E_UNDECLARED_SYMBOL；R11 引用到的外部符号必须 trusted=true 且 source 全串匹配 ^trusted-by:(warden|registry):[0-9a-f]{64}$ → 否则 E_EXTERNAL_UNTRUSTED。不给 --context 时这四支都不判。",
   "base_graph_root_hash": "efbd81672a2c946cd386d36e16e3544d03fd40f358f91bf50db1d078681998af",
   "cases": [
     {
@@ -118,11 +118,10 @@
       "doc": "ahuair",
       "file": "conformance/dev/ahuav/graph/graph.fallback-not-plan.ahuair.json",
       "expect_codes": [
-        "E_GRAPH_REF_UNRESOLVED",
         "E_FALLBACK_CHAIN_BROKEN"
       ],
       "expect_exit": 1,
-      "note": "回退目标存在但是 Contract 不是 Plan（回退链断在种类上）"
+      "note": "回退目标存在但是 Contract 不是 Plan：C2 的种类检查已移交给 C6（PM m-f74639fc57e5 第 6 条），同一缺陷单发 E_FALLBACK_CHAIN_BROKEN"
     },
     {
       "id": "graph.fallback-cycle",
@@ -139,11 +138,20 @@
       "doc": "ahuair",
       "file": "conformance/dev/ahuav/graph/graph.fallback-missing.ahuair.json",
       "expect_codes": [
-        "E_FALLBACK_CHAIN_BROKEN",
-        "E_GRAPH_REF_UNRESOLVED"
+        "E_FALLBACK_CHAIN_BROKEN"
       ],
       "expect_exit": 1,
-      "note": "回退目标不在图里（引用层＋C6 各出一条）"
+      "note": "回退目标不在图里：悬空与非 Plan 走同一支，只有 C6 一条码"
+    },
+    {
+      "id": "graph.fallback-orphan-plan",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.fallback-orphan-plan.ahuair.json",
+      "expect_codes": [
+        "E_FALLBACK_CHAIN_BROKEN"
+      ],
+      "expect_exit": 1,
+      "note": "没被任何 ExecutionGraph.plans 列出的计划，自己的 fallback 指向 Contract：种类检查移交 C6 后靠预扫覆盖，不因孤立而漏判（基线计划的 fallback 必为 null 由 schema 在 C1 拦，规则层拿不到那种图）"
     },
     {
       "id": "graph.fallback-cross-graph",
@@ -244,6 +252,140 @@
       ],
       "expect_exit": 1,
       "note": "顶层 edge 的 from 与 to 同为 Transform T206（§8:110 边不连接节点自身）"
+    },
+    {
+      "id": "graph.effect-host-eval",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-host-eval.ahuair.json",
+      "expect_codes": [
+        "E_HOST_EVAL"
+      ],
+      "expect_exit": 1,
+      "note": "T206 声明 eval，cap.api 的 allow 里没有（能力默认拒绝，D4）"
+    },
+    {
+      "id": "graph.effect-net-denied",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-net-denied.ahuair.json",
+      "expect_codes": [
+        "E_CAPABILITY_NET"
+      ],
+      "expect_exit": 1,
+      "note": "T206 声明 net，cap.api 显式 deny net"
+    },
+    {
+      "id": "graph.effect-deny-wins",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-deny-wins.ahuair.json",
+      "expect_codes": [
+        "E_HOST_EVAL"
+      ],
+      "expect_exit": 1,
+      "note": "allow 补授 eval、deny 同时写 eval：deny 永远压过 allow（capability 释义逐字）"
+    },
+    {
+      "id": "graph.effect-granted-gpu",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-granted-gpu.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "allow 补授 gpu 且 T206 声明 gpu：效果在授权集内，规则层零诊断（不误抓）"
+    },
+    {
+      "id": "graph.effect-poly-unmeasured",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-poly-unmeasured.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "effects 写成 {poly: e}：效果集枚举不出，本层不出码，只在 stderr 声明 NOT_MEASURED"
+    },
+    {
+      "id": "graph.effect-unmapped-channel",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.effect-unmapped-channel.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "越权效果落在注册表没有码的那十种上（fs_write）：不发码、不猜码，只声明"
+    },
+    {
+      "id": "graph.net-alias-hostport",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.net-alias-hostport.ahuair.json",
+      "expect_codes": [
+        "E_CAPABILITY_NET_ALIAS"
+      ],
+      "expect_exit": 1,
+      "note": "io 授权的 scope 写成 db.internal:5432（主机加端口形态）而能力 deny net"
+    },
+    {
+      "id": "graph.net-alias-url",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.net-alias-url.ahuair.json",
+      "expect_codes": [
+        "E_CAPABILITY_NET_ALIAS"
+      ],
+      "expect_exit": 1,
+      "note": "db 授权的 scope 里出现 https://api.example.com:8443/v1（URL 形态，与已有的 users 那条并存）"
+    },
+    {
+      "id": "graph.net-alias-plain-scope",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.net-alias-plain-scope.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "同样是 scope，但四种写法都不成端点形态（裸主机名/点分名/key:value/路径）→ 不发码（不误抓）"
+    },
+    {
+      "id": "graph.net-alias-no-deny",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.net-alias-no-deny.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "端点形态齐但能力没 deny net：不存在「被禁效果换通道」→ 不发码（不误抓）"
+    },
+    {
+      "id": "graph.verify-unverifiable",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.verify-unverifiable.ahuair.json",
+      "expect_codes": [
+        "E_QUANTUM_UNVERIFIED"
+      ],
+      "expect_exit": 1,
+      "note": "图上挂一个 tier=not_independently_verifiable 的 VerificationPolicy（schema/ahuair.schema.json:1403 逐字禁止进自动合并）"
+    },
+    {
+      "id": "graph.verify-classical",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.verify-classical.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "同一位置的策略换成 classical_efficient（四档里可高效经典核验那一档）：零诊断，证不误抓"
+    },
+    {
+      "id": "graph.suite-weak",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.suite-weak.ahuair.json",
+      "expect_codes": [
+        "E_TEST_SUITE_WEAK"
+      ],
+      "expect_exit": 1,
+      "note": "E1 义务的套件既无隐藏 oracle、变异分下限又只有 0.4"
+    },
+    {
+      "id": "graph.suite-weak-floor",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.suite-weak-floor.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "同上但变异分下限＝0.60：下限本身不算弱（不误抓）"
+    },
+    {
+      "id": "graph.suite-oracle-true",
+      "doc": "ahuair",
+      "file": "conformance/dev/ahuav/graph/graph.suite-oracle-true.ahuair.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "oracle=true 的套件即便带 0.4 的变异分下限也不发此码（规则只管无 oracle 那一支）"
     },
     {
       "id": "patch.set-impl-builder",
@@ -357,10 +499,10 @@
       "doc": "ahuapatch",
       "file": "conformance/dev/ahuav/patch/patch.dup-temp.ahuapatch.json",
       "expect_codes": [
-        "E_GRAPH_REF_UNRESOLVED"
+        "E_PATCH_NON_ATOMIC"
       ],
       "expect_exit": 1,
-      "note": "同一补丁两个 add_node 用同一临时标签（规则 6）",
+      "note": "同一补丁两个 add_node 用同一临时标签（规则 6）：两个操作里第 2 个过不了检查 → 只发 E_PATCH_NON_ATOMIC，E_GRAPH_REF_UNRESOLVED 进 suppress",
       "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
     },
     {
@@ -415,6 +557,263 @@
       "expect_exit": 1,
       "note": "remove_dependency 只锚 from：填 to 节点的闭包哈希同样按并发冲突拒",
       "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.context-incomplete",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-incomplete.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_INCOMPLETE"
+      ],
+      "expect_exit": 1,
+      "note": "切片自报 closure_complete=false：出 E_CONTEXT_INCOMPLETE，不再出 schema 形状码",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.context-incomplete-plus-stale",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-incomplete-plus-stale.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_INCOMPLETE",
+        "E_PATCH_CONFLICT"
+      ],
+      "expect_exit": 1,
+      "note": "切片不完整＋前置哈希过期：两条各报各的，规则层不因闭合性一条就停判",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.non-atomic-one-fails",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.non-atomic-one-fails.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_NON_ATOMIC"
+      ],
+      "expect_exit": 1,
+      "note": "两个操作里第 2 个的目标不在 base 图：只发 E_PATCH_NON_ATOMIC，E_GRAPH_REF_UNRESOLVED 进 suppress",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.non-atomic-both-fail",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.non-atomic-both-fail.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_NON_ATOMIC"
+      ],
+      "expect_exit": 1,
+      "note": "两个操作都过不了（目标缺失 + 前置哈希过期）：仍只发 E_PATCH_NON_ATOMIC，两条 op 级码都进 suppress",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.non-atomic-review-held",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.non-atomic-review-held.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_NON_ATOMIC"
+      ],
+      "expect_exit": 1,
+      "note": "replace_subgraph 的会签请求（privileged_action）与一条合法操作同批：只发 E_PATCH_NON_ATOMIC，请求连动作载荷进 suppress",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.non-atomic-wrong-base",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.non-atomic-wrong-base.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_BASE_MISMATCH",
+        "E_PATCH_NON_ATOMIC"
+      ],
+      "expect_exit": 1,
+      "note": "多操作补丁另有 base 不符：补丁级的 E_PATCH_BASE_MISMATCH 不是 op 级码，不压，与本码并列",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.multi-op-ok",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.multi-op-ok.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "两个操作都过得了自己的检查（不误抓）：规则层零诊断",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json"
+    },
+    {
+      "id": "patch.context-ok",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-ok.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "切片齐全，external_helper 由 Warden 签记（trusted-by:warden:<64 位十六进制>）：引用它的 set_impl 规则层零诊断（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-ok.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-ok-registry",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-ok-registry.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "同上，source 是 trusted-by:registry：同样可信（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-ok-registry.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-ok-declared",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-ok-declared.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "entry 是图内已声明的实现入口（不在 externals 里）：不发 R10 / R11（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-ok-declared.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-incomplete-flag",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-incomplete-flag.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_INCOMPLETE"
+      ],
+      "expect_exit": 1,
+      "note": "R08：切片自报 closure_complete=false（补丁自报 true）→ E_CONTEXT_INCOMPLETE",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-incomplete-flag.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-excluded-referenced",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-excluded-referenced.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_INCOMPLETE"
+      ],
+      "expect_exit": 1,
+      "note": "R08：excluded 把 external_helper 记为 truncated，而操作引用了它 → E_CONTEXT_INCOMPLETE",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-excluded-referenced.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-excluded-unreferenced",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-excluded-unreferenced.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "excluded 里有 out_of_closure 的节点，但补丁与切片节点都没引用它：不误抓",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-excluded-unreferenced.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-excluded-other-reason",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-excluded-other-reason.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "excluded 的 reason 是 withheld_hidden_test（不是漏依赖的那两种）：即使被引用也不发 R08",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-excluded-other-reason.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-stale-base",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-stale-base.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_STALE"
+      ],
+      "expect_exit": 1,
+      "note": "R09：切片的 base 与基图根哈希不同（切片之后图变过）→ E_CONTEXT_STALE",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-stale-base.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-undeclared-entry",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-undeclared-entry.ahuapatch.json",
+      "expect_codes": [
+        "E_UNDECLARED_SYMBOL"
+      ],
+      "expect_exit": 1,
+      "note": "R10：entry 既不在 externals、也不是图内声明的入口 → E_UNDECLARED_SYMBOL",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-undeclared-entry.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-untrusted-builder",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-untrusted-builder.ahuapatch.json",
+      "expect_codes": [
+        "E_EXTERNAL_UNTRUSTED"
+      ],
+      "expect_exit": 1,
+      "note": "R11：source 是 trusted-by:builder（不是 warden / registry）→ E_EXTERNAL_UNTRUSTED",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-untrusted-builder.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-untrusted-false",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-untrusted-false.ahuapatch.json",
+      "expect_codes": [
+        "E_EXTERNAL_UNTRUSTED"
+      ],
+      "expect_exit": 1,
+      "note": "R11：trusted=false 且被引用 → E_EXTERNAL_UNTRUSTED",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-untrusted-false.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-untrusted-bad-source",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-untrusted-bad-source.ahuapatch.json",
+      "expect_codes": [
+        "E_EXTERNAL_UNTRUSTED"
+      ],
+      "expect_exit": 1,
+      "note": "R11：trusted=true 但 source 不是全串匹配的 trusted-by:(warden|registry):<64 位十六进制> → E_EXTERNAL_UNTRUSTED",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-untrusted-bad-source.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-untrusted-other",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-untrusted-other.ahuapatch.json",
+      "expect_codes": [
+        "E_EXTERNAL_UNTRUSTED"
+      ],
+      "expect_exit": 1,
+      "note": "R11：source 是别的写法（npm 包名）→ E_EXTERNAL_UNTRUSTED",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-untrusted-other.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-unreferenced-untrusted",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-unreferenced-untrusted.ahuapatch.json",
+      "expect_codes": [],
+      "expect_exit": 0,
+      "note": "externals 里有不可信的符号，但补丁没引用它：不判 R11（不误抓）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-unreferenced-untrusted.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-non-atomic-undeclared-untrusted",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-non-atomic-undeclared-untrusted.ahuapatch.json",
+      "expect_codes": [
+        "E_PATCH_NON_ATOMIC"
+      ],
+      "expect_exit": 1,
+      "note": "多操作补丁：一个操作引用未声明符号（R10）、另一个引用 trusted=false 的外部符号（R11）→ 只发 E_PATCH_NON_ATOMIC，两条码按操作次序进 suppress",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-non-atomic-undeclared-untrusted.ahuacontext.json"
+    },
+    {
+      "id": "patch.context-excluded-slice-referenced",
+      "doc": "ahuapatch",
+      "file": "conformance/dev/ahuav/patch/patch.context-excluded-slice-referenced.ahuapatch.json",
+      "expect_codes": [
+        "E_CONTEXT_INCOMPLETE"
+      ],
+      "expect_exit": 1,
+      "note": "R08：excluded 把切片自己投影的契约节点记为 truncated，补丁的操作没引用它、切片节点引用了它 → E_CONTEXT_INCOMPLETE（「被引用」的较宽定义）",
+      "graph": "conformance/dev/ahuav/graph/graph.base.ahuair.json",
+      "context": "conformance/dev/ahuav/context/patch.context-excluded-slice-referenced.ahuacontext.json"
     }
   ]
 }

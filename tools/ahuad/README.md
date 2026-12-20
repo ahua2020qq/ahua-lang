@@ -110,7 +110,7 @@ node tools/ahuad/cli.ts <command> [options]
 
 `export`：账本必须在点名的检查点上验证通过（blob 必须给），签发视图的钥匙必须是注册表里的 `tool` 钥匙。视图是 `schema/ledger-view.schema.json` 的 `export` 视图：检查点覆盖的每条证据一个条目，带上它在检查点处的状态，`inclusion` 写检查点与行号；`view_digest = SHA-256(JCS({view_format_version, view_kind, checkpoint_hash, entries}))`；`attestation.sig` 是对 `SHA-256(JCS({view_format_version, checkpoint_hash, view_digest}))` 的 Ed25519 签名，128 位十六进制。
 
-`verify-view`：形状对；`view_digest` 重算一致；只收 `export` 视图；视图所说的那条链在这个检查点上验证通过；attestation 验签通过，且签它的钥匙是 `tool` 钥匙；每个证据条目按 `inclusion.seq` 对照链上那一条，逐字段一致，状态是该检查点上的状态，签名者一致；没有哪个条目出现两次。任何一步不过，整份视图拒绝。
+`verify-view`：形状对；`view_digest` 重算一致；只收 `export` 视图；视图所说的那条链在这个检查点上验证通过；attestation 验签通过，且签它的钥匙是 `tool` 钥匙；每个证据条目按 `inclusion.seq` 对照链上那一条，逐字段一致，状态是该检查点上的状态，签名者一致；没有哪个条目出现两次。视图里出现 `suite-freeze` 或 `state-transition` 条目也拒绝（路径 `/entries/<i>/kind`）：这两种是夹具视图声明的条目，v0 的导出视图不带。任何一步不过，整份视图拒绝。
 
 ## 诊断
 
@@ -145,7 +145,7 @@ node tools/ahuad/cli.ts <command> [options]
 7. **检查点由 `tool` 钥匙签发**，witness 必须在检查点之后，`anchor` 是 1–512 个 UTF-16 单元的自由文本，只记录、不解析、不核验。
 8. **义务的依据事后作废**：义务靠某条证据满足，那条证据后来因 compromise 变成 `revoked`，报告里证据行是 `revoked`，义务的状态仍是转移记录写的 `satisfied`。ahuad 不替任何人改写主体状态；读取方按规则 25 只计 `valid` 的证据行。
 9. **不给 blob 库**时，写命令不看 blob；`verify` 把每条证据都报为 unresolved，fail-closed。
-10. **夹具视图**（`view_kind: fixture`）ahuad 一律拒绝，那是 ahuav 在显式夹具模式下的事。
+10. **夹具视图**（`view_kind: fixture`）ahuad 一律拒绝，那是 ahuav 在显式夹具模式下的事。夹具视图另可带两种条目：`suite-freeze`（哪个义务的套件被谁冻结）与 `state-transition`（哪个主体被谁从什么状态移到什么状态；`from_state`、`to_state` 必须是 `subject_kind` 那一组状态名，大小写敏感）。视图的形状检查（`src/view.ts` 的 `viewProblems`）认这两种条目，与 schema 一致；`evidence_refs` 写本视图里证据条目的 `id`，它指不指得到由读夹具视图的一方核对；`waiver` 不投影，v3 的转移只用 `open` 与 `refuted_by`。
 
 ## 没有做的
 
@@ -161,8 +161,8 @@ node tools/ahuad/cli.ts <command> [options]
 node --test tools/ahuad/tests/ledger.test.ts tools/ahuad/tests/gate.test.ts
 ```
 
-21 个测试，不需要任何依赖。`tests/world.ts` 用固定的钥匙、固定的时钟和按序的 id 搭账本，每次跑出来的账本逐字节相同，命令行测试拿它和逐条 `append` 的结果对照。覆盖：三个摘要、记录形状、哈希链、签名与注册表、时间、blob、重放、检查点与 witness、转移表、豁免、compromise、门控与过期、导出视图，以及命令行从空账本到验证通过、导出、读回的全程。
+23 个测试，不需要任何依赖。`tests/world.ts` 用固定的钥匙、固定的时钟和按序的 id 搭账本，每次跑出来的账本逐字节相同，命令行测试拿它和逐条 `append` 的结果对照。覆盖：三个摘要、记录形状、哈希链、签名与注册表、时间、blob、重放、检查点与 witness、转移表、豁免、compromise、门控与过期、导出视图、`suite-freeze` 与 `state-transition` 两种夹具条目的形状（状态名与账本状态集逐字相等）和导出视图对它们的拒绝，以及命令行从空账本到验证通过、导出、读回的全程。
 
-把有 ajv 的 `node_modules` 放到 `NODE_PATH` 上，另有两个测试不再跳过：记录的形状与 `schema/ahualedger.schema.json` 在原记录和 2000 次随机改动上一致（另有例外豁免签名的七种删减），视图的形状与 `schema/ledger-view.schema.json` 在 1500 次随机改动上一致；命令行测试打印的每份诊断文档也拿 `schema/ahuadiag.schema.json` 核对（发出的每个码都登记给了 `ahuad`，这一步不需要 ajv）。没有 ajv 时那两个测试跳过并说明原因。
+把有 ajv 的 `node_modules` 放到 `NODE_PATH` 上，另有三个测试不再跳过：记录的形状与 `schema/ahualedger.schema.json` 在原记录和 2000 次随机改动上一致（另有例外豁免签名的七种删减），导出视图的形状与 `schema/ledger-view.schema.json` 在 1500 次随机改动上一致，带 `suite-freeze`、`state-transition` 条目的夹具视图另在 22 个定点样例和 3000 次随机改动上一致；命令行测试打印的每份诊断文档也拿 `schema/ahuadiag.schema.json` 核对（发出的每个码都登记给了 `ahuad`，这一步不需要 ajv）。没有 ajv 时那三个测试跳过并说明原因。
 
-2026-12-19 22:45 实测：21/21 通过，连续三轮结果相同；不给 ajv 时 19 个通过、2 个跳过。十五个 `ahuad` 码每个都至少被测试触发过一次。`tsc --noEmit -p tools/ahuad/tsconfig.json` 无报错。
+2026-12-20 14:43 实测：23/23 通过，仓库与落盘前的预演副本各跑一次，结果相同；不给 ajv 时 20 个通过、3 个跳过。十五个 `ahuad` 码每个都至少被测试触发过一次。`tsc --noEmit -p tools/ahuad/tsconfig.json` 无报错。

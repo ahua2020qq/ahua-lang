@@ -15,13 +15,15 @@ import crypto from "node:crypto";
 import { jcs } from "./jcs.mjs";
 import { GraphIndex } from "./hash.mjs";
 import { fingerprintOf, verifyEd25519, checkLedgerRecord } from "./evidence.mjs";
+import { withSuppress } from "./rules.mjs";
 
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const HEX64 = /^[0-9a-f]{64}$/;
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 export const VIEW_CODES = ["E_LEDGER_VIEW_INVALID", "E_LEDGER_CHECKPOINT_INVALID", "E_EVIDENCE_REVOKED",
-  "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID"];
+  "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_TEST_SUITE_HASH_MISMATCH", "E_SELF_ASSERTED", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID",
+  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID"];
 // 夹具模式明确不判的四支（PM 裁决，docs/ledger-view-field-conventions.md §6）。名字与被跳过的注册表码一一对应，方便对账：
 //   E_LEDGER_SIGNATURE_INVALID／E_LEDGER_KEY_UNREGISTERED：视图只投影绑定字段与签名者标识，不带原始 ledger payload 与签名原始字节，
 //     record_digest 验签与注册表解析无从执行；
@@ -31,6 +33,11 @@ export const VIEW_CODES = ["E_LEDGER_VIEW_INVALID", "E_LEDGER_CHECKPOINT_INVALID
 export const VIEW_NOT_MEASURED = ["E_LEDGER_SIGNATURE_INVALID", "E_LEDGER_KEY_UNREGISTERED", "E_LEDGER_BLOB_UNRESOLVED", "dataset_hash 对照"];
 // inclusion.seq ≤ 检查点 head_seq 同样判不到：v2 夹具视图不带 checkpoint 记录，读不到 head_seq（cubex m-8c99421d2a7a）。
 export const VIEW_SEQ_NOT_MEASURED = "inclusion.seq≤head_seq（v2 夹具视图没有 checkpoint 记录，读不到 head_seq）";
+// T01 行（设计表 v2.3-r1 §3.1 归并表；PM m-7afdfed32d24「差异仅由 suite hash 引起时抑制 stale；T01 suppress 行保留」）：
+// 套件那一支原先报 E_EVIDENCE_STALE，自 PM m-364d278a2750 第 3 条起由 E_TEST_SUITE_HASH_MISMATCH 单发（同一字段绝不双发）。
+// 被顶掉的那个码照表写进诊断明细的 suppress 字段，不静默丢；契约 / 接口闭包的 stale 不受影响，照发自己的码。
+const SUITE_STALE_HELD = [{ code: "E_EVIDENCE_STALE", field: "test_suite_hash",
+  why: "套件那一支原先报 E_EVIDENCE_STALE，自 PM m-364d278a2750 第 3 条起由本码单发（同一字段绝不双发）" }];
 
 function mk(code, path, node, expected, actual, hint) {
   return {
@@ -64,6 +71,12 @@ const BIND_FIELDS = ["obligation_id", "subject_semantic_hash", "contract_hash", 
   "raw_log_blob_hash", "artifact_blob_hash", "timestamp", "nonce", "schema_version", "level",
   "producer_key_fingerprint", "producer_role", "producer_seat"];
 
+  // 不计入的分支标签（A1-r3-r1 §D2，PM m-39fb7b883563 第 4 项）：按义务分桶之后只按标签判，不读图层诊断，也不靠 hits 反推。
+  //   view_code：这一行自己带了码，hits 已经进了 out；
+  //   c2_covered：义务的目标节点不在图上，由 C2 出码（rules.mjs:84-85 登记 /target → :444 逐节点 checkRefs → :122）；
+  //   missing_fallback：E2、等级不符、result 不是 pass 三支没有自己的码，由 E_EVIDENCE_MISSING 兜底（注册表 0.0.14-seed 释义）；
+  //   ignored：obligation_id 不是图上的义务，视图行零诊断、不进桶；Merge 点名了不存在的义务时由 C2 rules.mjs:101 出码。
+  const reject = (branch, hits, reason) => ({ ok: false, hits, reason, branch });
 function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
   const hits = [];
   const obl = byId.get(e.obligation_id);
@@ -79,7 +92,7 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
       mode === "fixture"
         ? "v2 夹具视图没有可验的祖先包含证明，按不可验证处理（不得凭 seq 接受）；要判祖先包含等 ahuad 导出 checkpoint_chain"
         : "证据必须包含于门控指定的检查点，不能用「最近检查点」替代（docs/ledger-view-spec.md §2 逐字）"));
-    return { ok: false, hits, reason: "不在这个检查点上" };
+    return reject("view_code", hits, "不在这个检查点上");
   }
   // 规则 25：inclusion.seq 不得晚于检查点的 head_seq。只有生产模式回链到已验签的 checkpoint 记录才读得到 head_seq；
   // 夹具模式没有 checkpoint 记录，这一支落进 VIEW_SEQ_NOT_MEASURED。
@@ -88,7 +101,7 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
       "inclusion.seq ≤ 门控检查点覆盖的 head_seq＝" + headSeq,
       "该行自称排在 " + e.inclusion.seq + "，晚于检查点的头部",
       "规则 25：证据行晚于门控检查点就是还没被覆盖，不能算这份检查点上的证据"));
-    return { ok: false, hits, reason: "行号晚于检查点头" };
+    return reject("view_code", hits, "行号晚于检查点头");
   }
   // 生产模式的第二道：这一行必须是账本里那条记录的投影。E_LEDGER_VIEW_INVALID 的释义逐字包含
   // "an evidence entry does not say what the ledger says at the checkpoint it names"。
@@ -100,7 +113,7 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
         "账本里有一条 record_digest＝" + String(e.record_digest).slice(0, 12) + "… 的记录，视图行是它的投影",
         "给的账本记录里没有这条 record_digest",
         "规则 23：视图是账本的投影，不是账本；无源行不能当证据"));
-      return { ok: false, hits, reason: "视图行在账本里没有对应记录" };
+      return reject("view_code", hits, "视图行在账本里没有对应记录");
     }
     const p = rec.payload || {};
     const drift = BIND_FIELDS.filter((f) => p[f] !== undefined && e[f] !== undefined && p[f] !== e[f]);
@@ -109,7 +122,7 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
         "视图行的 " + drift.join(" / ") + " 与账本记录 " + rec.id + " 的负载逐一相符",
         "视图与账本不符：" + drift.join(" / "),
         "E_LEDGER_VIEW_INVALID 释义：证据行与检查点上的账本不符，整份视图拒绝"));
-      return { ok: false, hits, reason: "视图行与账本记录不符" };
+      return reject("view_code", hits, "视图行与账本记录不符");
     }
     // 生产模式的第三道（6c 与 ahuad 冒烟实测出的漏口）：视图行所引的那条账本记录本身要过 C3 的绑定判定。
     // 记录点名的四个 blob 取不回、重算不符，记录就是 unresolved，不能满足义务（schema/README.md 规则 15、
@@ -122,19 +135,37 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
         hits.push(mk(d.code, at + d.path, who, String(d.expected), String(d.actual),
           "视图行 " + at + " 引的账本记录 " + rec.id + " 本身不合：" + String(d.hint)));
       }
-      return { ok: false, hits, reason: "视图行的账本记录本身不合（" + recBad[0].code + "）" };
+      return reject("view_code", hits, "视图行的账本记录本身不合（" + recBad[0].code + "）");
     }
   }
   if (e.state !== "valid") {
     hits.push(mk("E_EVIDENCE_REVOKED", at + "/state", who, "state 为 valid",
       "该证据在视图所述检查点上 state=" + String(e.state),
       "规则 25：revoked / superseded 不计入；被撤销的证据不能满足义务"));
-    return { ok: false, hits, reason: "状态 " + e.state };
+    return reject("view_code", hits, "状态 " + e.state);
   }
-  if (!obl || obl.kind !== "Obligation") return { ok: false, hits, reason: "obligation_id 不在被验证的图上（该引用由 C2 出码）" };
-  if (!target) return { ok: false, hits, reason: "义务的目标节点不在图上（该引用由 C2 出码）" };
-  if (e.level === "E2") return { ok: false, hits, reason: "E2 不得使义务变为 satisfied（规则 15/D3）" };
-  if (e.level !== obl.level) return { ok: false, hits, reason: "等级 " + e.level + " 与义务的 " + obl.level + " 不符" };
+  // M02（PM m-54ed3954cb04 第 2 条）：证据由它本该核验的那一方自证 → 永不计入。两个 IR 读得出的形态：
+  // ① 生产密钥同时以 Builder 角色签了这条记录；② E0 行的 producer_role＝Builder
+  //（E1 行的 producer_role 被 schema 限定成 Tester/Verifier，写不出 Builder，所以只能从签名侧判）。
+  // 判据用的是密钥与角色，不看 claimed_independent——schema/ledger-view.schema.json 的该字段释义逐字
+  // "Self-reported. Independence is derived from keys, seats and the runner trust domain; this field proves nothing."
+  const builderKeys = new Set((Array.isArray(e.signatures) ? e.signatures : [])
+    .filter((s) => s && s.role === "Builder").map((s) => s.key_fingerprint));
+  const bySig = builderKeys.has(e.producer_key_fingerprint);
+  const byRole = e.level === "E0" && e.producer_role === "Builder";
+  if (bySig || byRole) {
+    hits.push(mk("E_SELF_ASSERTED", at + (byRole ? "/producer_role" : "/producer_key_fingerprint"), who,
+      "出具证据的一方不得是证据所要核验的那一方（实现者不能自证自己的实现）",
+      byRole ? "E0 行的 producer_role＝Builder：实现者自己出具的基础证据"
+        : "生产密钥 " + String(e.producer_key_fingerprint).slice(0, 12) + "… 同时以 Builder 角色签了这条记录",
+      "注册表 E_SELF_ASSERTED 逐字：Evidence for an obligation is asserted by the very party it is supposed to check. It never counts toward the obligation." +
+        "（触发结构按 PM m-54ed3954cb04 第 2 条，不以 claimed_independent 为判据）"));
+    return reject("view_code", hits, "证据由被核验方自证（E_SELF_ASSERTED）");
+  }
+  if (!obl || obl.kind !== "Obligation") return reject("ignored", hits, "obligation_id 不在被验证的图上（该引用由 C2 出码）");
+  if (!target) return reject("c2_covered", hits, "义务的目标节点不在图上（该引用由 C2 出码）");
+  if (e.level === "E2") return reject("missing_fallback", hits, "E2 不得使义务变为 satisfied（规则 15/D3）");
+  if (e.level !== obl.level) return reject("missing_fallback", hits, "等级 " + e.level + " 与义务的 " + obl.level + " 不符");
   // 规则 25 的逐一比较。四个哈希里读取侧判得到三个：subject / contract / interface closure，加义务快照里的 test_suite。
   // dataset_hash 判不到——ahuair 的 Obligation 没有数据集引用（schema/ahuair.schema.json#/$defs/obligation），见 VIEW_NOT_MEASURED。
   const sem = idx.semanticHash(obl.target);
@@ -149,46 +180,143 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
   // 只有目标带接口（Transform）时才比接口闭包哈希：没有接口就复算不出可比对象，别在坏引用上叠码。
   if (target.interface && e.interface_closure_hash !== idx.interfaceHash(obl.target)) stale.push("interface_closure_hash");
   const suiteHash = obl.test_suite && obl.test_suite.blob ? obl.test_suite.blob.blob_hash : null;
-  if (suiteHash !== null && e.test_suite_hash !== suiteHash) stale.push("test_suite_hash");
+  // 套件哈希单独立码（PM m-364d278a2750 第 3 条）：注册表给这一支的释义比 E_EVIDENCE_STALE 更可操作——
+  // 「交给 runner 的套件哈希不上冻结值，套件不执行」。同一个字段绝不双发：
+  // test_suite_hash 只出 E_TEST_SUITE_HASH_MISMATCH，contract / interface closure 仍走 E_EVIDENCE_STALE。
+  const suiteMismatch = suiteHash !== null && e.test_suite_hash !== suiteHash ? suiteHash : null;
   if (stale.length) {
     hits.push(mk("E_EVIDENCE_STALE", at + "/" + stale[0], who,
       "证据的 " + stale.join(" / ") + " 与当前目标及义务快照逐一相等",
       stale.join(" / ") + " 与当前图不符：证据过期，必须重跑",
-      "E_EVIDENCE_STALE 释义：契约、测试套件、数据集或执行相关环境变了，证据就过期"));
+      "E_EVIDENCE_STALE 释义：契约、测试套件、数据集或执行相关环境变了，证据就过期。" +
+        "其中测试套件那一支自 PM m-364d278a2750 第 3 条起改由 E_TEST_SUITE_HASH_MISMATCH 单发，本码不再管它"));
   }
-  if (hits.length) return { ok: false, hits, reason: "绑定哈希与当前图不符" };
+  if (suiteMismatch !== null) {
+    hits.push(withSuppress(mk("E_TEST_SUITE_HASH_MISMATCH", at + "/test_suite_hash", who,
+      "证据的 test_suite_hash ＝ 义务快照冻结的套件 blob " + suiteMismatch.slice(0, 12) + "…", e.test_suite_hash,
+      "注册表 E_TEST_SUITE_HASH_MISMATCH 逐字：The test suite offered to the runner does not hash to the " +
+        "frozen test_suite_hash. The suite is not executed.（套件由 Specifier 在 Builder 看到义务前冻结，" +
+        "B15：runner 永不接受被测方交来的套件文件）"), SUITE_STALE_HELD));
+  }
+  if (hits.length) return reject("view_code", hits, "绑定哈希与当前图不符");
   // environment_components / tool_versions / 两个 blob 摘要：夹具模式只判「存在且非零」（schema 已保证），取回重算 NOT_MEASURED
-  if (e.result !== "pass") return { ok: false, hits, reason: "结果 " + e.result + "，不构成满足" };
+  if (e.result !== "pass") return reject("missing_fallback", hits, "结果 " + e.result + "，不构成满足");
   if (!Array.isArray(e.signatures) || !e.signatures.some((s) => s && s.key_fingerprint === e.producer_key_fingerprint)) {
     hits.push(mk("E_LEDGER_VIEW_INVALID", at + "/signatures", who,
       "signatures 里带有 producer_key_fingerprint 那一把（规则 25）",
       "签名清单里没有生产者的那把指纹，身份无从落到注册表上",
       "视图整份拒绝：这一行不能算证据"));
-    return { ok: false, hits, reason: "签名与生产者指纹不符" };
+    return reject("view_code", hits, "签名与生产者指纹不符");
   }
-  return { ok: true, hits, reason: "" };
+  return { ok: true, hits, reason: "", branch: "accepted" };
 }
 
-// 门控：图上每个 Merge 的 requires.obligations 都要在视图里有一条被接受且匹配的证据。
-function checkMergeObligations(out, g, byId, accepted, skipped) {
-  const nodes = g.nodes;
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    if (!n || n.kind !== "Merge") continue;
-    const req = (n.requires && n.requires.obligations) || [];
-    req.forEach((oid, j) => {
-      const obl = byId.get(oid);
-      if (!obl || obl.kind !== "Obligation") return; // 引用不成立归 C2
-      const hit = accepted.find((a) => a.obligation_id === oid);
-      if (hit) return;
-      const why = skipped.filter((s) => s.obligation_id === oid).map((s) => s.reason);
-      out.push(mk("E_EVIDENCE_MISSING", "/nodes/" + i + "/requires/obligations/" + j, n.id,
-        "该义务在门控检查点上有一条被接受的有效证据（valid、同检查点、绑定哈希逐一相符、结果为 pass）",
-        why.length ? "视图里点名该义务的 " + why.length + " 条证据全部不计入：" + why.join("；") : "视图里没有任何点名该义务的证据行",
-        "E_EVIDENCE_MISSING 释义：合并要求一个在评估检查点上没有有效证据的义务"));
-    });
+  // 门控：图上每个 Merge 的 requires.obligations 都要在视图里有一条被接受且匹配的证据。
+  // E_EVIDENCE_MISSING 按义务判、四支写死（A1-r3-r1 §A.1，注册表 0.0.14-seed 释义）：
+  //   1. 有被接受的行 → 不发；2. 零条点名 → 发；
+  //   3. 有点名、都不计入，其中任一条的拒绝原因有自己的码 → 只发那些码（judgeEntry 已经把它们送进 out），不发本码；
+  //   4. 有点名、都不计入，原因全都没有自己的码（E2 / 等级不符 / result 不是 pass）→ 发本码，不记 NOT_MEASURED，不零码通过。
+  // 第 3 支按桶内的分支标签判，不读 C2 的诊断；c2_covered（义务的目标不在图上，C2 已出码）同样不发本码。
+  function checkMergeObligations(out, g, byId, accepted, skipped) {
+    const nodes = g.nodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n || n.kind !== "Merge") continue;
+      const req = (n.requires && n.requires.obligations) || [];
+      req.forEach((oid, j) => {
+        const obl = byId.get(oid);
+        if (!obl || obl.kind !== "Obligation") return; // 引用不成立归 C2（rules.mjs:101）
+        if (accepted.some((a) => a.obligation_id === oid)) return;
+        const bucket = skipped.filter((s) => s.obligation_id === oid);
+        if (bucket.some((s) => s.branch === "view_code" || s.branch === "c2_covered")) return;
+        const why = bucket.map((s) => s.reason);
+        out.push(mk("E_EVIDENCE_MISSING", "/nodes/" + i + "/requires/obligations/" + j, n.id,
+          "该义务在门控检查点上有一条被接受的有效证据（valid、同检查点、绑定哈希逐一相符、结果为 pass）",
+          why.length ? "视图里点名该义务的 " + why.length + " 条证据全部不计入，而且不计入的原因都没有自己的码：" + why.join("；")
+            : "视图里没有任何点名该义务的证据行",
+          "注册表 0.0.14 释义：合并要求一个没有可计入证据的义务；点名了但不计入的行，原因有自己的码时只报那些码，不报本码"));
+      });
+    }
   }
-}
+
+  // suite-freeze 条目（T02 / T04，设计表 v2.3-r1 §2 与 §6②）：签名者里有 Builder → E_TEST_SUITE_AUTHOR_MISMATCH；
+  // 条目的 test_suite_hash 与义务当前的套件哈希不同 → E_TEST_SUITE_SIGNATURE_INVALID。
+  // 「修订套件须由非前作作者签署」这第三条单份视图判不了（读不到前作作者），本层不判，CLI 在 stderr 声明（PM m-4ae13582bd83）。
+  function checkSuiteFreeze(out, byId, e, at) {
+    const obl = byId.get(e.obligation_id);
+    if (!obl || obl.kind !== "Obligation") return; // 与证据行同口径：点名的不是图上的义务，本条不进判定
+    (e.signatures || []).forEach((s, j) => {
+      if (!s || s.role !== "Builder") return;
+      out.push(mk("E_TEST_SUITE_AUTHOR_MISMATCH", at + "/signatures/" + j + "/role", obl.id,
+        "套件冻结记录的签名者里没有它所要核验的 Builder",
+        "角色 Builder 的签名者 " + String(s.key_fingerprint).slice(0, 12) + "… 也签了这份套件冻结",
+        "注册表逐字：The test suite was authored or modified by the Builder it is meant to check. The test author must differ from the Builder."));
+    });
+    const current = obl.test_suite && obl.test_suite.blob ? obl.test_suite.blob.blob_hash : null;
+    if (current && e.test_suite_hash !== current) {
+      out.push(mk("E_TEST_SUITE_SIGNATURE_INVALID", at + "/test_suite_hash", obl.id,
+        "冻结记录的套件哈希等于义务当前的套件 blob " + current.slice(0, 12) + "…",
+        "条目写的是 " + String(e.test_suite_hash).slice(0, 12) + "…，义务当前的套件已经不是这一份",
+        "注册表逐字：A test suite was weakened but is still presented under its old signature. Revising an obligation's suite needs a non-author signature."));
+    }
+  }
+
+  // 规则 26：展示行不参与门控。参加门控的声明条目只有 suite-freeze 与 state-transition 两类，且只由夹具视图携带；
+  // v0 的 export 视图不带它们（docs/ledger-view-spec.md）。state-transition 的判定在 checkCounterexamplesFromView。
+  function judgeDeclaration(view, byId, e, at, isFixture, out) {
+    if (!e || (e.kind !== "suite-freeze" && e.kind !== "state-transition")) return;
+    if (!isFixture) {
+      out.push(mk("E_LEDGER_VIEW_INVALID", at + "/kind", null, "v0 的 export 视图只带 evidence 行",
+        "export 视图带了 " + e.kind + " 条目", "docs/ledger-view-spec.md：suite-freeze 与 state-transition 由夹具视图声明，v0 的导出视图不带"));
+      return;
+    }
+    if (e.inclusion.checkpoint_hash !== view.checkpoint_hash) {
+      out.push(mk("E_LEDGER_CHECKPOINT_INVALID", at + "/inclusion/checkpoint_hash", null,
+        "inclusion.checkpoint_hash 等于视图头部的 checkpoint_hash（同一门控检查点）",
+        "该条目写的是 " + String(e.inclusion.checkpoint_hash).slice(0, 12) + "…，门控在 " + String(view.checkpoint_hash).slice(0, 12) + "…",
+        "规则 25：不在门控检查点上的条目不能参与门控"));
+    }
+    if (e.kind === "suite-freeze") checkSuiteFreeze(out, byId, e, at);
+  }
+
+  // C4 的夹具模式（设计表 v2.3-r1 §3.2，PM m-18c5f250b4a5、m-9aedd449bed7）：不给 --ledger 时，反例的状态改由视图的
+  // state-transition 条目判。逐个 Counterexample 节点：有条目且最新（inclusion.seq 最大，同号取靠后的）是 open / waived_by
+  // → E_COUNTEREXAMPLE_OPEN；最新是 refuted_by → 闭合，不发码；一条条目都没有 → 不判（NOT_MEASURED，不算通过），不把数据缺失判成 reject。
+  // 夹具模式只判到状态：refuted_by 所引反证的绑定与独立性（生产模式的 E_COUNTEREXAMPLE_FORGED_CLOSE / E_SELF_ASSERTED 两支）、
+  // 以及 waiver 的有效性都不判，所以 waived_by 在这里按未闭合处理（waiver 不投影，视图核不了它）。
+  export function checkCounterexamplesFromView(g, view) {
+    const out = [];
+    const rows = Array.isArray(view.entries) ? view.entries : [];
+    const transitions = rows.map((e, i) => ({ e, i }))
+      .filter(({ e }) => e && e.kind === "state-transition" && e.subject_kind === "counterexample"
+        && e.inclusion && e.inclusion.checkpoint_hash === view.checkpoint_hash);
+    const nodes = (g && g.nodes) || [];
+    const known = new Set(nodes.filter((n) => n && n.kind === "Counterexample").map((n) => n.id));
+    // 条目点名的反例不在图上：状态无所依附，同生产模式 rules.mjs:610-618 的处置。
+    for (const { e, i } of transitions) {
+      if (!known.has(e.subject_id)) {
+        out.push(mk("E_GRAPH_REF_UNRESOLVED", "/entries/" + i + "/subject_id", null, "图里存在的 Counterexample 节点 id",
+          "状态条目 " + e.id + " 的对象 " + e.subject_id + " 不在被验证的图里", "状态事件的对象必须落在当前图上，否则状态无所依附"));
+      }
+    }
+    let judged = 0;
+    let unjudged = 0;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n || n.kind !== "Counterexample") continue;
+      const own = transitions.filter(({ e }) => e.subject_id === n.id)
+        .sort((a, b) => a.e.inclusion.seq - b.e.inclusion.seq || a.i - b.i);
+      if (!own.length) { unjudged++; continue; }
+      judged++;
+      const { e, i: at } = own[own.length - 1];
+      if (e.to_state === "open" || e.to_state === "waived_by") {
+        out.push(mk("E_COUNTEREXAMPLE_OPEN", "/nodes/" + i, n.id, "refuted_by",
+          "视图里该反例的最新状态是 " + e.to_state + "（条目 " + e.id + " @ /entries/" + at + "）",
+          "C4：未关闭反例不可 merge；open 与 waived 都不算闭合，先补反证或按策略走豁免"));
+      }
+    }
+    return { diagnostics: out, judged, unjudged };
+  }
 
 // 视图读不进来或不合 schema 时，CLI 用这个出口出「整份拒绝」诊断（口径与 checkView 内的同一条码一致）。
 export function viewRefusal(at, expected, actual, hint) {
@@ -350,18 +478,20 @@ export function checkView(g, view, o) {
     : new Map((o.records || []).filter((r) => r && r.kind === "evidence" && r.record_digest).map((r) => [r.record_digest, r]));
   const accepted = [];
   const skipped = [];
-  entries.forEach((e, i) => {
-    const at = "/entries/" + i;
-    if (!e || e.kind !== "evidence") return; // 规则 26：展示行不参与门控
-    const r = judgeEntry(scoped, idx, e, at, byId, o.mode, cpHeadSeq, recById, o);
-    out.push(...r.hits);
-    if (r.ok) accepted.push({ obligation_id: e.obligation_id, at, entry: e });
-    else skipped.push({ obligation_id: e.obligation_id, at, reason: r.reason || "被拒" });
-  });
-  checkMergeObligations(out, g, byId, accepted, skipped);
-  return out;
+    entries.forEach((e, i) => {
+      const at = "/entries/" + i;
+      if (!e || e.kind !== "evidence") return; // 规则 26：展示行不参与门控
+      const r = judgeEntry(scoped, idx, e, at, byId, o.mode, cpHeadSeq, recById, o);
+      out.push(...r.hits);
+      if (r.ok) accepted.push({ obligation_id: e.obligation_id, at, entry: e });
+      // ignored（点名的不是图上的义务）的行不进桶：它不可能是任何 Merge 点名的义务，视图行本身零诊断。
+      else if (r.branch !== "ignored") skipped.push({ obligation_id: e.obligation_id, at, reason: r.reason || "被拒", branch: r.branch });
+    });
+    entries.forEach((e, i) => judgeDeclaration(view, byId, e, "/entries/" + i, isFixture, out));
+    checkMergeObligations(out, g, byId, accepted, skipped);
+    return out;
 }
 
 function pathBase(p) { return String(p).split(/[\\/]/).pop(); }
-export const VIEW_LAYER = { checkView, viewDigest, attestationMessage, VIEW_CODES, VIEW_NOT_MEASURED };
+export const VIEW_LAYER = { checkView, checkCounterexamplesFromView, viewDigest, attestationMessage, VIEW_CODES, VIEW_NOT_MEASURED };
 export default VIEW_LAYER;

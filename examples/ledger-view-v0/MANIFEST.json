@@ -111,6 +111,30 @@
       "note": "the manifest hash is never written into a file the manifest covers"
     },
     {
+      "file": "view.valid-fixture-suite-freeze.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "valid",
+      "note": "fixture view with a suite-freeze entry: which suite of an obligation was frozen, signed by whom"
+    },
+    {
+      "file": "view.invalid-suite-freeze-unknown-field.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "a suite-freeze entry carries no frozen_at field"
+    },
+    {
+      "file": "view.valid-fixture-state-transition.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "valid",
+      "note": "fixture view with a state-transition entry: a counterexample refuted on the evidence entry EV01"
+    },
+    {
+      "file": "view.invalid-state-transition-evidence-refs-array.ledgerview.json",
+      "schema": "ledger-view",
+      "expect": "invalid",
+      "note": "evidence_refs is one id written as a string, never an array"
+    },
+    {
       "file": "run-record.valid.fixture-run.json",
       "schema": "urn:ahua:schema:ledger-view:v0#/$defs/fixture_run_record",
       "expect": "valid",

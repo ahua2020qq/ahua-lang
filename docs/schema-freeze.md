@@ -17,3 +17,11 @@
 
 - zcode 新增 `schema/ahualedger.schema.json`（`ec0dcfcd…`，目标设计未生效）并登记：`schema/README.md` 新哈希 `482382c2b766bf0f38ce33a30711bbfae8bf8864be826142e41c591a2b7c21f6`（旧 `baedbd1b…`）；`schema/diagnostics.json` 新哈希 `cb0aafa62d569602e1dae39c9013ef612ede0ff39b94f1a0db419b726f11a217`（旧 `08e63456…`）。
 - 四份已锚定 schema JSON 哈希未变，held-out `schema_v0` 锚点仍有效。
+
+## v3 落盘记录（2026-12-20 14:41 CST 初版；15:24 CST 更新至 0.0.14-seed 最终冻结，schema diff v2）
+
+- 依据：设计表 v2.3-r1（sha256 `8b309511…`，cubex 签收 `m-7b3d1bc5a394`，kimi-backup 复核 `m-0e6576ab6795`）与 PM `m-9eb6e54e4df6`。
+- **四份锚定 schema JSON 全部未变**：`ahuair` `c964d1d4…`、`ahuapatch` `ebd70c8a…`、`ahuadiag` `3b0ebff2…`、`ahuacontext` `fdedb301…`；held-out v2 `schema_v0` 锚点仍有效。
+- 记录哈希更新（非锚定项，按盘面实算对齐）：
+  - `schema/README.md` `84cb587e854fdf426634aed2ed0b84b82445caee370b80f497e75c31ba16dd79`（`0.0.14-seed` 注记、两种视图条目、规则 27、`secret<T>` 登记）
+  - `schema/diagnostics.json` `966eff6133df7c1bca1127c46688ee7b21659da985cd4646d73e312465a818a4`（`0.0.14-seed`，91 码；`E_PATCH_NON_ATOMIC`/`E_SECRET_ARTIFACT_PATH`/`E_SECRET_EXCEPTION`/`E_EVIDENCE_MISSING` 释义更新）。v3 收尾前注册表最终冻结在 `0.0.14-seed`，不再动版本号/释义。

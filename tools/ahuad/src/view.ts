@@ -5,7 +5,7 @@
 
 import type { KeyObject } from 'node:crypto';
 import { canonicalize } from '../../ahuac/src/jcs.ts';
-import { ROLES, SHA256, SHA256_NONZERO, isRecordValue, sha256Hex, signDigest, verifyDigest, type Fields, type LedgerRecord, type Problem } from './record.ts';
+import { ROLES, SHA256, SHA256_NONZERO, STATES, isRecordValue, sha256Hex, signDigest, verifyDigest, type Fields, type LedgerRecord, type Problem } from './record.ts';
 
 export const VIEW_FORMAT_VERSION = '0.1';
 const NONCE = /^[0-9a-f]{32}$/;
@@ -89,7 +89,43 @@ class ViewShape {
 const BINDING = ['obligation_id', 'subject_semantic_hash', 'contract_hash', 'interface_closure_hash', 'test_suite_hash', 'dataset_hash', 'environment_components', 'tool_versions', 'result', 'raw_log_blob_hash', 'artifact_blob_hash', 'timestamp', 'nonce', 'schema_version', 'level', 'producer_key_fingerprint', 'producer_role', 'producer_seat'] as const;
 const PROVENANCE = ['model', 'seed', 'prompt_hash', 'context_slice_digest', 'provenance_attainment', 'model_family_attainment'] as const;
 const EVIDENCE_ENTRY = ['kind', 'id', 'record_digest', ...BINDING, 'state', 'inclusion', 'signatures', 'target_node_id', 'claimed_independent', ...PROVENANCE] as const;
-const ENTRY_KINDS = ['evidence', 'execution', 'candidate', 'case-note'] as const;
+const ENTRY_KINDS = ['evidence', 'execution', 'candidate', 'case-note', 'suite-freeze', 'state-transition'] as const;
+const SUBJECT_KINDS = ['change', 'obligation', 'counterexample', 'evidence'] as const;
+const STATE_SETS: Record<string, readonly string[]> = STATES;
+/** Entry kinds a fixture view declares. An export view carries none of them in v0 (the descriptions of the two entries in the schema). */
+export const FIXTURE_ONLY_ENTRY_KINDS = ['suite-freeze', 'state-transition'] as const;
+
+/** $defs/inclusion: where the record sits in the signed chain. */
+function inclusionProblems(value: unknown, path: string, s: ViewShape): void {
+  if (!isRecordValue(value)) {
+    s.fail(path, 'expected an object with checkpoint_hash and seq');
+    return;
+  }
+  s.keys(value, path, ['checkpoint_hash', 'seq'], ['checkpoint_hash', 'seq']);
+  s.hash(value.checkpoint_hash, `${path}/checkpoint_hash`, true);
+  if (typeof value.seq !== 'number' || !Number.isSafeInteger(value.seq) || value.seq < 1) s.fail(`${path}/seq`, 'expected a positive safe integer');
+}
+
+/** $defs/signer: at least one signer, and a seat says its role. */
+function signaturesProblems(value: unknown, path: string, s: ViewShape): void {
+  if (!Array.isArray(value) || value.length === 0) {
+    s.fail(path, 'expected an array with at least one signer');
+    return;
+  }
+  value.forEach((signer, index) => {
+    const at = `${path}/${index}`;
+    if (!isRecordValue(signer)) {
+      s.fail(at, 'expected an object');
+      return;
+    }
+    s.keys(signer, at, ['key_fingerprint', 'signer_kind', 'signer_id'], ['key_fingerprint', 'signer_kind', 'signer_id', 'role']);
+    s.hash(signer.key_fingerprint, `${at}/key_fingerprint`, true);
+    if (signer.signer_kind !== 'seat' && signer.signer_kind !== 'human' && signer.signer_kind !== 'tool' && signer.signer_kind !== 'witness' && signer.signer_kind !== 'registry') s.fail(`${at}/signer_kind`, 'expected seat, human, tool, witness or registry');
+    s.text(signer.signer_id, `${at}/signer_id`, 1, 128);
+    if (signer.signer_kind === 'seat' && !('role' in signer)) s.fail(`${at}/role`, 'required when the signer is a seat');
+    if ('role' in signer && (typeof signer.role !== 'string' || !(ROLES as readonly string[]).includes(signer.role))) s.fail(`${at}/role`, `expected one of ${ROLES.join(', ')}`);
+  });
+}
 
 function entryProblems(entry: unknown, path: string, s: ViewShape): void {
   if (!isRecordValue(entry)) {
@@ -138,29 +174,8 @@ function entryProblems(entry: unknown, path: string, s: ViewShape): void {
       for (const key of ['test_suite_hash', 'dataset_hash'] as const) if (evidence[key] !== '0'.repeat(64)) s.fail(`${path}/${key}`, 'an E2 entry binds no test suite and no dataset: 64 zeros');
       if (evidence.producer_role !== 'Critic' && evidence.producer_role !== 'Verifier' && evidence.producer_role !== 'Warden') s.fail(`${path}/producer_role`, 'an E2 entry is produced by a Critic, a Verifier or a Warden');
     }
-    const inclusion = evidence.inclusion;
-    if (!isRecordValue(inclusion)) s.fail(`${path}/inclusion`, 'expected an object with checkpoint_hash and seq');
-    else {
-      s.keys(inclusion, `${path}/inclusion`, ['checkpoint_hash', 'seq'], ['checkpoint_hash', 'seq']);
-      s.hash(inclusion.checkpoint_hash, `${path}/inclusion/checkpoint_hash`, true);
-      if (typeof inclusion.seq !== 'number' || !Number.isSafeInteger(inclusion.seq) || inclusion.seq < 1) s.fail(`${path}/inclusion/seq`, 'expected a positive safe integer');
-    }
-    if (!Array.isArray(evidence.signatures) || evidence.signatures.length === 0) s.fail(`${path}/signatures`, 'expected an array with at least one signer');
-    else {
-      evidence.signatures.forEach((signer, index) => {
-        const at = `${path}/signatures/${index}`;
-        if (!isRecordValue(signer)) {
-          s.fail(at, 'expected an object');
-          return;
-        }
-        s.keys(signer, at, ['key_fingerprint', 'signer_kind', 'signer_id'], ['key_fingerprint', 'signer_kind', 'signer_id', 'role']);
-        s.hash(signer.key_fingerprint, `${at}/key_fingerprint`, true);
-        if (signer.signer_kind !== 'seat' && signer.signer_kind !== 'human' && signer.signer_kind !== 'tool' && signer.signer_kind !== 'witness' && signer.signer_kind !== 'registry') s.fail(`${at}/signer_kind`, 'expected seat, human, tool, witness or registry');
-        s.text(signer.signer_id, `${at}/signer_id`, 1, 128);
-        if (signer.signer_kind === 'seat' && !('role' in signer)) s.fail(`${at}/role`, 'required when the signer is a seat');
-        if ('role' in signer && (typeof signer.role !== 'string' || !(ROLES as readonly string[]).includes(signer.role))) s.fail(`${at}/role`, `expected one of ${ROLES.join(', ')}`);
-      });
-    }
+    inclusionProblems(evidence.inclusion, `${path}/inclusion`, s);
+    signaturesProblems(evidence.signatures, `${path}/signatures`, s);
     return;
   }
   if (entry.kind === 'execution') {
@@ -186,6 +201,33 @@ function entryProblems(entry: unknown, path: string, s: ViewShape): void {
     s.text(entry.id, `${path}/id`, 1, 64);
     s.text(entry.case, `${path}/case`, 1, 64);
     if ('note' in entry) s.text(entry.note, `${path}/note`, 0, 2000);
+    return;
+  }
+  if (entry.kind === 'suite-freeze') {
+    s.keys(entry, path, ['kind', 'id', 'obligation_id', 'test_suite_hash', 'signatures', 'inclusion'], ['kind', 'id', 'obligation_id', 'test_suite_hash', 'signatures', 'inclusion']);
+    s.text(entry.id, `${path}/id`, 1, 64);
+    if (typeof entry.obligation_id !== 'string' || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(entry.obligation_id)) s.fail(`${path}/obligation_id`, 'expected a ULID');
+    s.hash(entry.test_suite_hash, `${path}/test_suite_hash`, true);
+    inclusionProblems(entry.inclusion, `${path}/inclusion`, s);
+    signaturesProblems(entry.signatures, `${path}/signatures`, s);
+    return;
+  }
+  if (entry.kind === 'state-transition') {
+    s.keys(entry, path, ['kind', 'id', 'subject_kind', 'subject_id', 'from_state', 'to_state', 'signatures', 'inclusion'], ['kind', 'id', 'subject_kind', 'subject_id', 'from_state', 'to_state', 'reason', 'evidence_refs', 'signatures', 'inclusion']);
+    s.text(entry.id, `${path}/id`, 1, 64);
+    const subject = typeof entry.subject_kind === 'string' && (SUBJECT_KINDS as readonly string[]).includes(entry.subject_kind) ? entry.subject_kind : null;
+    if (subject === null) s.fail(`${path}/subject_kind`, `expected one of ${SUBJECT_KINDS.join(', ')}`);
+    if (typeof entry.subject_id !== 'string' || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(entry.subject_id)) s.fail(`${path}/subject_id`, 'expected a ULID');
+    // The states are the ledger's, spelled exactly: whether a counterexample is closed rests on to_state.
+    for (const key of ['from_state', 'to_state'] as const) {
+      const state = entry[key];
+      if (typeof state !== 'string' || state.length < 1) s.fail(`${path}/${key}`, 'expected a state name');
+      else if (subject !== null && !STATE_SETS[subject]?.includes(state)) s.fail(`${path}/${key}`, `expected one of ${STATE_SETS[subject]?.join(', ')}`);
+    }
+    if ('reason' in entry) s.text(entry.reason, `${path}/reason`, 1, 2000);
+    if ('evidence_refs' in entry) s.text(entry.evidence_refs, `${path}/evidence_refs`, 1, 64);
+    inclusionProblems(entry.inclusion, `${path}/inclusion`, s);
+    signaturesProblems(entry.signatures, `${path}/signatures`, s);
     return;
   }
   s.fail(`${path}/kind`, `expected one of ${ENTRY_KINDS.join(', ')}`);
