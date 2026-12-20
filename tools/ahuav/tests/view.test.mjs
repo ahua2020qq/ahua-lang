@@ -275,6 +275,47 @@ for (const [name, mutate, opt = {}] of repairs) {
   const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
   check("view.mjs 里没有以 claimed_independent 为条件的判定分支", /if\s*\([^)]*claimed_independent|claimed_independent\s*(===|!==|==)/.test(src), false);
 }
+// —— 6c. M02 注册表角色优先（PM m-260426c3817b 第 1 条，安全评审 HIGH）：给了注册表时，密钥角色以注册表为准 ——
+{
+  // export-valid 的 E1、E0 两行都由 dev-verifier 出具，视图与账本自报 Verifier。这里只改注册表副本里这把密钥的角色，
+  // 视图、账本一个字节不动（摘要与 attestation 照旧成立）——差异只可能来自注册表角色。
+  const keysDoc = JSON.parse(fs.readFileSync(path.join(V, "keys.json"), "utf8"));
+  const exp = JSON.parse(fs.readFileSync(path.join(V, "case-export-valid", "ledger-view.json"), "utf8"));
+  const producer = exp.entries[0].producer_key_fingerprint;
+  const regAs = (role) => {
+    const k = JSON.parse(JSON.stringify(keysDoc));
+    k.keys[producer].role = role;
+    const p = path.join(tmpRoot, "keys-producer-" + role.toLowerCase() + ".json").replace(/\\/g, "/");
+    fs.writeFileSync(p, JSON.stringify(k, null, 2) + "\n", "utf8");
+    return p;
+  };
+  const runExport = (keysPath) => {
+    const args = ["check", "--doc", "ahuair", BASE_GRAPH, "--view", path.join(V, "case-export-valid", "ledger-view.json").replace(/\\/g, "/"),
+      "--ledger", path.join(V, "records"), "--keys", keysPath];
+    for (const [f, d] of Object.entries(meta.blobs)) args.push("--blob", d.digest + "=" + path.join(V, d.file));
+    return cli(args);
+  };
+  check("前提：export-valid 的证据行自报的是 Verifier（E1 / E0 / 签名角色）",
+    exp.entries[0].producer_role + "/" + exp.entries[1].producer_role + "/" + exp.entries[0].signatures[0].role, "Verifier/Verifier/Verifier");
+  check("前提：注册表里这把生产密钥原本也是 Verifier", keysDoc.keys[producer].role, "Verifier");
+  const same = runExport(regAs("Verifier"));
+  check("注册表与自报一致（都是 Verifier）：不出 E_SELF_ASSERTED，退出码 0",
+    viewOf(same).filter((d) => d.code === "E_SELF_ASSERTED").length + "/" + same.exit, "0/0");
+  const asBuilder = runExport(regAs("Builder"));
+  const sa = viewOf(asBuilder).filter((d) => d.code === "E_SELF_ASSERTED");
+  check("注册表说生产密钥是 Builder、视图与账本自报 Verifier：E1 与 E0 两行都判自证，落点在生产密钥上",
+    sig(sa), sig([{ code: "E_SELF_ASSERTED", path: "/entries/0/producer_key_fingerprint" }, { code: "E_SELF_ASSERTED", path: "/entries/1/producer_key_fingerprint" }]));
+  const want = "注册表里生产密钥 " + producer.slice(0, 12) + "… 的角色是 Builder（视图自报 producer_role＝Verifier）：实现者自己出具的 evidence";
+  check("actual 写明注册表角色与自报角色（两行各一条）", sa.map((d) => d.actual).join("|"), want + "|" + want);
+  check("注册表角色优先：退出码 1，且不叠 E_EVIDENCE_MISSING（被拒的原因有自己的码）",
+    asBuilder.exit + "/" + viewOf(asBuilder).some((d) => d.code === "E_EVIDENCE_MISSING"), "1/false");
+  check("注册表角色优先：这两条之外视图层没有别的码", viewOf(asBuilder).length, 2);
+  // 原注册表里 dev-builder 本来就是 Builder，但生产密钥是另一把（Verifier）：只认生产密钥的角色，不因注册表里有 Builder 而误抓
+  const orig = runs.get("export-valid");
+  check("原注册表（另有 dev-builder 一把）：零自证诊断，退出码 0", viewOf(orig).filter((d) => d.code === "E_SELF_ASSERTED").length + "/" + orig.exit, "0/0");
+  const vsrc = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
+  check("实现确实读了注册表角色（o.keys.byId…role）", /o\.keys\.byId\.get\(fp\)[\s\S]{0,40}\.role/.test(vsrc), true);
+}
 
 
 // —— 6c. E_EVIDENCE_MISSING 的 0.0.14 判据（A1-r3-r1 §A.1）：按义务四支，逐例钉 ——

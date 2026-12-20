@@ -145,19 +145,19 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
     return reject("view_code", hits, "状态 " + e.state);
   }
   // M02（PM m-54ed3954cb04 第 2 条）：证据由它本该核验的那一方自证 → 永不计入。两个 IR 读得出的形态：
-  // ① 生产密钥同时以 Builder 角色签了这条记录；② E0 行的 producer_role＝Builder
-  //（E1 行的 producer_role 被 schema 限定成 Tester/Verifier，写不出 Builder，所以只能从签名侧判）。
-  // 判据用的是密钥与角色，不看 claimed_independent——schema/ledger-view.schema.json 的该字段释义逐字
-  // "Self-reported. Independence is derived from keys, seats and the runner trust domain; this field proves nothing."
-  const builderKeys = new Set((Array.isArray(e.signatures) ? e.signatures : [])
-    .filter((s) => s && s.role === "Builder").map((s) => s.key_fingerprint));
-  const bySig = builderKeys.has(e.producer_key_fingerprint);
-  const byRole = e.level === "E0" && e.producer_role === "Builder";
+  // ① 生产密钥同时以 Builder 角色签了这条记录；② E0 行的 producer_role＝Builder（E1 行写不出 Builder，只能从签名侧判）。
+  // 给了注册表（--keys）时以注册表里的密钥角色为准：视图自报的角色只是投影、可以写反，自报或注册表任一说是 Builder 就算
+  //（PM m-260426c3817b 第 1 条）；没有注册表时只按视图自报判。判据不看 claimed_independent——
+  // schema/ledger-view.schema.json 的该字段释义逐字 "Self-reported. Independence is derived from keys, seats and the runner trust domain; this field proves nothing."
+  const regRole = (fp) => (o.keys && o.keys.byId && typeof fp === "string" ? (o.keys.byId.get(fp) || {}).role : undefined);
+  const saysBuilder = (role, fp) => role === "Builder" || regRole(fp) === "Builder";
+  const builderKeys = new Set((Array.isArray(e.signatures) ? e.signatures : []).filter((s) => s && saysBuilder(s.role, s.key_fingerprint)).map((s) => s.key_fingerprint));
+  const bySig = builderKeys.has(e.producer_key_fingerprint), byRole = e.level === "E0" && saysBuilder(e.producer_role, e.producer_key_fingerprint);
   if (bySig || byRole) {
-    hits.push(mk("E_SELF_ASSERTED", at + (byRole ? "/producer_role" : "/producer_key_fingerprint"), who,
+    const selfSaid = byRole && e.producer_role === "Builder"; hits.push(mk("E_SELF_ASSERTED", at + (selfSaid ? "/producer_role" : "/producer_key_fingerprint"), who,
       "出具证据的一方不得是证据所要核验的那一方（实现者不能自证自己的实现）",
-      byRole ? "E0 行的 producer_role＝Builder：实现者自己出具的基础证据"
-        : "生产密钥 " + String(e.producer_key_fingerprint).slice(0, 12) + "… 同时以 Builder 角色签了这条记录",
+      selfSaid ? "E0 行的 producer_role＝Builder：实现者自己出具的基础证据" : regRole(e.producer_key_fingerprint) === "Builder" ? "注册表里生产密钥 " + String(e.producer_key_fingerprint).slice(0, 12) +
+        "… 的角色是 Builder（视图自报 producer_role＝" + String(e.producer_role) + "）：实现者自己出具的 evidence" : "生产密钥 " + String(e.producer_key_fingerprint).slice(0, 12) + "… 同时以 Builder 角色签了这条记录",
       "注册表 E_SELF_ASSERTED 逐字：Evidence for an obligation is asserted by the very party it is supposed to check. It never counts toward the obligation." +
         "（触发结构按 PM m-54ed3954cb04 第 2 条，不以 claimed_independent 为判据）"));
     return reject("view_code", hits, "证据由被核验方自证（E_SELF_ASSERTED）");
