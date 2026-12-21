@@ -2,7 +2,7 @@
 
 > [中文 README](README.md)
 
-> **Status: Draft / pre-alpha / not production-ready.** This repository is a protocol proposal and experiment-preparation workspace. It contains draft specs, JSON Schemas, examples, and a partial reference implementation (`tools/ahuac`). There is no complete merge-gate implementation and no measured empirical result yet. All empirical thresholds are pre-registered targets, not achieved results.
+> **Status: Draft / pre-alpha / not production-ready.** This repository is a protocol proposal and verification-tooling workspace. It contains draft specs and JSON Schemas (diagnostic-code registry `0.0.14-seed`), reference tooling (`tools/ahuac`, `tools/ahuav`, `tools/ahuad`, `tools/runner`), and development fixtures/tests (12 suites, 3,829 assertions). The v3 tuning fixtures match expected diagnostic codes 38/38 in staging (fixture-level protocol reconciliation, not a controlled evaluation); the sealed final confirmation set has not been executed (`execution_count=0`). There is no formal R1 gate acceptance or measured empirical result yet; some boundaries remain `NOT_MEASURED`, and all empirical thresholds are pre-registered targets, not achieved results.
 
 **Ahua** is a proposal for an **AI-native coding, verification, and merge protocol**. Its long-term research line is an experimental AI-native programming language / semantic substrate for verifiable, evolvable software.
 
@@ -21,8 +21,8 @@ Low-level verification languages and proof assistants ask whether the code itsel
 
 ## Current verifiable state (honest summary)
 
-- Completed: first-round independent feedback from 8 reviewers (6 bus seats + 2 external manual reviews), kimi/cubex dual review, decision plan v0.2; pre-registration v0.5 frozen; schema v0.0.1 drafts and sample suites; canonicalization spec revision 1 with reference tool `tools/ahuac` 0.2.0 (canonicalization/hashing plus a draft `.ahua` text parser/projector); 0.1 grammar and text corpus; held-out v2 fixtures frozen (tuning subset public, final confirmation set sealed; **not executed**, `execution_count=0`).
-- In progress: complete `tools/ahuav` gate implementation, `tools/ahuad` ledger tool, `tools/runner`, ledger-view `--fixture-mode`, cross-implementation checks, and the R1 gate.
+- Completed: first-round independent feedback from 8 reviewers (6 bus seats + 2 external manual reviews), kimi/cubex dual review, decision plan v0.2; pre-registration v0.5 frozen; schema drafts iterated to `0.0.14-seed` (four anchored schema JSON files unchanged; sample suites schema-v0 27/27, ledger-v0 39/39, ledger-view 25/25); canonicalization spec revision 1, `tools/ahuac` 0.2.0, `tools/ahuad`, `tools/runner`, and `tools/ahuav` (12 suites, 3,829 assertions; C1–C8 plus ledger-view `--fixture-mode`, context rules, and `NOT_MEASURED` boundaries); v3 tuning fixtures match expected diagnostic codes 38/38 in staging (fixture-level protocol reconciliation, not a controlled run); final confirmation set staged but **not executed** (`execution_count=0`).
+- In progress: V3 freeze/sign-off close-out, R1 controlled run (final confirmation set not yet executed), cross-implementation checks, host semantic normalization v0.1.
 - Not yet available: a complete gate implementation accepted at R1, measured valid/repair/false-merge/audit-cost results. Those will be published after the pre-registered gates are met.
 
 ## Repository layout
