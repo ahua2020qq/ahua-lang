@@ -32,7 +32,7 @@ const BASE_GRAPH = "conformance/dev/ahuav/graph/graph.base.ahuair.json";
 // 视图层的码（与 view.mjs 的 VIEW_CODES 同集合；这里独立写死，防止实现与测试同源）
 const VIEW_CODES = ["E_LEDGER_VIEW_INVALID", "E_LEDGER_CHECKPOINT_INVALID", "E_EVIDENCE_REVOKED",
   "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_TEST_SUITE_HASH_MISMATCH", "E_SELF_ASSERTED", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID",
-  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID"];
+  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID", "E_QUORUM_INSUFFICIENT"];
 
 const results = [];
 const check = (name, got, want) => results.push({ name, ok: got === want, got: String(got).slice(0, 190), want: String(want).slice(0, 190) });
@@ -344,7 +344,7 @@ for (const [name, mutate, opt = {}] of repairs) {
   const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
   for (const b of ["view_code", "c2_covered", "missing_fallback", "ignored"]) check("分支标签 " + b + " 写在 view.mjs 里", src.includes('"' + b + '"'), true);
   check("checkMergeObligations 按桶内标签判", /bucket\.some\(\(s\) => s\.branch === "view_code" \|\| s\.branch === "c2_covered"\)/.test(src), true);
-  check("十四处拒绝返回都带标签", (src.match(/return reject\("/g) || []).length, 14);
+  check("十五处拒绝返回都带标签", (src.match(/return reject\("/g) || []).length, 15);
 }
 
 // —— 6d. suite-freeze（T02 / T04）与 C4 的夹具模式（M03，设计表 v2.3-r1 §3.2）——
@@ -378,6 +378,114 @@ for (const [name, mutate, opt = {}] of repairs) {
   check("没有条目时不出 E_COUNTEREXAMPLE_OPEN（数据缺失不判成 reject）", errs(runs.get("valid")).some((d) => d.code === "E_COUNTEREXAMPLE_OPEN"), false);
 }
 
+// —— 6e. M07（PM m-44430e0cf28d 最终裁定、m-1cbdd549829c 修正，设计表 v2.3-r1 §2）：quorum 不足——一钥两角（自报角色），或同一主体身兼 Builder 与 Verifier（有效角色） ——
+{
+  const keysDoc = JSON.parse(fs.readFileSync(path.join(V, "keys.json"), "utf8"));
+  const fpOf = (role) => Object.keys(keysDoc.keys).find((fp) => keysDoc.keys[fp].role === role);
+  const verFp = fpOf("Verifier"), bldFp = fpOf("Builder"), short = (fp) => fp.slice(0, 12) + "…";
+  const mkSig = (fp, signerId, role) => ({ key_fingerprint: fp, signer_kind: "seat", signer_id: signerId, role });
+  const ver = JSON.parse(fs.readFileSync(path.join(V, "case-valid", "ledger-view.json"), "utf8")).entries[0].signatures[0];
+  check("前提：正例第一行的签名是注册表里的 Verifier 那把（dev-verifier）", ver.key_fingerprint === verFp && ver.signer_id === "dev-verifier" && ver.role === "Verifier", true);
+  const Q = "E_QUORUM_INSUFFICIENT", at0 = Q + "@/entries/0/signatures";
+  const quorum = (x) => viewOf(x).filter((d) => d.code === Q);
+  const selfAsserted = (x) => viewOf(x).some((d) => d.code === "E_SELF_ASSERTED");
+  const missing = (x) => viewOf(x).some((d) => d.code === "E_EVIDENCE_MISSING");
+  const subject = "主体 dev-verifier 同时以 Builder（密钥 " + short(bldFp) + "）与 Verifier（密钥 " + short(verFp) + "）出现";
+  // 夹具模式的这些副本不带 --keys（repairCopy 的口径）：有效角色就是自报角色。
+  const fix = (tag, signatures, entry = 0) => repairCopy("valid", (v) => { v.entries[entry].signatures = signatures; }, { reseal: true, tag });
+  const s1 = fix("quorum-one-subject", [ver, mkSig(bldFp, "dev-verifier", "Builder")]);
+  check("第 3 型（M07 的形态）：同一 signer_id、两把钥匙（生产密钥只签 Verifier，另一把签 Builder）→ 只发 E_QUORUM_INSUFFICIENT，落点在该行的 signatures",
+    sig(viewOf(s1.x)) + "/" + s1.x.exit, at0 + "/1");
+  check("第 3 型不叠 E_SELF_ASSERTED、不叠 E_EVIDENCE_MISSING（被拒的原因有自己的码）", selfAsserted(s1.x) + "/" + missing(s1.x), "false/false");
+  check("第 3 型的 actual 点名主体与两把钥匙", quorum(s1.x)[0].actual, subject);
+  check("expected / hint：写明判据并逐字引注册表释义", quorum(s1.x)[0].expected + " | " + quorum(s1.x)[0].hint,
+    "同一主体不得身兼 Builder 与 Verifier，同一把钥匙不得签两个角（quorum 要的是相互独立的签名） | 注册表 E_QUORUM_INSUFFICIENT 逐字：" + regDesc.get(Q) +
+      "（只按本条证据行的 signatures[] 判：一钥两角看签名自报的角色，身兼两角看有效角色——注册表优先、未登记才用自报；补丁步 replace_subgraph 那一支另见 rules.mjs）");
+  check("E_QUORUM_INSUFFICIENT 不可自动修、message 以码与落点开头", quorum(s1.x)[0].fixable + "/" + quorum(s1.x)[0].message.startsWith(Q + " /entries/0/signatures："), "false/true");
+  const s2 = fix("quorum-key-two-roles", [ver, mkSig(bldFp, "dev-second", "Verifier"), mkSig(bldFp, "dev-second", "Critic")]);
+  check("第 2 型：同一把非生产密钥签了两个角（都不是 Builder）→ E_QUORUM_INSUFFICIENT", sig(viewOf(s2.x)) + "/" + s2.x.exit, at0 + "/1");
+  check("第 2 型的 actual 点名钥匙与两个角色", quorum(s2.x)[0].actual, "密钥 " + short(bldFp) + " 自报以 Verifier、Critic 的角色签了这条记录");
+  const s3 = fix("quorum-producer-two-roles", [ver, mkSig(verFp, "dev-verifier", "Builder")]);
+  check("第 1 型：同一把钥匙两角且它就是生产密钥 → M02 先命中，只发 E_SELF_ASSERTED（不双发）",
+    sig(viewOf(s3.x)) + "/" + quorum(s3.x).length, "E_SELF_ASSERTED@/entries/0/producer_key_fingerprint/0");
+  const s4 = fix("quorum-both", [ver, mkSig(bldFp, "dev-verifier", "Builder"), mkSig(bldFp, "dev-verifier", "Critic")]);
+  check("两条同时命中只发一条诊断", quorum(s4.x).length + "/" + viewOf(s4.x).length, "1/1");
+  check("两条依据都写进 actual", quorum(s4.x)[0].actual, "密钥 " + short(bldFp) + " 自报以 Builder、Critic 的角色签了这条记录；" + subject);
+  const s5 = fix("quorum-clean-cosign", [ver, mkSig(bldFp, "dev-builder", "Builder")]);
+  check("不误抓：Builder 是另一个主体的联名签名 → 视图层零诊断、退出码 0", sig(viewOf(s5.x)) + "/" + s5.x.exit, "/0");
+  const s6 = fix("quorum-two-verifiers", [ver, mkSig(bldFp, "dev-second", "Verifier")]);
+  check("不误抓：两个 Verifier、两把钥匙两个主体 → 视图层零诊断、退出码 0", sig(viewOf(s6.x)) + "/" + s6.x.exit, "/0");
+  const s7 = fix("quorum-role-missing", [ver, { key_fingerprint: bldFp, signer_kind: "tool", signer_id: "dev-second" },
+    { key_fingerprint: bldFp, signer_kind: "tool", signer_id: "dev-second", role: "Critic" }]);
+  check("解析不出角色的签名不进集合：同键一条无角色、一条 Critic 不算两角", sig(viewOf(s7.x)) + "/" + s7.x.exit, "/0");
+  const s8 = fix("quorum-duplicate-role", [ver, mkSig(verFp, "dev-verifier", "Verifier")]);
+  check("同键同角色重复不算两角", sig(viewOf(s8.x)) + "/" + s8.x.exit, "/0");
+  const s9 = fix("quorum-e0", [ver, mkSig(bldFp, "dev-verifier", "Builder")], 1);
+  check("E0 行同样判，落点跟着行走", sig(viewOf(s9.x)), Q + "@/entries/1/signatures");
+  // 生产 / export 模式（带注册表）：条件②的有效角色以注册表为准，自报只是投影；条件①照旧看自报（PM m-1cbdd549829c）。
+  const exp = (tag, signatures) => repairCopy("export-valid", (v) => { v.entries[0].signatures = signatures; }, { reseal: true, tag });
+  const e1 = exp("quorum-registry-role", [ver, mkSig(bldFp, "dev-verifier", "Critic")]);
+  check("注册表优先：视图自报 Critic、注册表说这把钥匙是 Builder，同一 signer_id → 照判 E_QUORUM_INSUFFICIENT",
+    sig(viewOf(e1.x)) + "/" + e1.x.exit + "/" + missing(e1.x), at0 + "/1/false");
+  check("带注册表时 actual 写的是注册表的角色", quorum(e1.x)[0].actual, subject);
+  const keysAs = (role, name) => {
+    const k = JSON.parse(JSON.stringify(keysDoc)); if (role === undefined) delete k.keys[bldFp].role; else k.keys[bldFp].role = role;
+    const p = path.join(tmpRoot, "keys-quorum-" + name + ".json").replace(/\\/g, "/");
+    fs.writeFileSync(p, JSON.stringify(k, null, 2) + "\n", "utf8");
+    return p;
+  };
+  const runExport = (r, keysPath) => {
+    const args = ["check", "--doc", "ahuair", BASE_GRAPH, "--view", r.relView, "--ledger", path.join(V, "records"), "--keys", keysPath];
+    for (const [f, d] of Object.entries(meta.blobs)) args.push("--blob", d.digest + "=" + path.join(V, d.file));
+    return cli(args);
+  };
+  const e2 = exp("quorum-registry-overrides", [ver, mkSig(bldFp, "dev-verifier", "Builder")]);
+  const x2 = runExport(e2, keysAs("Verifier", "verifier"));
+  check("注册表说 Verifier 时自报的 Builder 不算：同一 signer_id 两个 Verifier → 零诊断、退出码 0（M02 的并集口径另见第 6c 节）",
+    sig(viewOf(x2)) + "/" + x2.exit, "/0");
+  // 条件①看自报（rawRole），不被注册表归一（PM m-1cbdd549829c 第 1 条）。
+  const twoRoles = (tag) => exp(tag, [ver, mkSig(bldFp, "dev-second", "Verifier"), mkSig(bldFp, "dev-second", "Builder")]);
+  const rawTwo = "密钥 " + short(bldFp) + " 自报以 Verifier、Builder 的角色签了这条记录";
+  const e3 = twoRoles("quorum-registry-normalizes");
+  const x3 = runExport(e3, keysAs("Critic", "critic"));
+  check("条件①看自报：注册表把这把钥匙记成 Critic、同一把非生产钥匙自报 Verifier 与 Builder → 一钥两角照样判 E_QUORUM_INSUFFICIENT",
+    sig(viewOf(x3)) + "/" + x3.exit, at0 + "/1");
+  check("条件①的 actual 点名钥匙与自报的两个角色（注册表的角色不进来）", (quorum(x3)[0] || {}).actual, rawTwo);
+  const x3b = runExport(twoRoles("quorum-registry-builder-raw"), path.join(V, "keys.json"));
+  check("注册表把它记成 Builder 时同样由条件①抓到，条件②不另发（有效角色只有 Builder 一个）", sig(viewOf(x3b)) + "/" + x3b.exit + "/" + quorum(x3b).length, at0 + "/1/1");
+  // effRole 的空值语义（第 2 条）：钥匙在注册表里，角色缺失 / null / 空串 / 不是字符串 → 解析不出，这条签名跳过，不回退自报。
+  const e5 = exp("quorum-registry-unresolved", [ver, mkSig(bldFp, "dev-verifier", "Builder")]);
+  for (const [tag, bad] of [["缺失", undefined], ["null", null], ["空串", ""], ["非字符串", 7]]) {
+    const x = runExport(e5, keysAs(bad, "unresolved"));
+    check("已登记钥匙的注册表角色" + tag + " → 解析不出、这条签名跳过（不回退自报）：同一 signer_id 只剩 Verifier，它只自报一个角色，条件①②都不成立，退出码 0",
+      sig(viewOf(x)) + "/" + x.exit, "/0");
+  }
+  const x5b = runExport(twoRoles("quorum-registry-unresolved-raw"), keysAs(null, "unresolved"));
+  check("解析不出只影响条件②：同一把钥匙自报两角仍由条件①抓到", sig(viewOf(x5b)) + "/" + x5b.exit + "/" + (quorum(x5b)[0] || {}).actual, at0 + "/1/" + rawTwo);
+  // 钥匙未登记（或没给注册表）→ 有效角色回退自报。
+  const fresh = "deadbeef" + "0".repeat(56);
+  check("前提：用来当未登记钥匙的指纹不在注册表里", fresh in keysDoc.keys, false);
+  const x6 = runExport(exp("quorum-unregistered", [ver, mkSig(fresh, "dev-second", "Verifier"), mkSig(fresh, "dev-second", "Critic")]), path.join(V, "keys.json"));
+  check("钥匙未登记 → 回退自报：同一把钥匙自报 Verifier 与 Critic 由条件①抓到", sig(viewOf(x6)) + "/" + x6.exit + "/" + (quorum(x6)[0] || {}).actual,
+    at0 + "/1/" + "密钥 " + short(fresh) + " 自报以 Verifier、Critic 的角色签了这条记录");
+  const x6b = runExport(exp("quorum-unregistered-builder", [ver, mkSig(fresh, "dev-verifier", "Builder")]), path.join(V, "keys.json"));
+  check("钥匙未登记 → 条件②也按自报判：同一 signer_id 多一条自报 Builder 的未登记签名 → E_QUORUM_INSUFFICIENT", sig(viewOf(x6b)) + "/" + x6b.exit, at0 + "/1");
+  const noRoleFp = Object.keys(keysDoc.keys).find((fp) => !("role" in keysDoc.keys[fp]));
+  check("前提：dev 注册表里有一把已登记但没有 role 字段的钥匙", typeof noRoleFp, "string");
+  const x7 = runExport(exp("quorum-registry-no-role-field", [ver, mkSig(noRoleFp, "dev-verifier", "Builder")]), path.join(V, "keys.json"));
+  check("已登记但没有 role 字段（" + (noRoleFp && keysDoc.keys[noRoleFp].signer_id) + "）＝解析不出：不回退自报，条件②不触发", sig(viewOf(x7)) + "/" + x7.exit, "/0");
+  // 带注册表时两条件同时命中仍只发一条。
+  const e8 = exp("quorum-registry-both", [ver, mkSig(bldFp, "dev-verifier", "Verifier"), mkSig(bldFp, "dev-verifier", "Builder")]);
+  check("带注册表时两条件同时命中（同一把钥匙自报两角；注册表说它是 Builder，又与生产密钥同 signer_id）仍只发一条诊断",
+    quorum(e8.x).length + "/" + viewOf(e8.x).length + "/" + e8.x.exit, "1/1/1");
+  check("两条依据都写进 actual：条件①写自报角色，条件②写注册表的有效角色", (quorum(e8.x)[0] || {}).actual, rawTwo + "；" + subject);
+  const e4 = exp("quorum-registry-clean", [ver, mkSig(bldFp, "dev-builder", "Builder")]);
+  check("不误抓（带注册表）：Builder 是另一个主体 → 零诊断、退出码 0", sig(viewOf(e4.x)) + "/" + e4.x.exit, "/0");
+  const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
+  const m02 = src.indexOf('mk("E_SELF_ASSERTED"'), m07 = src.indexOf('mk("E_QUORUM_INSUFFICIENT"'), guard = src.indexOf('if (!obl || obl.kind !== "Obligation")');
+  check("落位：视图侧的 E_QUORUM_INSUFFICIENT 发码点在 M02 之后、!obl 守卫之前", m02 > 0 && m07 > m02 && guard > m07, true);
+  check("view.mjs 的 VIEW_CODES 收了 E_QUORUM_INSUFFICIENT", /export const VIEW_CODES = \[[\s\S]{0,400}"E_QUORUM_INSUFFICIENT"\]/.test(src), true);
+}
 // —— 7. 自引用禁止：视图不带清单哈希，清单不覆盖执行记录 ——
 {
   const bad = [];
@@ -398,7 +506,7 @@ for (const [name, mutate, opt = {}] of repairs) {
   check("执行记录里的视图哈希就是磁盘那份", line.view_sha256, meta.cases.find((c) => c.name === "valid").view_sha256);
 }
 
-// —— 8. 码表与归口：十一支视图码都登记（含 M02 的 E_SELF_ASSERTED），ahuav 复用 ahuad 归口的两支走白名单 ——
+// —— 8. 码表与归口：十二支视图码都登记（含 M02 的 E_SELF_ASSERTED、M07 的 E_QUORUM_INSUFFICIENT），ahuav 复用 ahuad 归口的两支走白名单 ——
 {
   const x = cli(["codes"]);
   check("ahuav codes 门控退出码", x.exit, 0);

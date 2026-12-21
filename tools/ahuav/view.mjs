@@ -23,7 +23,7 @@ const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 export const VIEW_CODES = ["E_LEDGER_VIEW_INVALID", "E_LEDGER_CHECKPOINT_INVALID", "E_EVIDENCE_REVOKED",
   "E_SUBJECT_HASH_MISMATCH", "E_EVIDENCE_STALE", "E_TEST_SUITE_HASH_MISMATCH", "E_SELF_ASSERTED", "E_EVIDENCE_MISSING", "E_LEDGER_WITNESS_INVALID",
-  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID"];
+  "E_TEST_SUITE_AUTHOR_MISMATCH", "E_TEST_SUITE_SIGNATURE_INVALID", "E_QUORUM_INSUFFICIENT"];
 // 夹具模式明确不判的四支（PM 裁决，docs/ledger-view-field-conventions.md §6）。名字与被跳过的注册表码一一对应，方便对账：
 //   E_LEDGER_SIGNATURE_INVALID／E_LEDGER_KEY_UNREGISTERED：视图只投影绑定字段与签名者标识，不带原始 ledger payload 与签名原始字节，
 //     record_digest 验签与注册表解析无从执行；
@@ -161,6 +161,37 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
       "注册表 E_SELF_ASSERTED 逐字：Evidence for an obligation is asserted by the very party it is supposed to check. It never counts toward the obligation." +
         "（触发结构按 PM m-54ed3954cb04 第 2 条，不以 claimed_independent 为判据）"));
     return reject("view_code", hits, "证据由被核验方自证（E_SELF_ASSERTED）");
+  }
+  // M07（PM m-44430e0cf28d 最终裁定、m-1cbdd549829c 修正；设计表 v2.3-r1 §2 M07）：quorum 要的是相互独立的签名。只看本条证据行的 signatures[]，两种形态任一命中就不计入：
+  // ① 一钥两角——同一 key_fingerprint 的签名自报了两个及以上不同的角色（rawRole：直接看 signatures[].role，不被注册表归一）；② 同一主体身兼 Builder 与 Verifier——同一个非空 signer_id 的有效角色（effRole）里有 Builder 也有 Verifier。
+  // effRole：钥匙在注册表里登记了就只认注册表的角色——非空字符串才用，role 是 null / 缺失 / 空串 / 不是字符串都算解析不出（记 null），不回退自报；没给注册表或钥匙未登记才回退自报。
+  // 解析不出角色的签名不进对应集合，同键同角色重复不算。排在 M02 之后：生产密钥自己以 Builder 签的行先由上面记 E_SELF_ASSERTED（单行先到先得，不双发）。
+  const rawRole = (s) => (typeof s.role === "string" && s.role ? s.role : null);
+  const regOf = (s) => (o.keys && o.keys.byId && typeof s.key_fingerprint === "string" ? o.keys.byId.get(s.key_fingerprint) : undefined);
+  const effRole = (s) => { const r = regOf(s); return r === undefined ? rawRole(s) : typeof (r && r.role) === "string" && r.role ? r.role : null; };
+  const rolesOfKey = new Map(), rolesOfSigner = new Map();
+  for (const s of (Array.isArray(e.signatures) ? e.signatures : [])) {
+    if (!s || typeof s !== "object") continue;
+    const add = (map, k, role) => {
+      if (role === null || typeof k !== "string" || !k) return;
+      if (!map.has(k)) map.set(k, []);
+      if (!map.get(k).some((x) => x.role === role)) map.get(k).push({ role, fp: s.key_fingerprint });
+    };
+    add(rolesOfKey, s.key_fingerprint, rawRole(s));
+    add(rolesOfSigner, s.signer_id, effRole(s));
+  }
+  const faults = [];
+  for (const [fp, list] of rolesOfKey) if (list.length >= 2) faults.push("密钥 " + String(fp).slice(0, 12) + "… 自报以 " + list.map((x) => x.role).join("、") + " 的角色签了这条记录");
+  for (const [id, list] of rolesOfSigner) {
+    const b = list.find((x) => x.role === "Builder"), v = list.find((x) => x.role === "Verifier");
+    if (b && v) faults.push("主体 " + id + " 同时以 Builder（密钥 " + String(b.fp).slice(0, 12) + "…）与 Verifier（密钥 " + String(v.fp).slice(0, 12) + "…）出现");
+  }
+  if (faults.length) {
+    hits.push(mk("E_QUORUM_INSUFFICIENT", at + "/signatures", who,
+      "同一主体不得身兼 Builder 与 Verifier，同一把钥匙不得签两个角（quorum 要的是相互独立的签名）", faults.join("；"),
+      "注册表 E_QUORUM_INSUFFICIENT 逐字：The merge lacks the signatures its risk tier requires, or one subject holds several roles: " +
+        "Builder equals Verifier, or one key signs for two roles.（只按本条证据行的 signatures[] 判：一钥两角看签名自报的角色，身兼两角看有效角色——注册表优先、未登记才用自报；补丁步 replace_subgraph 那一支另见 rules.mjs）"));
+    return reject("view_code", hits, "同一主体或同一密钥身兼多角（quorum 不足）");
   }
   if (!obl || obl.kind !== "Obligation") return reject("ignored", hits, "obligation_id 不在被验证的图上（该引用由 C2 出码）");
   if (!target) return reject("c2_covered", hits, "义务的目标节点不在图上（该引用由 C2 出码）");
