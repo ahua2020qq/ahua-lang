@@ -41,3 +41,80 @@ zcode 开工对齐发现 v1（722877c9）存在实质缺陷（m-883532cff007）�
   - kimi：`m-4ce906bdecf7`，按修正锚点重签公开 `85d5cc05…` + vault `c1faa62c…`（替代此前误写旧锚点的签文；kimi 误将签文写入 vault manifest 文件，guardian 已精确恢复 `c1faa62c…`）。
 - 访问日志（写入 MANIFEST `access_log`）：探针+DESIGN 案例级暴露（触发轮换）；zcode 未过滤 `git status` 仅列出旧/退役目录名（不触发）；qoder 全仓 Grep 命中旧 DESIGN/tuning M08 三行（不触发）。
 - 纪律：自本记录起 v2 夹具冻结；实现方仅可读调参 38 例；不得修改夹具/最终集；最终集仅在 R1 受控 harness 运行一次并追加外置执行记录；任何后续修改须按 B16 经 kimi/cubex 双评审、重生成 MANIFEST 并重签。
+
+## V3 冻结记录（2026-12-21 rev4 双签；2026-12-22 PM 原子切换完成）
+
+> 双签已完成；老板第 1 问已批准原子切换，PM 已于 2026-12-22 完成单次原子切换：V3 为唯一现役，V2 已原样封存至回滚区。未运行 R1；`execution_count=0`。
+
+### 人话版
+
+现在用的 V2 一个字节不动。先把 V3 新文件放进候选区，公开调参材料与受限最终材料分开摆放；把文件哈希、每例绑定、公开/私有清单、访问与事故留痕一次算齐，再由 **cubex 和 kimi-backup** 两席独立全面复核并签字。签完由 PM 一次性整体换成 V3，V2 原样封存随时可退回。公开仓库只放文档和代码，不放 held-out 夹具/清单。
+
+### 冻结对象与清单
+
+- 公开 MANIFEST：`conformance/held-out/MANIFEST.sha256`
+  - sha256 `56a8ea9bb06fa4144399e1ac6a34a067c908fe8405bdc715302435cf3cca10a8`
+  - 调参 38 例明细 + supplement + 最终集 opaque IDs/count + 私有承诺 + 公开安全访问摘要；公开 181 files。
+- 公开 `index.json`：`conformance/held-out/index.json`
+  - sha256 `aba74462a721145ce671e28aa02775cfe8339bbc7df1e6feb5e3a5edcde03fc3`
+- 受限私有 MANIFEST：`D:/zhipu/nextcoding/ahua-heldout-final-vault/MANIFEST.private.json`
+  - sha256 `8b03f8d5dc1b13f72118b461722b750ac5b3ec2e447b8f0b0ee300993f7868a4`
+  - 受限最终 52 件 + `index.private.json` + `D:/zhipu/nextcoding/ahua-heldout-final-vault/coverage-change.private.md` = 54 files；完整访问留痕仅在受限域。
+- 结构：50 = 38 调参 + 12 最终；valid=10 / invalid=40；40 个 reject 码唯一；最终集 `execution_count=0`。
+
+### 私有清单承诺：字段形状与读者核法
+
+`final_confirmation_set.sealed_vault_manifest_sha256` 是受限 `D:/zhipu/nextcoding/ahua-heldout-final-vault/MANIFEST.private.json` **精确文件字节的 SHA-256**，不是从公开数据计算的 Merkle root。获准读取受限域的读者对该文件实算 SHA-256，必须与上述 64 位小写十六进制值相等；再逐项核该清单 `files[path].sha256`、bytes、LF_count。公开读者只能核字段形状、公开承诺一致性与计数，不能据公开数据重建受限内容。
+
+### 工具 / schema 版本
+
+- 工具/schema 提交基准：`1a741aa`（3829 证据采集时；本记录合入的文档提交不改工具/schema）；diagnostics `0.0.14-seed`（91 码，出处：公开仓 README.md L5、schema/diagnostics.json L3）。
+- 12 套件：**3829 断言 / 0 不一致 / 全 exit 0**。这是 12-21 批12 在 Windows Node v22.23.4 的独立实跑记录；`tools/ahuav/README.md` L134 为前次记录，本次证据在 `D:/zhipu/nextcoding/ahua-heldout-v3-work/candidate-v3/freeze-evidence-v3/suite-3829-evidence.json`。
+- `schema_v0` 四锚不变：ahuair `c964d1d4…`、ahuapatch `ebd70c8a…`、ahuadiag `3b0ebff2…`、ahuacontext `fdedb301…`。
+- 公开工具、schema、文档版本锚以 `1a741aa` 提交对象为基准；held-out 清单/index 不在该提交对象中，须对候选副本实算，不能冒充提交对象。工作树 dev run-record 的探针追加不混入公开候选证据。
+- `not_measured` 判据模板 rev2 `dea29d81…`、脚本 `85b6cf24…`、报告 `b95ec0bf…`、PROVENANCE `47f1eae6…` 纳入冻结证据。
+
+### V3 变更（公开尺度）
+
+仅披露：夹具表达/结构修复、元数据修正、context 载体纳入。最终例的具体字段、反例细节和逐文件变化均密封于受限 `D:/zhipu/nextcoding/ahua-heldout-final-vault/coverage-change.private.md` 与私有清单，公开文本不列新最终码名或字段细节。
+
+每例 fixture 三方绑定（manifest 实算 sha = 参数 = 预绑定行，视图 sha 三方一致）入 `D:/zhipu/nextcoding/ahua-heldout-v3-work/candidate-v3/bindings/`。 唯一 active R1 参数锁为 `D:/zhipu/nextcoding/ahua-heldout-v3-work/candidate-v3/bindings/r1-param-lock-rev3.json`（sha256 `f15e213205a98dbb3b9345baffe5bbedf80eee5d53146578d038806e5a66e890`）；`r1-param-lock.json` 与 rev2 仅留痕，不用于 R1。expected-harness 的 graph 步只放 ahuair/视图码，patch 步放 ahuapatch/context 码；final 12 的 expected-harness 步骤已按源码归位（逐例映射仅见受限 R1 参数锁与私有清单），此为源码语义核验，未运行 final 12。密钥注册表为**声明式身份参考**，不是可验公钥；签名/密钥身份校验属 fixture 模式声明的 NOT_MEASURED 边界。
+
+### 访问与事故留痕（公开安全摘要）
+
+1. 12-19 既有探针与设计暴露事件，旧最终集轮换；公开指针 `docs/incident-20261219-final-set-probe.md`。
+2. 未过滤状态输出与全仓检索事件：仅既有/退役材料，不触发新轮换；完整记录见受限 access_log。
+3. 误抄事件：含最终共性设计信息，细节仅见受限 access_log；涉及席位及读态如实登记，未知不写成未读。实现提交于 13:11:08Z；误抄函 13:11:55Z 发出时 PM 已自述 push。**老板裁定不轮换 final 12（原文）**。
+4. 调参副本误导入事故及恢复：仅涉及 tuning，完整记录与复盘见受限 access_log；恢复后逐字节验收通过。
+5. 探针出处链演进与中间报告改写披露：见受限 PROVENANCE。
+
+### R1 验收口径（老板第 4 问选 b，不改 harness）
+
+```text
+12 例逐步 expected 码集/exit 全符
+∧ mismatches 空 ∧ unasserted 空 ∧ 无环境/绑定失败
+∧ rev2 双向判据：每条命中 allow + 每例恰 6 条 + 预期类别集合各恰一次 + 精确 case id
+```
+
+- 允许 7 类：3 条 fixture cli_stderr、S03、S04、CONTEXT 类、repo_hash 类（逐例适用表密封于受限 R1 参数锁 rev3/私有清单，公开不列逐例映射）；C4 数字归一化，其余 exact sha256。
+- 六类额外声明与 C4 未覆盖分支出现即 fail；清单外任何条 fail。空、缺、多、重复、错 case id 均 fail。
+- R1 报告须附 matcher 实际运行结果与模板运行时哈希断言，保留全部 not_measured 原文与归类，不只看 exit 0。
+- 当前 harness 文档「非空=未判完」与 verdict/exit 只看 mismatches 的口径不一致如实记录；选 b 是预批准清单，不是静默放宽。
+
+### 双签（真实顶班署名）
+
+- 老板第 2 问原话：「仍然 kimi + cubex 双签，kimi-backup活了。」
+- 双签席：**cubex + kimi-backup**。签文写明老板 2026-12-22 指示「kimi-backup活了」，由 kimi-backup 作为 kimi 侧复核席顶班会签；原 kimi 席位当时离线（总线 last_seen 2026-12-19T11:50Z），未冒签原 kimi。
+- cubex 签文 `m-a21cb149b928`（UTC 2026-12-21T17:35:11Z）与 kimi-backup 签文 `m-46f7d986470c`（UTC 2026-12-21T17:36:21Z）均独立全量复验通过、不符项=无。k3 只做合规/结构复核，不充 B16 双签席；PM 与 guardian 不签。
+- kimi-backup 的 rev3 签文 `m-800702a6b18b` 已撤回，仅作留痕，不作双签依据。
+- 老板第 1 问已批准候选域晋升与双签后原子切换；由 PM 执行单次切换，V2 原样封存。
+
+### 回滚锚
+
+- 公开 V2：MANIFEST `85d5cc05…`（43846 B）、index `c71630ea…`（13169 B）、`docs/heldout-freeze.md` `de159672…`（6563 B）；公开 main `1a741aa`。
+- 私有 V2 承诺 `c1faa62c…`（沿用公开承诺，未重读私有件）。
+- 切换前 V2 为唯一现役；2026-12-22 PM 已完成单次原子切换，V2 公开目录与 vault 整体封存于 `D:/zhipu/nextcoding/ahua-heldout-v2-rollback-20261222/{public-held-out,final-vault}/`，可按切换计划核锚切回；切换后 V3 为唯一现役。
+
+### 停点
+
+PM 已于 2026-12-22 完成原子切换并保持停点：须 PM 报老板并等老板单独一句「启动 R1」再执行唯一一次 R1（`execution_count 0→1`；失败保留原样计数）。
