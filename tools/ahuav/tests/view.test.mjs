@@ -340,11 +340,25 @@ for (const [name, mutate, opt = {}] of repairs) {
     sig([{ code: "E_EVIDENCE_STALE", path: "/entries/0/contract_hash" }, { code: "E_TEST_SUITE_HASH_MISMATCH", path: "/entries/0/test_suite_hash" }]));
   check("T01：套件哈希单独不符时不发 E_EVIDENCE_STALE（§3.1 的 T01 行没有被抑制的码）",
     viewOf(runs.get("suite-stale")).some((d) => d.code === "E_EVIDENCE_STALE"), false);
-  // 结构判定：五个无码分支各有标签，checkMergeObligations 只看标签，不读图层诊断。
+  // 结构判定：各拒绝分支各有标签，checkMergeObligations 只看标签，不读图层诊断。
   const src = fs.readFileSync(path.join(ROOT, "tools", "ahuav", "view.mjs"), "utf8");
-  for (const b of ["view_code", "c2_covered", "missing_fallback", "ignored"]) check("分支标签 " + b + " 写在 view.mjs 里", src.includes('"' + b + '"'), true);
+  for (const b of ["view_code", "c2_covered", "missing_fallback", "ignored", "state_not_counted"]) check("分支标签 " + b + " 写在 view.mjs 里", src.includes('"' + b + '"'), true);
   check("checkMergeObligations 按桶内标签判", /bucket\.some\(\(s\) => s\.branch === "view_code" \|\| s\.branch === "c2_covered"\)/.test(src), true);
   check("十五处拒绝返回都带标签", (src.match(/return reject\("/g) || []).length, 15);
+  // A 路线（PM m-9a7fed76a6b9 / m-f5d748fed970）：revoked/superseded 历史行不计入且不逐行发码；
+  // 仅同义务无 accepted 接替时由门控层按原 /entries/<i>/state 逐行发 E_EVIDENCE_REVOKED。
+  const revokedD = (x) => viewOf(x).filter((d) => d.code === "E_EVIDENCE_REVOKED");
+  for (const name of ["revoked-replaced", "superseded-replaced"]) {
+    check(name + " 有 valid 接替：视图层零诊断、exit 0", viewOf(runs.get(name)).length + "/" + runs.get(name).exit, "0/0");
+    check(name + " 不发 E_EVIDENCE_REVOKED", revokedD(runs.get(name)).length, 0);
+  }
+  check("revoked-multi：两条 revoked 无 valid → 逐行两条 E_EVIDENCE_REVOKED（原落点）",
+    sig(revokedD(runs.get("revoked-multi"))), sig([{ code: "E_EVIDENCE_REVOKED", path: "/entries/0/state" }, { code: "E_EVIDENCE_REVOKED", path: "/entries/1/state" }]));
+  check("revoked-multi：不叠 E_EVIDENCE_MISSING", missing(runs.get("revoked-multi")).length, 0);
+  check("revoked-mixed：REVOKED 与 subject-mismatch 专码都发、不叠 MISSING",
+    sig(viewOf(runs.get("revoked-mixed"))), sig([{ code: "E_EVIDENCE_REVOKED", path: "/entries/0/state" }, { code: "E_SUBJECT_HASH_MISMATCH", path: "/entries/1/subject_semantic_hash" }]));
+  check("revoked-mixed：不叠 E_EVIDENCE_MISSING", missing(runs.get("revoked-mixed")).length, 0);
+  check("实现：state_not_counted 分支与 deferred stateHit 存在", /return reject\("state_not_counted"/.test(src) && /s\.branch === "state_not_counted"/.test(src) && /stateHit/.test(src), true);
 }
 
 // —— 6d. suite-freeze（T02 / T04）与 C4 的夹具模式（M03，设计表 v2.3-r1 §3.2）——

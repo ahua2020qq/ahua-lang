@@ -2,7 +2,7 @@
 
 > [English README](README.en.md)
 
-> **状态：Draft / pre-alpha / not production-ready。** 本仓库当前是协议提案与验证工具链实验仓：已有规范/schema 草案（诊断码注册表 `0.0.14-seed`）、参考实现与验证工具（`tools/ahuac`、`tools/ahuav`、`tools/ahuad`、`tools/runner`）及开发夹具/测试（12 套件、3829 条断言）；v3 调参夹具在 staging 侧 38/38 命中期望诊断码（夹具级协议对账，不是受控评测结果）；V3 held-out 夹具已由 cubex 与 kimi-backup 双签并原子切换冻结（公开调参 38 例 + 受限最终集 12 例私有封存）；受限最终集已按老板启动令执行唯一一次 R1，结果失败/中止（1 例通过、1 例与冻结期望不符、10 例未执行，`execution_count=1`），失败原样保留、不重跑；尚无正式门禁验收与实测成绩，部分边界仍为 `NOT_MEASURED`，所有经验指标仍为预注册门槛，不是已取得的结果。
+> **状态：Draft / pre-alpha / not production-ready。** 本仓库当前是协议提案与验证工具链实验仓：已有规范/schema 草案（诊断码注册表 `0.0.14-seed`）、参考实现与验证工具（`tools/ahuac`、`tools/ahuav`、`tools/ahuad`、`tools/runner`）及开发夹具/测试（12 套件、3887 条断言）；v3 调参夹具在 staging 侧 38/38 命中期望诊断码（夹具级协议对账，不是受控评测结果）；V3 held-out 夹具已由 cubex 与 kimi-backup 双签并原子切换冻结（公开调参 38 例 + 受限最终集 12 例私有封存）；受限最终集已按老板启动令执行唯一一次 R1，结果失败/中止（1 例通过、1 例与冻结期望不符、10 例未执行，`execution_count=1`），失败原样保留、不重跑；尚无正式门禁验收与实测成绩，部分边界仍为 `NOT_MEASURED`，所有经验指标仍为预注册门槛，不是已取得的结果。
 
 **Ahua** 是一个 **AI 原生编码、验证与合并协议提案（AI-native coding, verification and merge protocol — proposal / draft）**；长期研究线是"面向可验证、可持续演化软件的实验性 AI 原生编程语言 / 语义基底"。
 
@@ -17,7 +17,7 @@ AI 助手正在成为主要代码生产者，人类逐行审代码不再是可�
 
 ## 当前可验证状态（如实声明）
 
-- 已完成：第一轮 8 份独立反馈（6 总线席位 + ChatGPT 6.3 / Claude Fable 5.2 外部意见，external manual, self-reported identity）、kimi/cubex 双评审及差异复核；《Ahua 项目决策方案 v0.2》通过（kimi 0.96、cubex 0.88）；预注册 v0.5 冻结；schema 草案迭代至 `0.0.14-seed`（四份锚定 schema JSON 未变，样例 schema-v0 27/27、ledger-v0 39/39、ledger-view 25/25）；`spec/canonicalization.md` 修订 1、`tools/ahuac` 0.2.0、`tools/ahuad`、`tools/runner`、`tools/ahuav`（12 套件、3829 条断言；含 C1–C8 与 ledger-view `--fixture-mode`、ctx 规则、`NOT_MEASURED` 边界）；v3 调参夹具在 staging 侧 38/38 命中期望诊断码（夹具级协议对账，非受控运行）；V3 held-out 已由 cubex 与 kimi-backup 双签并原子切换冻结（公开调参 38 例 + 受限最终集 12 例私有封存）；受限最终集已按老板启动令执行唯一一次 R1，结果**失败/中止**（1 例通过、1 例与冻结期望不符、10 例未执行，`execution_count=1`），失败原样保留、不重跑。
+- 已完成：第一轮 8 份独立反馈（6 总线席位 + ChatGPT 6.3 / Claude Fable 5.2 外部意见，external manual, self-reported identity）、kimi/cubex 双评审及差异复核；《Ahua 项目决策方案 v0.2》通过（kimi 0.96、cubex 0.88）；预注册 v0.5 冻结；schema 草案迭代至 `0.0.14-seed`（四份锚定 schema JSON 未变，样例 schema-v0 27/27、ledger-v0 39/39、ledger-view 25/25）；`spec/canonicalization.md` 修订 1、`tools/ahuac` 0.2.0、`tools/ahuad`、`tools/runner`、`tools/ahuav`（12 套件、3887 条断言；含 C1–C8 与 ledger-view `--fixture-mode`、ctx 规则、`NOT_MEASURED` 边界）；v3 调参夹具在 staging 侧 38/38 命中期望诊断码（夹具级协议对账，非受控运行）；V3 held-out 已由 cubex 与 kimi-backup 双签并原子切换冻结（公开调参 38 例 + 受限最终集 12 例私有封存）；受限最终集已按老板启动令执行唯一一次 R1，结果**失败/中止**（1 例通过、1 例与冻结期望不符、10 例未执行，`execution_count=1`），失败原样保留、不重跑。
 - 进行中：R1 失败复盘与（如需）修复/重新冻结/双签后由老板另批新轮次；交叉测试与宿主语义规范化 v0.1。
 - 尚无：正式 R1 运行验收、实测合法率/修复率/误合并率/审计成本数据；部分边界仍为 `NOT_MEASURED`（见 `tools/ahuav/README.md`）。达到门槛后发布原始实验数据与实测报告。
 - 名称初始检索见 `docs/name-search-initial.md`（完整商标检索尚未完成）。

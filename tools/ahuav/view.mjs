@@ -75,8 +75,10 @@ const BIND_FIELDS = ["obligation_id", "subject_semantic_hash", "contract_hash", 
   //   view_code：这一行自己带了码，hits 已经进了 out；
   //   c2_covered：义务的目标节点不在图上，由 C2 出码（rules.mjs:84-85 登记 /target → :444 逐节点 checkRefs → :122）；
   //   missing_fallback：E2、等级不符、result 不是 pass 三支没有自己的码，由 E_EVIDENCE_MISSING 兜底（注册表 0.0.14-seed 释义）；
+  //   state_not_counted：state 为 revoked / superseded 的历史证据行不计入，且不在逐行阶段发码；待门控层 checkMergeObligations 按义务判定——
+  //     同义务只要存在 accepted 的 valid 证据就不发码；无 accepted 时由该分支保存的 stateHit 逐行发出 E_EVIDENCE_REVOKED（原 /entries/<i>/state 落点）。
   //   ignored：obligation_id 不是图上的义务，视图行零诊断、不进桶；Merge 点名了不存在的义务时由 C2 rules.mjs:101 出码。
-  const reject = (branch, hits, reason) => ({ ok: false, hits, reason, branch });
+  const reject = (branch, hits, reason, extra) => Object.assign({ ok: false, hits, reason, branch }, extra || {});
 function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
   const hits = [];
   const obl = byId.get(e.obligation_id);
@@ -139,10 +141,11 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
     }
   }
   if (e.state !== "valid") {
-    hits.push(mk("E_EVIDENCE_REVOKED", at + "/state", who, "state 为 valid",
-      "该证据在视图所述检查点上 state=" + String(e.state),
-      "规则 25：revoked / superseded 不计入；被撤销的证据不能满足义务"));
-    return reject("view_code", hits, "状态 " + e.state);
+    return reject("state_not_counted", [], "状态 " + e.state, {
+      stateHit: mk("E_EVIDENCE_REVOKED", at + "/state", who, "state 为 valid",
+        "该证据在视图所述检查点上 state=" + String(e.state),
+        "规则 25：revoked / superseded 不计入；被撤销的证据不能满足义务"),
+    });
   }
   // M02（PM m-54ed3954cb04 第 2 条）：证据由它本该核验的那一方自证 → 永不计入。两个 IR 读得出的形态：
   // ① 生产密钥同时以 Builder 角色签了这条记录；② E0 行的 producer_role＝Builder（E1 行写不出 Builder，只能从签名侧判）。
@@ -245,11 +248,15 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
   // 门控：图上每个 Merge 的 requires.obligations 都要在视图里有一条被接受且匹配的证据。
   // E_EVIDENCE_MISSING 按义务判、四支写死（A1-r3-r1 §A.1，注册表 0.0.14-seed 释义）：
   //   1. 有被接受的行 → 不发；2. 零条点名 → 发；
-  //   3. 有点名、都不计入，其中任一条的拒绝原因有自己的码 → 只发那些码（judgeEntry 已经把它们送进 out），不发本码；
-  //   4. 有点名、都不计入，原因全都没有自己的码（E2 / 等级不符 / result 不是 pass）→ 发本码，不记 NOT_MEASURED，不零码通过。
+  //   3. 有点名、都不计入，其中任一条的拒绝原因有自己的码 → 只发那些码，不发本码；
+  //      - view_code 的码已由 judgeEntry 在逐行阶段送进 out；
+  //      - state_not_counted（revoked/superseded 历史行）的码在此处按义务判定：该义务无 accepted 时，逐行发出保存的 stateHit（E_EVIDENCE_REVOKED，原 /entries/<i>/state 落点）；
+  // 4. 有点名、都不计入，原因全都没有自己的码（E2 / 等级不符 / result 不是 pass）→ 发本码，不记 NOT_MEASURED，不零码通过。
   // 第 3 支按桶内的分支标签判，不读 C2 的诊断；c2_covered（义务的目标不在图上，C2 已出码）同样不发本码。
   function checkMergeObligations(out, g, byId, accepted, skipped) {
     const nodes = g.nodes;
+    const emittedState = new Set(); // 同一义务被多个 Merge 点名时，状态拒绝行的 E_EVIDENCE_REVOKED 也只逐行发一次
+
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (!n || n.kind !== "Merge") continue;
@@ -259,6 +266,14 @@ function judgeEntry(g, idx, e, at, byId, mode, headSeq, recById, o) {
         if (!obl || obl.kind !== "Obligation") return; // 引用不成立归 C2（rules.mjs:101）
         if (accepted.some((a) => a.obligation_id === oid)) return;
         const bucket = skipped.filter((s) => s.obligation_id === oid);
+        const stateRows = bucket.filter((s) => s.branch === "state_not_counted" && s.stateHit);
+        if (stateRows.length) {
+          if (!emittedState.has(oid)) {
+            for (const s of stateRows) out.push(s.stateHit);
+            emittedState.add(oid);
+          }
+          return;
+        }
         if (bucket.some((s) => s.branch === "view_code" || s.branch === "c2_covered")) return;
         const why = bucket.map((s) => s.reason);
         out.push(mk("E_EVIDENCE_MISSING", "/nodes/" + i + "/requires/obligations/" + j, n.id,
@@ -516,7 +531,8 @@ export function checkView(g, view, o) {
       out.push(...r.hits);
       if (r.ok) accepted.push({ obligation_id: e.obligation_id, at, entry: e });
       // ignored（点名的不是图上的义务）的行不进桶：它不可能是任何 Merge 点名的义务，视图行本身零诊断。
-      else if (r.branch !== "ignored") skipped.push({ obligation_id: e.obligation_id, at, reason: r.reason || "被拒", branch: r.branch });
+      // state_not_counted 行把逐行诊断暂存到 stateHit，留给 checkMergeObligations 按义务决定是否发出。
+      else if (r.branch !== "ignored") skipped.push({ obligation_id: e.obligation_id, at, reason: r.reason || "被拒", branch: r.branch, stateHit: r.stateHit || null });
     });
     entries.forEach((e, i) => judgeDeclaration(view, byId, e, "/entries/" + i, isFixture, out));
     checkMergeObligations(out, g, byId, accepted, skipped);
