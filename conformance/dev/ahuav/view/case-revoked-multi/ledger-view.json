@@ -5,8 +5,8 @@
   "entries": [
     {
       "kind": "evidence",
-      "id": "ev-e1-old",
-      "record_digest": "8d0cf2b19632529377d95b61496aa8773d0283957ce55dc86f29fbf4a7874c4e",
+      "id": "ev-e1",
+      "record_digest": "4caad0a47fcbfd48d3843cda093546aa10db1e9ce1b91fe01d82cb4f6725bef4",
       "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
       "subject_semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
       "contract_hash": "c3b42e3c74c4abc8825ede376f883538c570a9f9add7425ed161bacdc87f913e",
@@ -19,7 +19,7 @@
       "raw_log_blob_hash": "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165",
       "artifact_blob_hash": "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a",
       "timestamp": 1797672600000,
-      "nonce": "e7dbcb0243093044ffecf55f9c61982d",
+      "nonce": "0f0e0d0c0b0a09080706050403020100",
       "schema_version": "0.2",
       "level": "E1",
       "producer_key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
@@ -44,7 +44,7 @@
     {
       "kind": "evidence",
       "id": "ev-e1b",
-      "record_digest": "129362c6564cb9dea2024d847affb3718df9626576fb4d9d830b842c23f1d83d",
+      "record_digest": "a63ac3dacb59079f290bd0b870786c5ce02669f68031a139cbeb6c1e38c3a27e",
       "obligation_id": "01K8Z3Q9V2J5N7X4M6P8R0T209",
       "subject_semantic_hash": "13e86589c37ec0c34e4d394daf4c83aa69c952d5dfdc8992077c04b48c136681",
       "contract_hash": "c3b42e3c74c4abc8825ede376f883538c570a9f9add7425ed161bacdc87f913e",
@@ -57,7 +57,7 @@
       "raw_log_blob_hash": "62b374a933c108e74ba8637a637ec125ea244eb54e50ba368291d42946811165",
       "artifact_blob_hash": "de13a5df52212eb865468a7926102f8aa70ec0f353e0ee3a6a512de91026d64a",
       "timestamp": 1797672600000,
-      "nonce": "69ba956ade5d63178f07312c971df626",
+      "nonce": "a1ea032f22b8e92c26709e7202c802d3",
       "schema_version": "0.2",
       "level": "E1",
       "producer_key_fingerprint": "610f56d1266ef6eb6b2150a2bdbbd0009497a158aed33a59f1cd688c99f41819",
@@ -137,5 +137,6 @@
       "note": "展示行：夹具备注"
     }
   ],
-  "view_digest": "2dc0d0fb3d9d73ad4d412861a356a8636d35a8ee08138c7c81abea79840574a9"
+  "attestation": null,
+  "view_digest": "9287c8748e2ab5b7f9200f10aaa59bbade8128d9f2c6ebcead6ee13244a860b4"
 }

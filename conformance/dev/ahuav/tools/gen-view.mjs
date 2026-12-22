@@ -263,6 +263,15 @@ function caseOf(name, spec) {
 
 const miss = (j) => ({ code: "E_EVIDENCE_MISSING", path: MERGE_AT + "/requires/obligations/" + j });
 const refuse = (p) => ({ code: "E_LEDGER_VIEW_INVALID", path: p });
+// A 路线（PM m-9a7fed76a6b9 / m-f5d748fed970）：历史状态拒绝行（不计入、不逐行发码），由门控层在无 accepted 时逐行发 E_EVIDENCE_REVOKED。
+const histEv = (v, id, state) => {
+  const e = clone(v.entries[0]);
+  e.id = id;
+  e.record_digest = sha(Buffer.from("ahuav-dev-view-history-" + id, "utf8"));
+  e.nonce = sha(Buffer.from("ahuav-dev-view-history-nonce-" + id, "utf8")).slice(0, 32);
+  e.state = state;
+  return e;
+};
 
 // —— 夹具模式：视图自洽 + 三步外部绑定 + 条目级判定 ——
 caseOf("valid", { note: "两份绑定完整的证据 + 三条展示行，检查点相等 → 视图层无诊断", expect: [], expect_exit: 0 });
@@ -277,6 +286,10 @@ caseOf("no-run-record-file", { noRunRecord: true, note: "执行记录里没有�
 caseOf("ancestor-checkpoint", { pre: (v) => { v.entries[0].inclusion.checkpoint_hash = sha(Buffer.from("ancestor", "utf8")); }, note: "cubex m-8c99421d2a7a：条目指向别的检查点，v2 夹具不接受祖先包含；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_LEDGER_CHECKPOINT_INVALID", path: "/entries/0/inclusion/checkpoint_hash" }], expect_exit: 1 });
 caseOf("revoked", { pre: (v) => { v.entries[0].state = "revoked"; }, note: "规则 25：撤销的证据不计入；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_REVOKED", path: "/entries/0/state" }], expect_exit: 1 });
 caseOf("superseded-second", { pre: (v) => { v.entries[1].state = "superseded"; }, note: "第二条被取代 → 该义务缺证据；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_REVOKED", path: "/entries/1/state" }], expect_exit: 1 });
+caseOf("revoked-replaced", { pre: (v) => { v.entries = [histEv(v, "ev-e1-old", "revoked"), ...v.entries]; }, note: "规则 25：历史 revoked 行不计入；同义务另有 valid 接替时由 valid 满足义务，不发 E_EVIDENCE_REVOKED", expect: [], expect_exit: 0 });
+caseOf("superseded-replaced", { pre: (v) => { v.entries = [histEv(v, "ev-e1-old", "superseded"), ...v.entries]; }, note: "规则 25：历史 superseded 行不计入；同义务另有 valid 接替时由 valid 满足义务，不发 E_EVIDENCE_REVOKED", expect: [], expect_exit: 0 });
+caseOf("revoked-multi", { pre: (v) => { const hist = histEv(v, "ev-e1b", "revoked"); v.entries[0].state = "revoked"; v.entries.splice(1, 0, hist); }, note: "规则 25：同义务两条 revoked 无 valid 接替 → 门控层逐行发 E_EVIDENCE_REVOKED（原逐行落点），不叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_REVOKED", path: "/entries/0/state" }, { code: "E_EVIDENCE_REVOKED", path: "/entries/1/state" }], expect_exit: 1 });
+caseOf("revoked-mixed", { pre: (v) => { const hist = histEv(v, "ev-e1-old", "revoked"); const bad = clone(v.entries[0]); bad.id = "ev-e1-mismatch"; bad.record_digest = sha(Buffer.from("ahuav-dev-view-history-ev-e1-mismatch", "utf8")); bad.nonce = sha(Buffer.from("ahuav-dev-view-history-nonce-ev-e1-mismatch", "utf8")).slice(0, 32); bad.subject_semantic_hash = flip(SEM, 0); v.entries = [hist, bad, ...v.entries.slice(1)]; }, note: "规则 25：同义务 revoked 行 + 另一行 subject-mismatch 并存 → REVOKED 与专码都发，不叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_REVOKED", path: "/entries/0/state" }, { code: "E_SUBJECT_HASH_MISMATCH", path: "/entries/1/subject_semantic_hash" }], expect_exit: 1 });
 caseOf("subject-mismatch", { pre: (v) => { v.entries[0].subject_semantic_hash = flip(SEM, 8); }, note: "旧证据配新代码；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_SUBJECT_HASH_MISMATCH", path: "/entries/0/subject_semantic_hash" }], expect_exit: 1 });
 caseOf("contract-stale", { pre: (v) => { v.entries[0].contract_hash = flip(CTH, 20); }, note: "契约变了 → 过期（不是主体哈希不符）；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_STALE", path: "/entries/0/contract_hash" }], expect_exit: 1 });
 caseOf("interface-stale", { pre: (v) => { v.entries[0].interface_closure_hash = flip(IFC, 30); }, note: "接口闭包变了 → 过期；被拒的原因有自己的码，按 0.0.14 只报那些码、不再叠 E_EVIDENCE_MISSING", expect: [{ code: "E_EVIDENCE_STALE", path: "/entries/0/interface_closure_hash" }], expect_exit: 1 });
