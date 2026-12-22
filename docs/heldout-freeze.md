@@ -129,3 +129,66 @@ PM 已于 2026-12-22 完成原子切换并保持停点：须 PM 报老板并等�
 ## 附注（清单 status 字段口径）
 
 - 公开/私有清单内的 `status` 等字段保留的是冻结时点字面（如候选待签/候选）；为保持双签哈希（公开 `56a8ea9b…`、私有 `8b03f8d5…`）不被改写，未在切换后编辑。现役/冻结状态以本记录与双签签文为准（沿用 V2 先例）。
+
+## V4 冻结记录（2026-12-22，已双签并切换）
+
+### 人话版
+
+V3 与封存 V2 一个字节不动、原样可退回。老板选定 A 路线（修工具）后，公开仓工具基线 `c03552e`（父 `c789f0e`）已合入 main 并推送，12 套件 3887 断言全过。V4 逐字节复用 V3 已签候选的受验夹具，从干净夹具重建全部绑定与参数锁 rev4，公开/受限新清单按新工具重算；经 cubex 与 kimi-backup 两席独立全量复验并双签（均不符项=无）、k3 合规复核通过后，PM 已完成 V3→V4 单次原子切换，V3 原样封存于回滚区。R2 仍未启动，须老板单独下令。
+
+### 冻结对象与清单
+
+- 公开 MANIFEST：`candidate-v4/public/MANIFEST.sha256` sha256 `34ec15c7e64bdeacf222055b9ac400e98928a15cc9f81dc33e6c31acaafcad9f`（36716 B，公开 181 files，调参 38 例明细 + supplement + 最终集 opaque IDs/count + 私有承诺 + 公开安全访问摘要）
+- 公开 `index.json`：`candidate-v4/public/index.json` sha256 `6140bf3eebca6d58b08398d7bb710ba453ab12ce4771216db035a0292a3a9212`（11662 B）
+- 受限私有 MANIFEST：`candidate-v4/private/MANIFEST.private.json` sha256 `406a7e62585d04091a2909a9b8fa7686f0365632abaf104337235d20756da2c3`（14398 B，受限最终 52 件 + index + coverage = 54 files；完整访问留痕仅在受限域）
+- 受限私有 index：`candidate-v4/private/index.private.json` sha256 `e46d0d86d29e27f743d7e53f46be8b5fbd4ec65fff1c0cda7922f1f7417cce8d`
+- 结构：50 = 38 调参 + 12 最终；valid=10 / invalid=40；`execution_count=1`（V3 R1 失败已消耗一次；R2 尝试后记 2）
+- 锚点集：`freeze-evidence-v4/cosign-anchor-set-v4.json` sha256 `c48b120c367c681d8a9a5cfcc2f66b8cbbcf5ee273ad58e9152240facd0bc36f`
+- 现役位置：公开 `ahua-lang/conformance/held-out/`（182 件）、受限 `ahua-heldout-final-vault/`（55 件）；候选 `candidate-v4/` 407 件只读留档。
+
+### 私有清单承诺：字段形状与读者核法
+
+`final_confirmation_set.sealed_vault_manifest_sha256` 是受限 `candidate-v4/private/MANIFEST.private.json` **精确文件字节的 SHA-256**，不是从公开数据计算的 Merkle root。公开 MANIFEST、公开 coverage_change 与公开 index 三处承诺值一致（均为 `406a7e62…`）。获准读者实算该文件哈希并逐项核 `files[path].sha256`/bytes/codepoints/LF_count；公开读者只能核字段形状、公开承诺一致性与计数。
+
+### 工具 / schema 版本与 A 路线修复
+
+- V4 工具基线：`c03552eeff20ae08312b365d122fb3e0db4fe645`（切换前 main，docs 提交后仍为工具/schema 基准；父 `c789f0e`，其父 `00cf92d`；c03552e 只改 gen-view.mjs 与 4 个新 dev 夹具/CASES.json，tools/ 与 schema/ 相对 c789f0e 零差异）；diagnostics `0.0.14-seed`（schema 11 件未动）。
+- 12 套件：**3887 断言 / 0 不一致 / 全 exit 0**（Windows Node v22.23.4 `dccc52de…` 独立实跑）。
+- `schema_v0` 四锚不变：ahuair `c964d1d4…`、ahuapatch `ebd70c8a…`、ahuadiag `3b0ebff2…`、ahuacontext `fdedb301…`。
+- A 路线修复口径：历史状态证据行不计入且不在逐行阶段发码；仅同义务无有效接替时由门控层按原逐行落点逐条发码。
+- **O3 记录（dormant 精确版）**：**未被任何 Merge 点名的义务（含图外 oid）** 的状态拒绝行（revoked/superseded）观测为零诊断；逐行阶段走 `state_not_counted` 分支把 `stateHit` 暂存 skipped 桶（**不是 ignored 分支、也不是不进桶**），仅因门控 `checkMergeObligations` 只遍历图上 Merge 点名的义务、该 oid 未被点名而**未被消费（dormant）**。精确复活条件：若日后图上有 Merge 点名该义务（图外 oid 须先成为图上的 Obligation 节点），且该义务没有 accepted 行，暂存的状态拒绝诊断才按原落点发出（多个 Merge 点名只发一次）；有 accepted 行则仍不发。非缺陷，不改代码。
+- **A4 已知测试缺口**：`emittedState` 多 Merge 去重无套件回归保护（现有套件夹具只有一个 Merge，去掉去重仍全绿；zcode 探针证明当前实现有效）；V4 不改代码，仅记录。新夹具历史行与接替行 inclusion.seq 相同，不影响 fixture 模式判定，知悉。
+- `not_measured` rev2 四件原样复用：模板 `dea29d81…`、脚本 `85b6cf24…`、报告 `b95ec0bf…`、PROVENANCE `47f1eae6…`；已用 dev/同形夹具复核声明与哈希不变。
+
+### V3→V4 变更与历史轮次
+
+- 公开尺度：A 路线工具修复、全量级联重算、干净 bindings 重建；受验夹具逐字节复用，不重写 final-12。
+- **V4 候选源口径**：源 = V3 已签候选/现役（`candidate-v3/public` 182 件含 kimi 5 件 + cubex、`candidate-v3/private` 55 件，逐字节等于 V3 锚 `56a8ea9b…`/`aba74462…`/`8b03f8d5…`）；**调参 38 相对 V3 签名源零变化**。`frozen-v2-compare-binding` `30cb8660…` **只适用于 V2 回滚件**；V3 已按受验 staging 更新调参视图，V2 绑定与现役 V3/V4 **不可互对**（38/38 不符是预期口径差，非夹具漂移/事故损坏）；V2 原字节完整保存在回滚区且与 V2 绑定相符。
+- V3 R1 唯一一次执行失败（1 例通过、1 例与冻结期望不符、10 例未执行，`execution_count=1`），失败记录与报告原样保留，不重跑、不抹除。V4 已双签并切换，未运行 R2。
+- 唯一 active 参数锁 `candidate-v4/bindings/r1-param-lock-rev4.json`（sha256 `2fadf778313ffa32937be6b4e62cfe3cf4be53de47e7d6d5460b4cd591d2a7dc`）；旧 rev1–rev3 与 V3 锚标 superseded，仅留痕。密钥注册表为声明式身份参考，不是可验公钥。
+
+### 双签与合规（真实顶班署名）
+
+- 双签席：**cubex + kimi-backup**（kimi 侧由 kimi-backup 真实顶班，不冒签原 kimi）。两席各自独立全量复验后出真实署名签文，结论均为**通过**、不符项=无：
+  - kimi-backup 签文 `m-f8dcb86ca19b`（UTC 2026-12-22T13:37Z；锚点集 `c48b120c…`）；
+  - cubex 签文 `m-29424e7b9fc8`（UTC 2026-12-22T13:41:53Z；锚点集 `c48b120c…`）。
+- r1 候选（`7dfd67e1…`）因公开清单两处旧 `candidate-v3` 路径与候选 ACL 未收紧被 cubex 暂缓打回；kimi-backup r1 签文 `m-7fcdae9d58b8` 已声明作废仅留痕；r2 通告 `m-354f1c4fa859` 与中间版被 rev3 正式定稿 `m-05dc4e06265b`（guardian，停写信封 2026-12-22T13:35:48Z）取代；r3 正式版修复两处路径、清单四字段、私有陈旧句、草稿措辞与报告笔误，并入 INC-2026-12-22-02 access_log 条目与 `o3_note` 精确英文，ACL 经 PM 裁定 (A) 规范化为三主体显式、0 继承项、0 越权主体。r1/r2/pre 留档均保留不回改。
+- k3 合规复核 V4 rev3：135 项相符、0 不符（观察项：ACL 文件层重复 ACE 已由规范化消除；finalization 报告 `tree_diff.v4_file_count` 写 405 而实盘 407 属描述性元数据笔误，非锚、非哈希链、非承诺，不重开候选；公开清单 `retired_final_confirmation_set.archive` 为继承历史字段）。PM 与 guardian 不签。
+- 非阻塞笔误记录：`freeze-evidence-v4/candidate-finalization-v4-report.json` 的 `tree_diff.v4_file_count` 405 为描述性元数据笔误，实际 407 件；不改变任何锚/哈希链/承诺，候选字节未改。
+
+### 访问与事故留痕（V4 增补）
+
+- 新增 INC-2026-12-22-02：cubex 的 V4 r1 复验函误抄 zcode，正文含最终集 accept/reject 汇总条数、若干最终例 context 结构核对结论（base/stale 类别）与最终集 L8 结论；**无夹具内容、无逐例期望码、无索引条目**。zcode 读入后未使用、未复用，该件已改名封存（sha256 `7329d2c8…`）、不再打开、未写入其日志/脚本。PM 裁定：如实登记 public（通用脱敏）/private（完整）access_log；因暴露仅汇总/结构描述，不额外触发 final-12 轮换（沿用老板既有不轮换口径，已报老板复核）；zcode 不参与 R1；cubex 整改最终集复验函收件人纪律（仅授权席）。
+- 此前 V3 访问留痕继续保留于公开/私有清单与受限 access_log；12-19 探针旧最终集轮换等历史记录不变。
+
+### 回滚锚
+
+- **V3 回滚**（2026-12-22 切换时原样封存于 `D:/zhipu/nextcoding/ahua-heldout-v3-rollback-20261222/{public-held-out,final-vault}/`）：公开 182 件，MANIFEST `56a8ea9b…`、index `aba74462…`；私有 55 件，MANIFEST.private `8b03f8d5…`、index.private `0fe5afe8…`；active lock `f15e2132…`。
+- **V2 回滚**（`D:/zhipu/nextcoding/ahua-heldout-v2-rollback-20261222/{public-held-out,final-vault}/`）：公开 182 件，MANIFEST `85d5cc05…`、index `c71630ea…`；私有 139 件，MANIFEST.private `c1faa62c…`。
+- **V4 现役**：公开 MANIFEST `34ec15c7…`、index `6140bf3e…`；私有 MANIFEST `406a7e62…`、index `e46d0d86…`；`execution_count=1`。
+- 双级回滚：V4→V3 用上述 V3 回滚目录；V3→V2 用 V2 回滚目录；回滚只恢复目录与文档，不自动撤销已发生的 R1 执行计数。
+
+### 切换与停点
+
+- PM 已按先例完成单次原子切换：前置快照 → 现役 V3 整个改名入 V3 回滚区并核 182/55 与锚 → candidate-v4 复制到同卷临时目录全量校验后改名现役 → 私有 vault 重施三主体显式 ACL（0 继承、0 越权）与当前用户读写探针 → 切换后核验通过。公开/受限 held-out 不入公开 git；docs 提交后 `main` 将前移，工具/schema 基准仍为 `c03552e`。
+- **停点**：`execution_count=1` 保持；R2 须老板单独一句「启动 R2」再执行受控轮次（`execution_count 1→2`）；在此之前不运行 final 12、不重跑 R1；V4 已冻结，不宣称正式门禁验收或实测通过。
