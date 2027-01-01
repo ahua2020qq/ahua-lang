@@ -246,7 +246,7 @@ V4 与 V3/V2 回滚区一个字节不动。老板 2027-01-01 批准 B 路线：�
   - cubex 签文 `m-dae19de4097c`（UTC 2027-01-01T14:27:17Z；锚点集 `0b475259…`）。
 - 旧签/旧版处置：kimi-backup 对 V5 rev1 锚集的签文 `m-07f74e257798` 已声明作废仅留痕（`m-95fd2ef2567f`）；rev1 定稿 `m-80d32f638145` 与锚点集 `3b59ffbd…` 仅留痕不生效；旧 V4/V3/V2 锚不变。
 - k3 合规复核 V5 rev2：`m-930a0da6be86`，13 项清单通过、0 不符（82 项通过；1 项「补入」负向判据为预期非候选缺陷）；两条观察如实记录：① 四例 `effects.fixed` 为整项替换而非追加（与设计表判据一致）；② rev2 整盘重建使 50 条运行记录 `started_at` 由 14:03:11Z 更新为 14:17:05Z，仍全 `prebind-v5` 单行零执行行、三方哈希未变；均非不符、不改签、已记入切换记录。PM 与 guardian 不签。
-- ACL：`candidate-v5/private`、`bindings`、`freeze-evidence-v5` 291 个对象三主体（Administrators/SYSTEM/AHUA_CNhua）显式、0 继承、0 越权；现役 vault 68 对象同样 0 `(I)`/0 越权。
+- ACL：`candidate-v5/private`、`bindings`、`freeze-evidence-v5` 291 个对象三主体（Administrators/SYSTEM/AHUA_CN\ahua）显式、0 继承、0 越权；现役 vault 68 对象同样 0 `(I)`/0 越权。
 
 ### 回滚锚
 
