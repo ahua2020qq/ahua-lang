@@ -200,3 +200,63 @@ V3 与封存 V2 一个字节不动、原样可退回。老板选定 A 路线（�
 - `execution_count`：1→2（本次尝试已消耗）。详细受限报告、逐例日志与原始 run-record 行仅存受限证据域 `ahua-heldout-v3-work/r2-20261223/`；公开只披露聚合结果（3 通过 / 1 不符 / 8 未执行）。
 - V4 已签锚（公开 MANIFEST `34ec15c7…`、私有 `406a7e62…`、锁 `2fadf778…`、锚点集 `c48b120c…`）与 V3/V2 回滚锚保持不变；R2 失败记录原样保留，不重跑。后续：进行失败复盘，若需改工具/夹具或重新冻结，按协议重新双签并须老板另批新轮次；在此之前不再运行最终 12 例。
 
+## V5 冻结记录（2027-01-01，已双签并切换）
+
+### 人话版
+
+V4 与 V3/V2 回滚区一个字节不动。老板 2027-01-01 批准 B 路线：按冻结设计表 §8.1，仅对最终集四个 host/capability 例把结构化效果声明改为设计表规定的违规项（此前危险语义只写在说明文本与实现入口，工具按声明式判据正确输出空码），并整链重算图根、补丁基准与目标哈希、视图哈希、50 绑定与参数锁 rev5；新增 12/12 静态一致性预检。经 cubex 与 kimi-backup 两席独立全量复验双签（均通过、不符项=无）、k3 合规复核通过后，PM 完成 V4→V5 单次原子切换，V4 原样封存回滚。R3 仍未启动，须老板单独下令。
+
+### 冻结对象与清单
+
+- 公开 MANIFEST：`candidate-v5/public/MANIFEST.sha256` sha256 `35c368c3b464aefaddf3381d2de838d6994d21f229103598db067eaaf90a84e5`（37034 B，公开 181 files，调参 38 例明细 + supplement + 最终集 opaque IDs/count + 私有承诺 + 公开安全访问摘要）
+- 公开 `index.json`：`candidate-v5/public/index.json` sha256 `54c21acb692741922457145160166130bbafe986a2f84b55569ded70cd714da4`（11665 B）
+- 受限私有 MANIFEST：`candidate-v5/private/MANIFEST.private.json` sha256 `f11083bc10376b066acbd138d4e0ac77db01bb8ade3dcaf0ca19caaffcbf0cb4`（15319 B，受限最终 52 件 + index + coverage = 54 files；完整访问留痕仅在受限域）
+- 受限私有 index：`candidate-v5/private/index.private.json` sha256 `4cc856af53236394f0546b013e387082fb161a56e24b502c3417c4ece37c6c09`（2213 B）
+- 结构：50 = 38 调参 + 12 最终；valid=10 / invalid=40；`execution_count=2`（V3 R1 失败记 1、V4 R2 失败记 2；R3 尝试后记 3）
+- 锚点集：`freeze-evidence-v5/cosign-anchor-set-v5.json` sha256 `0b4752592dafab52b4085e9aaf2c76f87b41da02e77a1502204bd23aa797c874`（15 锚，execution_count=2）
+- 现役位置：公开 `ahua-lang/conformance/held-out/`（182 件）、受限 `ahua-heldout-final-vault/`（55 件）；候选 `candidate-v5/` 409 件只读留档。
+
+### 私有清单承诺：字段形状与读者核法
+
+`final_confirmation_set.sealed_vault_manifest_sha256` 是受限 `candidate-v5/private/MANIFEST.private.json` **精确文件字节的 SHA-256**，不是从公开数据计算的 Merkle root。公开 MANIFEST、公开 coverage_change 与公开 index 三处承诺值一致（均为 `f11083bc…`）。获准读者实算该文件哈希并逐项核 `files[path].sha256`/bytes/codepoints/LF_count；公开读者只能核字段形状、公开承诺一致性与计数。
+
+### 工具 / schema 版本与 B 路线修复
+
+- 工具基线：`c03552eeff20ae08312b365d122fb3e0db4fe645`（V4/V5 不变；父 `c789f0e`）；diagnostics `0.0.14-seed`（schema 11 件未动）。
+- 12 套件：**3887 断言 / 0 不一致 / 全 exit 0**（Windows Node v22.23.4 `dccc52de…` 独立实跑）；V5 未运行 harness/final 12。
+- `schema_v0` 四锚不变：ahuair `c964d1d4…`、ahuapatch `ebd70c8a…`、ahuadiag `3b0ebff2…`、ahuacontext `fdedb301…`。
+- B 路线修复口径：四例的 `Transform.interface.effects.fixed` 由通用效果声明按设计表 §8.1 整项替换为结构化违规效果声明（**整项替换，不是追加**）；能力与期望语义（reject / exit 1 / 层位）完全不变，补丁步期望仍空码/exit 0；逐例前后对照与触发理由见受限参数锁 `b_route_fixture_fix`。静态一致性预检 `preflight-static-audit-v5.json` 全 12 例通过（sha256 `8f84a383…`）。其余 46 例夹具与 4 件 context 逐字节复用 V4。
+- A 路线修复口径沿用：历史状态证据行不计入且不在逐行阶段发码；仅同义务无有效接替时由门控层按原逐行落点逐条发码。
+- **O3 记录（dormant 精确版）**：**未被任何 Merge 点名的义务（含图外 oid）** 的状态拒绝行（revoked/superseded）观测为零诊断；逐行阶段走 `state_not_counted` 分支把 `stateHit` 暂存 skipped 桶（**不是 ignored 分支、也不是不进桶**），仅因门控 `checkMergeObligations` 只遍历图上 Merge 点名的义务、该 oid 未被点名而**未被消费（dormant）**。精确复活条件：若日后图上有 Merge 点名该义务（图外 oid 须先成为图上的 Obligation 节点），且该义务没有 accepted 行，暂存的状态拒绝诊断才按原落点发出（多个 Merge 点名只发一次）；有 accepted 行则仍不发。非缺陷，不改代码。
+- **A4 已知测试缺口**：`emittedState` 多 Merge 去重无套件回归保护（现有套件夹具只有一个 Merge，去掉去重仍全绿；zcode 探针证明当前实现有效）；V5 不改代码，仅记录。新夹具历史行与接替行 inclusion.seq 相同，不影响 fixture 模式判定，知悉。
+- `not_measured` rev2 四件原样复用：模板 `dea29d81…`、脚本 `85b6cf24…`、报告 `b95ec0bf…`、PROVENANCE `47f1eae6…`；哈希不变。
+
+### V4→V5 变更与历史轮次
+
+- 公开尺度：四例结构化效果声明整项替换、全量级联重算、干净 bindings 重建、新增 12/12 静态一致性预检；其余 46 例夹具与全部公开文档逐字节复用 V4。
+- **V5 候选源口径**：源 = V4 已签候选/现役（`candidate-v4/public` 182 件、`candidate-v4/private` 55 件，逐字节等于 V4 锚 `34ec15c7…`/`6140bf3e…`/`406a7e62…`）；**调参 38 相对 V4 零变化**。`frozen-v2-compare-binding` `30cb8660…` **只适用于 V2 回滚件**；V2 绑定与现役 V3/V4/V5 **不可互对**；V2 原字节完整保存在回滚区且与 V2 绑定相符。
+- V3 R1（1 例通过、1 例与冻结期望不符、10 例未执行）与 V4 R2（共执行 4 例：3 例通过、1 例不通过、8 例未执行）失败记录原样保留，不重跑、不抹除。V5 已双签并切换，未运行 final 12/R3。
+- 唯一 active 参数锁 `candidate-v5/bindings/r1-param-lock-rev5.json`（sha256 `945335aad01ad34f70930a253cfa256f8ac47fec4b30c2d7d7e2bf91ff79c7f6`）；V4 rev4 及以下全部标 superseded，仅留痕。密钥注册表为声明式身份参考，不是可验公钥。
+- 候选修订留痕：V5 rev1 定稿 `m-80d32f638145` 因私有清单两处陈旧字段（`v4_basis` 现行口径、dev-probe 证据路径）被 PM 判 rev2；rev1 盘 `candidate-v5-r1-20270101/`（409 件）留档不回改；rev2 定稿 `m-b5a0f837e3c9`（停写信封 2027-01-01T14:23:15Z）为唯一正式版，仅修私有清单两处 + 模板「15 锚」措辞，重算全链锚与 15 锚；rev2 整盘重建使 50 条 `prebind-v5` 运行记录的 `started_at` 统一更新（语义与登记哈希未变，仍单行、零执行行）。
+
+### 双签与合规（真实顶班署名）
+
+- 双签席：**cubex + kimi-backup**（kimi 侧由 kimi-backup 真实顶班，不冒签原 kimi）。两席各自独立全量复验后出真实署名签文，结论均为**通过**、不符项=无：
+  - kimi-backup 签文 `m-97edf7550cc7`（UTC 2027-01-01T14:25Z；锚点集 `0b475259…`）；
+  - cubex 签文 `m-dae19de4097c`（UTC 2027-01-01T14:27:17Z；锚点集 `0b475259…`）。
+- 旧签/旧版处置：kimi-backup 对 V5 rev1 锚集的签文 `m-07f74e257798` 已声明作废仅留痕（`m-95fd2ef2567f`）；rev1 定稿 `m-80d32f638145` 与锚点集 `3b59ffbd…` 仅留痕不生效；旧 V4/V3/V2 锚不变。
+- k3 合规复核 V5 rev2：`m-930a0da6be86`，13 项清单通过、0 不符（82 项通过；1 项「补入」负向判据为预期非候选缺陷）；两条观察如实记录：① 四例 `effects.fixed` 为整项替换而非追加（与设计表判据一致）；② rev2 整盘重建使 50 条运行记录 `started_at` 由 14:03:11Z 更新为 14:17:05Z，仍全 `prebind-v5` 单行零执行行、三方哈希未变；均非不符、不改签、已记入切换记录。PM 与 guardian 不签。
+- ACL：`candidate-v5/private`、`bindings`、`freeze-evidence-v5` 291 个对象三主体（Administrators/SYSTEM/AHUA_CNhua）显式、0 继承、0 越权；现役 vault 68 对象同样 0 `(I)`/0 越权。
+
+### 回滚锚
+
+- **V4 回滚**（2027-01-01 切换时原样封存于 `ahua-heldout-v4-rollback-20270101/{public-held-out,final-vault}/`）：公开 182 件，MANIFEST `34ec15c7…`、index `6140bf3e…`；私有 55 件，MANIFEST.private `406a7e62…`、index.private `e46d0d86…`；旧 active lock `2fadf778…`（R2 失败记录保留）。
+- **V3 回滚**（`ahua-heldout-v3-rollback-20261222/`）：公开 182 件，MANIFEST `56a8ea9b…`、index `aba74462…`；私有 55 件，MANIFEST.private `8b03f8d5…`。
+- **V2 回滚**（`ahua-heldout-v2-rollback-20261222/`）：公开 182 件，MANIFEST `85d5cc05…`、index `c71630ea…`；私有 139 件，MANIFEST.private `c1faa62c…`。
+- **V5 现役**：公开 MANIFEST `35c368c3…`、index `54c21acb…`；私有 MANIFEST `f11083bc…`、index `4cc856af…`；`execution_count=2`。
+- 多级回滚：V5→V4 用 V4 回滚目录；V4→V3 用 V3 回滚目录；V3→V2 用 V2 回滚目录；回滚只恢复目录与文档，不自动撤销已发生的 R1/R2 执行计数。
+
+### 切换与停点
+
+- PM 已按先例完成单次原子切换：前置快照 → 现役 V4 公开/受限整体改名入 V4 回滚区并核 182/55 与锚 → candidate-v5 复制到同卷临时目录全量校验后改名现役 → 私有 vault 重施三主体显式 ACL（0 继承、0 越权）→ 切换后核验 PASS。公开/受限 held-out 不入公开 git；docs 提交后 `main` 前移，工具/schema 基准仍为 `c03552e`。
+- **停点**：`execution_count=2` 保持（V3 R1 与 V4 R2 失败均原样保留，不重跑）；**R3 须老板单独一句「启动 R3」** 再执行受控轮次（`execution_count 2→3`）；在此之前不运行 final 12、不重跑 R1/R2；V5 已冻结，不宣称正式门禁验收或实测通过。
